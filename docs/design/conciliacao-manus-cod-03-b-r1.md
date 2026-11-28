@@ -1,0 +1,18 @@
+# ORDERX · OX-COD-03.B-R1 — Reconciliação independente
+29/11/2026 · Prazo de entrega 30/11/2026. Operador suspendeu início de 03.C-P0 até reconciliar a entrega Manus. HEAD de entrada 99305f7b0ea8d17f64f8642629457593792997b8; baseline do Manus 2e409548b8f80748e8ac488c4094ecdcbc1ae126. Comparação remota confirma apenas 3 documentos alterados desde baseline. 
+## Artefactos e execução
+ZIP ORDERX-COD-03-B-R1-MANUS-EVIDENCE.zip, 3962479 bytes, SHA-256 830b781714d5c44c641260a30e35ade00b7b8511093b3fb129e3a6335e085e43, CRC OK; 49/49 hashes manifesto e 34/34 runner. Bundle Git recuperado em clone descartável; git bundle verify PASS, história completa. Produto 88858de6da845d88675de47e5b7da589213fbe11; runner 3a5f9ed2d2a0cfa995ebf6c968f308af43da9a7a. Diff produto regenerado SHA-256 7acb1f5f76d44009f068f091719e6f7a06f075b9339e1aa0e56b7e16a86d88bb; diff runner regenerado db0c7737877362eea82e7bc2456bacbd6fcc4ec855b54ee166b279eff6d32192. Ambos iguais aos artefactos. Logs externos Node24.11.1 confirmam 11/11 PASS, build e 5 suites (3 aplicação, 2 maqueta); 404 de revisão em produção registado no manifesto. Reexecução independente dos 11 testes Node/SQLite no clone recuperado Node22.16.0: 11 PASS, zero falhas/skip; sintaxe do browser Python PASS. Não se reexecutou Next/browser nesta sessão.
+## Resolução dos achados
+- AUD-01 RESOLVIDO: 6 ficheiros de produto e 1 runner recuperáveis. Alias legacy- no caminho, legacy: na BD; acções de edição ligadas a p.id interno. Slugs públicos, esquema, dados, preços e regras não alterados. Publicar exactamente os sete blobs testados sobre HEAD documental, confirmar cada hash; nenhuma reformulação do patch.
+- AUD-02 RESOLVIDO no âmbito do ensaio: 85 eventos da consola do catálogo, 0 error e 0 pageerror; dev-server.log 0 hydration e 0 caret-color. Harness instala listeners, aguarda readyState/fontes/100ms e usa caret=initial; não suprime avisos. Evidência sustenta hipótese de interferência na captura, não isola causalidade de cada ajuste. Limite: runner regista diagnósticos mas não falha automaticamente se houver erros de consola; considerar assert explícito no próximo gate, sem modificar agora o código exacto testado.
+- AUD-03 RESOLVIDO: 26 PNG descodificados e inspeccionados (21 base nas três larguras + 5 complementares desktop). Sem indicador vermelho observado; lista vazia, sem resultados, não filtrada (1 produto), erro de preço com nome/descrição preservados, produto legado associado e guarda de arquivo demonstrados. Complementares apenas desktop, não certificam todos estados em todas larguras, foco ou acessibilidade integral.
+## Parecer e limites
+TECHNICAL_PASS do código testado 3a5f9ed preservado; recomendação VISUAL_ACCEPTANCE_RECOMMENDED para catálogo no âmbito verificado. Sem mudança de design. Não equivale a prontidão de produção, autorização multi-loja ou aprovação formal. Sem promover matriz até decisão formal. 03.C-P0 continua suspensa conforme última instrução; não iniciar desenvolvimento paralelo nesta passagem. O commit reconciliado tem código equivalente ao testado, mas não é o mesmo SHA por conservar documentos posteriores. Não houve novo build/browser em HEAD reconciliado.
+## Blobs de referência
+- src/app/(loja)/gestao/produtos/[id]/editar/page.js: 5835f4d72b223a4a069246f95d9fa5fd1ffa7fa9
+- src/app/(loja)/gestao/produtos/[id]/page.js: 6b32a6ac0107843f233649f6a9d0e01dad868f9d
+- src/app/(loja)/gestao/produtos/page.js: cbdbb72f28f44681352894cbcd391143ce2efa73
+- src/backend/catalog/actions.js: 64ba5ad13a8e14bac94f36d84eddcb6d5a179b63
+- src/backend/catalog/repository.mjs: 781b4b29c6a0d83335f7100b35addf1add83d26b
+- src/frontend/components/catalog-form.js: 2761053d4fb0277cc6fb51e35dda1b365dd9cd70
+- tests/catalog_browser.py: cd19844309116e97d4c10d91a2bbe86781b5240f

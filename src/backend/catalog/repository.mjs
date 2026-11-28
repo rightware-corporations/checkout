@@ -59,9 +59,10 @@ export function listProducts(conn, {q="",state=""}={}) {
 }
 
 export function getProduct(conn,id) {
-  const product=conn.prepare("SELECT * FROM products WHERE id=?").get(id);
+  const productId=String(id).startsWith("legacy-") ? "legacy:"+String(id).slice(7) : id;
+  const product=conn.prepare("SELECT * FROM products WHERE id=?").get(productId);
   if(!product)return null;
-  const offers=conn.prepare("SELECT l.slug,l.title,l.price,l.delivery,l.max_qty FROM product_links p JOIN links l ON l.slug=p.slug WHERE p.product_id=? ORDER BY l.rowid DESC").all(id);
+  const offers=conn.prepare("SELECT l.slug,l.title,l.price,l.delivery,l.max_qty FROM product_links p JOIN links l ON l.slug=p.slug WHERE p.product_id=? ORDER BY l.rowid DESC").all(productId);
   return {...product,offers};
 }
 

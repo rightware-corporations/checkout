@@ -19,7 +19,7 @@ export function CatalogForm({action,product=null}) {
   </fieldset>
   <aside className="ox-catalog-preview"><ProductPhoto key={safeImage} image={safeImage} name={values.name||"Produto"}/><strong>{values.name||"Nome do produto"}</strong><p>Prévia da ficha · não é um checkout.</p></aside>
   {state.message&&<p role="alert" className="ox-catalog-error">{state.message}</p>}
-  <div className="ox-catalog-actions"><button disabled={pending}>{pending?"A guardar…":"Guardar produto"}</button><a href={product?"/gestao/produtos/"+encodeURIComponent(product.id):"/gestao/produtos"}>Cancelar</a></div>
+  <div className="ox-catalog-actions"><button disabled={pending}>{pending?"A guardar…":"Guardar produto"}</button><a href={product?"/gestao/produtos/"+(product.id.startsWith("legacy:")?"legacy-"+product.id.slice(7):product.id):"/gestao/produtos"}>Cancelar</a></div>
  </form>;
 }
 export function ProductStateForm({action,product}) {

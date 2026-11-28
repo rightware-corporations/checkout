@@ -9,10 +9,12 @@ import { validateProduct, createProduct, updateProduct, changeProductState } fro
 function values(form) {
   return Object.fromEntries(["name","description","price","image"].map(key=>[key,field(form,key)]));
 }
+function routeId(id) { return String(id).startsWith("legacy:") ? "legacy-"+String(id).slice(7) : id; }
 function finish(id) {
+  const href="/gestao/produtos/"+routeId(id);
   revalidatePath("/gestao/produtos");
-  revalidatePath("/gestao/produtos/"+encodeURIComponent(id));
-  redirect("/gestao/produtos/"+encodeURIComponent(id));
+  revalidatePath(href);
+  redirect(href);
 }
 export async function createCatalogProduct(previous,form) {
   await requireSeller();
