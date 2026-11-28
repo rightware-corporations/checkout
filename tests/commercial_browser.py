@@ -46,7 +46,8 @@ try:
         for w in (390,820,1440):
             seller.set_viewport_size({"width":w,"height":900})
             capture(seller,f"C03a-{w}")
-        observer=track(seller.context.new_page())
+        observer_context=browser.new_context(storage_state=seller.context.storage_state(),viewport={"width":1440,"height":900})
+        observer=track(observer_context.new_page())
         observer.goto(base+"/gestao/checkouts")
         before=observer.locator("[data-checkout]").count()
         seller.get_by_role("button",name="Pré-visualizar checkout").click()
@@ -55,7 +56,7 @@ try:
         assert text(preview.locator("strong"))=="Total2098,00MT"
         capture(seller,"C03c-1440")
         observer.reload();assert observer.locator("[data-checkout]").count()==before
-        observer.close()
+        observer_context.close()
         seller.get_by_role("button",name="Publicar link",exact=True).click()
         expect(seller).to_have_url(re.compile(r"/gestao/checkouts\?publicado=[0-9a-f]{18}$"))
         slug1=seller.url.split("publicado=")[1]
