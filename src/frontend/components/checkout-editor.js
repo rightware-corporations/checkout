@@ -23,7 +23,7 @@ export default function CheckoutEditor({action, children}) {
   }
   return <form action={action}>
     <div style={{display:"grid",gap:16}} onChange={() => { setPreview(null); setError(""); }}>{children}</div>
-    <button type="button" className="secondary" onClick={review}>Pré-visualizar checkout</button>
+    <button type="button" className="secondary ox-checkout-preview" onClick={review}>Pré-visualizar checkout</button>
     {error && <p role="alert">{error}</p>}
     {preview && <section aria-label="Prévia do checkout">
       <p className="eyebrow">PRÉVIA DO COMPRADOR</p><h2>{preview.title}</h2>
