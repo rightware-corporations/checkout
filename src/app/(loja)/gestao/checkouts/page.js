@@ -1,16 +1,16 @@
 import { requireSeller } from "@/backend/identity/require-seller";
 import { Frame } from "@/frontend/components/store-frame";
+import { CommandHeader,SectionHeading,Empty,Status } from "@/frontend/components/foundation-parts";
 export const dynamic="force-dynamic";
 import { db } from "@/backend/persistence/sqlite";
 import { money } from "@/shared/money";
 import Copy from "@/frontend/components/copy-link";
-export default async function Page(){await requireSeller();const links=db().prepare("SELECT * FROM links ORDER BY rowid DESC").all();return <Frame active="Meus checkouts"><p className="eyebrow">DISTRIBUIÇÃO</p><h1>Meus checkouts</h1><section>          {links.length === 0 && <p>Os links publicados aparecem aqui.</p>}
-          {links.map((l) => (
-            <article key={l.slug}>
-              <strong>{l.title}</strong>
-              <p>{money(l.price)}</p>
-              <a href={"/c/" + l.slug}>Abrir checkout</a>{" "}
-              <Copy path={"/c/" + l.slug} />
-            </article>
-          ))}
-</section><a className="pill" href="/gestao/publicar">Publicar produto ↗</a></Frame>;}
+export default async function Page({searchParams}){
+ await requireSeller();const {publicado}=await searchParams;
+ const links=db().prepare("SELECT l.*,p.product_id FROM links l LEFT JOIN product_links p USING(slug) ORDER BY l.rowid DESC").all();
+ return <Frame active="Meus checkouts"><CommandHeader eyebrow="COMÉRCIO · DISTRIBUIÇÃO" title="Meus checkouts" description="Links de venda publicados com os respectivos preços e condições." action={<a className="pill ox-primary" href="/gestao/checkouts/novo">Criar checkout</a>}/>
+ <section><SectionHeading title="Links publicados" description={links.length+" checkouts"}/>
+ {!links.length&&<Empty title="Sem checkouts">Cria uma oferta a partir de um produto activo.</Empty>}
+ {links.map(l=><article key={l.slug} data-checkout={l.slug}><div><strong>{l.title}</strong> <Status value="Publicado"/>{publicado===l.slug&&<p role="status">Link publicado com sucesso.</p>}<p>{money(l.price)} por unidade · Entrega {money(l.delivery)} · Até {l.max_qty} unidades</p>{l.product_id&&<p><a href={"/gestao/produtos/"+(l.product_id.startsWith("legacy:")?"legacy-"+l.product_id.slice(7):l.product_id)}>Ficha do produto</a></p>}</div><a href={"/c/"+l.slug}>Abrir checkout</a>{" "}<Copy path={"/c/"+l.slug}/></article>)}
+ </section><a className="pill" href="/gestao/publicar">Publicar produto ↗</a></Frame>;
+}

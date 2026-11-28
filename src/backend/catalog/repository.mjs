@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { parseCheckoutTerms } from "../../shared/checkout-terms.mjs";
 
 export function validateProduct(values) {
   const name = String(values.name ?? "").trim();
@@ -85,6 +86,20 @@ export function changeProductState(conn,id,revision,state) {
     // Archive of products with live legacy offers awaits a commercial policy decision.
     if(state==="archived"&&current.offers.length)return "linked";
     conn.prepare("UPDATE products SET state=?,revision=revision+1 WHERE id=? AND revision=?").run(state,id,revision);
+    return "ok";
+  });
+}
+
+// A published offer is an immutable snapshot, not a live view of the catalog.
+export function publishCatalogLink(conn,{productId,revision,slug,terms,bairro}) {
+  const offer=parseCheckoutTerms(terms);
+  if(!offer||!Number.isSafeInteger(revision)||revision<1||!/^[0-9a-f]{18}$/.test(slug)||typeof bairro!=="boolean")return "invalid";
+  return transaction(conn,()=>{
+    const p=getProduct(conn,productId);
+    if(!p||p.state!=="active")return "unavailable";
+    if(p.revision!==revision)return "conflict";
+    conn.prepare("INSERT INTO links(slug,title,price,delivery,max_qty,image,bairro) VALUES (?,?,?,?,?,?,?)").run(slug,p.name,offer.price,offer.delivery,offer.max,p.image,bairro?1:0);
+    conn.prepare("INSERT INTO product_links(slug,product_id) VALUES (?,?)").run(slug,p.id);
     return "ok";
   });
 }

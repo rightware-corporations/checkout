@@ -20,8 +20,11 @@ ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
 parser = argparse.ArgumentParser(description="ORDERX reproducible technical gate")
 parser.add_argument("--catalog", action="store_true", help="Include OX-COD-03.B catalog regressions and captures")
-CATALOG = parser.parse_args().catalog
-OUT = Path(tempfile.mkdtemp(prefix="orderx-cod03b-evidence-" if CATALOG else "orderx-cod02-evidence-"))
+parser.add_argument("--commercial", action="store_true", help="Include the complete P0 sale (implies --catalog)")
+args = parser.parse_args()
+COMMERCIAL = args.commercial
+CATALOG = args.catalog or COMMERCIAL
+OUT = Path(tempfile.mkdtemp(prefix="orderx-p0-evidence-" if COMMERCIAL else "orderx-cod03b-evidence-" if CATALOG else "orderx-cod02-evidence-"))
 SECRET = secrets.token_hex(24)
 ENV = dict(os.environ, SELLER_PASSWORD=SECRET, ORDERX_REVIEW="1",
            ORDERX_EVIDENCE_DIR=str(OUT / "screens"), NEXT_TELEMETRY_DISABLED="1")
@@ -30,7 +33,10 @@ ENV.pop("ORDERX_MAQUETA", None)
 ENV.pop("ORDERX_CATALOG_EVIDENCE_DIR", None)
 if CATALOG:
     ENV["ORDERX_CATALOG_EVIDENCE_DIR"] = str(OUT / "catalog-screens")
-RESULT = {"status": "IN_PROGRESS", "steps": {}, "head": None, "scope": "OX-COD-03.B" if CATALOG else "OX-COD-02.E"}
+ENV.pop("ORDERX_COMMERCIAL_EVIDENCE_DIR", None)
+if COMMERCIAL:
+    ENV["ORDERX_COMMERCIAL_EVIDENCE_DIR"] = str(OUT / "commercial-screens")
+RESULT = {"status": "IN_PROGRESS", "steps": {}, "head": None, "scope": "OX-COD-03.C-P0" if COMMERCIAL else "OX-COD-03.B" if CATALOG else "OX-COD-02.E"}
 
 
 def command(args, name, timeout=600):
@@ -124,6 +130,14 @@ def dev_check(base):
         if actual_catalog != expected_catalog:
             raise RuntimeError("Expected twelve catalog screenshots; got " + str(sorted(actual_catalog)))
         RESULT["steps"]["catalog-screenshots"] = {"count": len(actual_catalog), "status": "CAPTURED_NOT_REVIEWED"}
+    if COMMERCIAL:
+        diagnostics=json.loads((OUT / "catalog-browser-console.json").read_text(encoding="utf-8"))
+        assert not [d for d in diagnostics if d.get("kind")=="pageerror" or d.get("level")=="error"], "Catalog browser errors"
+        command([sys.executable, "tests/commercial_browser.py"], "commercial_browser")
+        expected_p0={"C03a-390.png","C03a-820.png","C03a-1440.png","C03c-1440.png","C03-1440.png","D01-390.png","D02-390.png","C04a-1440.png"}
+        actual_p0={p.name for p in (OUT / "commercial-screens").glob("*.png")}
+        assert actual_p0==expected_p0, "Missing P0 captures"
+        RESULT["steps"]["commercial-screenshots"]={"count":len(actual_p0),"status":"CAPTURED_NOT_REVIEWED"}
 
 
 try:
@@ -147,10 +161,15 @@ try:
         unit_files = ["tests/review_foundation.test.mjs"]
         if CATALOG:
             unit_files.extend(["tests/catalog.test.mjs", "tests/catalog_migration_file.test.mjs"])
+        if COMMERCIAL:
+            unit_files.append("tests/catalog_publication.test.mjs")
         command([NODE, "--test", *unit_files], "unit-tests")
         command([npm, "run", "build"], "build")
         run_server("start", Path(temporary) / "production.sqlite", production_check)
         run_server("dev", Path(temporary) / "development.sqlite", dev_check)
+        if COMMERCIAL:
+            devlog=(OUT / "dev-server.log").read_text(encoding="utf-8",errors="replace").lower()
+            assert not any(marker in devlog for marker in ("hydration mismatch","a tree hydrated but","hydration failed")), "Unexpected hydration warning"
         for name in ("maqueta_browser", "primeiro_link_browser"):
             command([sys.executable, "tests/" + name + ".py"], name)
     RESULT["status"] = "TECHNICAL_PASS_VISUAL_REVIEW_PENDING"

@@ -1,0 +1,40 @@
+{
+  "mission": "OX-COD-03.C-P0",
+  "baseline": "871592b9090c707e40640be39269ef461486a334",
+  "localBundleCommit": "3a5f9ed2d2a0cfa995ebf6c968f308af43da9a7a",
+  "node": "v22.16.0",
+  "command": "node --test tests/*.test.mjs",
+  "tests": {
+    "total": 16,
+    "pass": 16,
+    "fail": 0,
+    "skip": 0
+  },
+  "blobs": {
+    "src/app/(loja)/gestao/checkouts/page.js": "bd5f60accc878658ea3a48c8e2f849384e8488b6",
+    "src/app/(loja)/gestao/produtos/[id]/page.js": "9bcb60b85cf2feea53b9fae52e2625858b12dc41",
+    "src/backend/catalog/repository.mjs": "f514d15e833ba7992e657c41e368483100e629c6",
+    "src/backend/checkouts/actions.js": "24dfc8423bf3972648264d3c463fe8c4e25a392e",
+    "src/frontend/components/checkout-editor.js": "60adb783e6e23ef600aa0fc63e9857c4afcf8490",
+    "src/shared/checkout-terms.mjs": "7b10b2f3c91657b23c2065c332e1dc2417aba2e4",
+    "tests/catalog_publication.test.mjs": "440c64e3f1d5c08c6b0f3f9385b1b83f365a5b0f",
+    "src/app/(loja)/gestao/checkouts/novo/page.js": "8a96ac01fcad888d6cc4a0c315832fcc0425b487",
+    "tests/run_cod02_gate.py": "1f42fa131cdbff3334af32b8d231ac2ba5f67090",
+    "tests/commercial_browser.py": "b18601ef5b281dcf80cbf4668397ff44269facb3",
+    "src/backend/review/model.mjs": "086c95c51d213244633c209c1f6ce1309678be84",
+    "tests/review_foundation.test.mjs": "484080f448f3ec5082b1b306919fb4d1de6d3807",
+    "tests/catalog.test.mjs": "4b1e17ac2a5b32163ad724731c638c23af2c8b85",
+    "tests/catalog_migration_file.test.mjs": "2d45344dcaca37e6e238a3ae1028757428ddae40"
+  },
+  "static": {
+    "jsxJsParse": "PASS",
+    "pythonCompile": "PASS",
+    "gitDiffCheck": "PASS",
+    "preflight": "BLOCKED: Node >=24 required; found v22.16.0"
+  },
+  "build": "NOT_RUN",
+  "browser": "NOT_RUN",
+  "screenshots": 0,
+  "plannedScreenshots": 29,
+  "merge": "NOT_DONE"
+}

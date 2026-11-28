@@ -2,12 +2,9 @@
 import { useState } from "react";
 import { money } from "@/shared/money";
 
-function cents(text) {
-  const value = String(text).trim();
-  return /^\d{1,7}([.,]\d{1,2})?$/.test(value)
-    ? Math.round(Number(value.replace(",", ".")) * 100)
-    : NaN;
-}
+import { parseCheckoutTerms } from "@/shared/checkout-terms.mjs";
+import { useFormStatus } from "react-dom";
+function PublishButton(){const {pending}=useFormStatus();return <button type="submit" disabled={pending}>{pending?"A publicar…":"Publicar link"}</button>;}
 
 export default function CheckoutEditor({action, children}) {
   const [preview, setPreview] = useState(null);
@@ -17,16 +14,12 @@ export default function CheckoutEditor({action, children}) {
     const form = event.currentTarget.form;
     if (!form.reportValidity()) return;
     const data = new FormData(form);
-    const title = data.get("title").trim();
-    const price = cents(data.get("price"));
-    const delivery = cents(data.get("delivery"));
-    if (!title || !(price > 0) || !(delivery >= 0)) {
-      setError("Indica o nome, um preço positivo e uma entrega válida em meticais.");
-      return;
-    }
+    const title=String(data.get("title")??"").trim();
+    const terms=parseCheckoutTerms({price:data.get("price"),delivery:data.get("delivery"),max:data.get("max")});
+    if(!title||!terms){setError("Indica o nome, um preço positivo, entrega válida e quantidade de 1 a 99.");return;}
     setError("");
     setQuantity(1);
-    setPreview({title, price, delivery, max:Number(data.get("max"))});
+    setPreview({title,...terms});
   }
   return <form action={action}>
     <div style={{display:"grid",gap:16}} onChange={() => { setPreview(null); setError(""); }}>{children}</div>
@@ -41,6 +34,6 @@ export default function CheckoutEditor({action, children}) {
       <p>Entrega fixa · {money(preview.delivery)}</p>
       <strong aria-live="polite">Total {money(preview.price*quantity+preview.delivery)}</strong>
     </section>}
-    <button type="submit">Publicar link</button>
+    <PublishButton/>
   </form>;
 }
