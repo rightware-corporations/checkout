@@ -13,7 +13,7 @@ export default async function Page({searchParams}){
   const {result}=await searchParams;
   return <Frame active="Equipa"><CommandHeader eyebrow="CONTA E ADMINISTRAÇÃO" title="Equipa" description="Convites e acessos individuais, com permissões restritas."/>
     {rows===null?<section><p>Configura primeiro a conta individual do proprietário pelo procedimento administrativo. O acesso legado não pode gerir colaboradores.</p></section>:<>
-    <section><TeamInvite/></section><section><h2>Colaboradores</h2><p>Entrada dos colaboradores: <a href="/colaborador">/colaborador</a>. As permissões actuais são apenas de consulta.</p>
+    <section><TeamInvite/><p><a href="/gestao/equipa/correccoes">Rever propostas de correcção de stock</a></p></section><section><h2>Colaboradores</h2><p>Entrada dos colaboradores: <a href="/colaborador">/colaborador</a>. Atendimento consulta pedidos; stock pode propor correcções sujeitas a aprovação.</p>
     {result&&<p role={result==="ok"?"status":"alert"}>{result==="ok"?"Acesso revogado.":"Não foi possível revogar o acesso."}</p>}
     {!rows.length?<Empty title="Sem colaboradores">Cria um convite individual.</Empty>:rows.map(m=><article key={m.username}><h3>{m.username}</h3><p>{m.role} · {m.state==="pending"?(m.invite_expires>Date.now()?"Convite pendente":"Convite expirado"):m.state==="active"?"Activo":"Revogado"}</p>{m.state!=="revoked"&&<form action={removeMember.bind(null,m.username)}><label><input name="confirm" type="checkbox" value="yes" required/> Confirmo revogação definitiva</label><button>Revogar acesso</button></form>}</article>)}</section></>}
   </Frame>;

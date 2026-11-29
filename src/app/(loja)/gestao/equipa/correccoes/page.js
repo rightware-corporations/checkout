@@ -1,0 +1,16 @@
+import { cookies } from "next/headers";
+import { requireSeller } from "@/backend/identity/require-seller";
+import { db } from "@/backend/persistence/sqlite";
+import { stockRequestList } from "@/backend/team/stock-requests.mjs";
+import { reviewStock } from "@/backend/team/stock-actions";
+import { Frame } from "@/frontend/components/store-frame";
+import { CommandHeader,Empty } from "@/frontend/components/foundation-parts";
+export const dynamic="force-dynamic";
+const messages={ok:"Decisão guardada.",replayed:"Decisão já registada.",stale:"Saldo alterado. Rejeita e solicita nova proposta.",reserved:"Movimento inferior ao reservado.",bounds:"Saldo fora dos limites.",inactive:"Colaborador revogado. Rejeita a proposta.",unavailable:"Produto indisponível."};
+export default async function Page({searchParams}){
+  await requireSeller();
+  const rows=stockRequestList(db(),(await cookies()).get("seller")?.value,{owner:true}),{result}=await searchParams;
+  return <Frame active="Equipa"><CommandHeader eyebrow="OPERAÇÃO · STOCK" title="Propostas de correcção" description="Aprova ou rejeita propostas. Apenas a aprovação válida altera o inventário."/><p><a href="/gestao/equipa">Voltar à equipa</a></p>
+  {result&&<p role={result==="ok"||result==="replayed"?"status":"alert"}>{typeof result==="string"&&Object.hasOwn(messages,result)?messages[result]:"Não foi possível guardar a decisão."}</p>}
+  {rows===null?<p>Disponível apenas ao proprietário individual.</p>:<section><p>Até 100 propostas, pendentes primeiro.</p>{!rows.length?<Empty title="Sem propostas">As propostas dos colaboradores de stock aparecem aqui.</Empty>:rows.map(r=><article key={r.id}><h3>{r.name} · {r.delta>0?"+":""}{r.delta} un.</h3><p>{r.username} · {r.state} · Revisão {r.revision}</p><p>{r.reason}</p>{r.decision_reason&&<p>Decisão: {r.decision_reason}</p>}{r.state==="pending"&&["approve","reject"].map(d=><form key={d} action={reviewStock.bind(null,r.id,d)}><label>Motivo da decisão<input name="reason" maxLength={240} required/></label><label><input name="confirm" type="checkbox" value="yes" required/> Confirmo a decisão</label><button>{d==="approve"?"Aprovar movimento":"Rejeitar proposta"}</button></form>)}</article>)}</section>}</Frame>;
+}

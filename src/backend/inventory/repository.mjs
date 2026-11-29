@@ -33,33 +33,30 @@ export function inventoryHistory(conn, productId) {
 }
 
 // Manual physical count only. No order reservation, delivery or COD effects.
-export function recordMovement(conn, { productId, operation, revision, quantity, reason }) {
+export function recordMovement(conn, input) {
+  conn.exec("BEGIN IMMEDIATE");
+  try { const result = recordMovementInTransaction(conn, input); conn.exec("COMMIT"); return result; }
+  catch (error) { conn.exec("ROLLBACK"); throw error; }
+}
+
+export function recordMovementInTransaction(conn, { productId, operation, revision, quantity, reason }) {
+  if (!conn.isTransaction) throw new Error("Movement requires active transaction");
   if (typeof productId !== "string" || typeof operation !== "string" || !uuid.test(operation) ||
       !Number.isSafeInteger(revision) || revision < 0 || !Number.isSafeInteger(quantity) || Math.abs(quantity) > LIMIT ||
       typeof reason !== "string" || !reason.trim() || reason.trim().length > 240 ||
       (revision === 0 ? quantity < 0 : quantity === 0)) return { status: "invalid" };
   reason = reason.trim();
-  conn.exec("BEGIN IMMEDIATE");
-  try {
-    const result = (() => {
-      const prior = conn.prepare("SELECT * FROM inventory_movements WHERE operation=?").get(operation);
-      if (prior) return prior.product_id === productId && prior.prior_id === revision && prior.delta === quantity && prior.reason === reason
-        ? { status: "replayed", balance: prior.balance } : { status: "conflict" };
-      const product = conn.prepare("SELECT state FROM products WHERE id=?").get(productId);
-      if (!product || product.state !== "active") return { status: "unavailable" };
-      const current = inventoryFor(conn, productId);
-      if (current.revision !== revision) return { status: "stale" };
-      const balance = (current.physical ?? 0) + quantity;
-      if (balance < 0 || balance > LIMIT) return { status: "bounds" };
-      if (balance < reservedUnits(conn, productId)) return { status: "reserved" };
-      conn.prepare(`INSERT INTO inventory_movements(product_id,operation,prior_id,kind,delta,balance,reason,actor)
-        VALUES (?,?,?,?,?,?,?,'seller-session')`).run(productId, operation, revision, revision === 0 ? "opening" : "adjustment", quantity, balance, reason);
-      return { status: "ok", balance };
-    })();
-    conn.exec("COMMIT");
-    return result;
-  } catch (error) {
-    conn.exec("ROLLBACK");
-    throw error;
-  }
+  const prior = conn.prepare("SELECT * FROM inventory_movements WHERE operation=?").get(operation);
+  if (prior) return prior.product_id === productId && prior.prior_id === revision && prior.delta === quantity && prior.reason === reason
+    ? { status: "replayed", balance: prior.balance } : { status: "conflict" };
+  const product = conn.prepare("SELECT state FROM products WHERE id=?").get(productId);
+  if (!product || product.state !== "active") return { status: "unavailable" };
+  const current = inventoryFor(conn, productId);
+  if (current.revision !== revision) return { status: "stale" };
+  const balance = (current.physical ?? 0) + quantity;
+  if (balance < 0 || balance > LIMIT) return { status: "bounds" };
+  if (balance < reservedUnits(conn, productId)) return { status: "reserved" };
+  conn.prepare(`INSERT INTO inventory_movements(product_id,operation,prior_id,kind,delta,balance,reason,actor)
+    VALUES (?,?,?,?,?,?,?,'seller-session')`).run(productId, operation, revision, revision === 0 ? "opening" : "adjustment", quantity, balance, reason);
+  return { status: "ok", balance };
 }
