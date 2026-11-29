@@ -30,7 +30,14 @@ sed -i "s|^SELLER_PASSWORD=.*|SELLER_PASSWORD=$(openssl rand -base64 32)|" /etc/
 # 4. Serviço (o preflight corre em cada arranque e recusa configuração insegura)
 install -m 0644 "$OPS/deploy/orderx.service" /etc/systemd/system/orderx.service
 systemd-analyze verify /etc/systemd/system/orderx.service && systemctl daemon-reload && systemctl enable --now orderx
-curl -sf -o /dev/null http://127.0.0.1:3000/ && echo app-ok
+curl -sf -o /dev/null http://127.0.0.1:3000/gestao && echo app-ok   # first request creates the database
+
+# 4b. Conta individual do proprietário (recomendado; substitui SELLER_PASSWORD e revoga sessões)
+#     Valores lidos do terminal, nunca em argumentos, histórico ou ficheiros.
+read -r -p "Utilizador: " ORDERX_OWNER_USERNAME; read -r -s -p "Palavra-passe (16+): " ORDERX_OWNER_PASSWORD; echo
+sudo -u orderx env CHECKOUT_DB=/var/lib/orderx/checkout.sqlite ORDERX_OWNER_USERNAME="$ORDERX_OWNER_USERNAME" ORDERX_OWNER_PASSWORD="$ORDERX_OWNER_PASSWORD" node /srv/orderx/current/scripts/configure-owner.mjs create
+unset ORDERX_OWNER_USERNAME ORDERX_OWNER_PASSWORD
+sed -i '/^SELLER_PASSWORD=/d' /etc/orderx/runtime.env && systemctl restart orderx   # preflight passa a indicar auth=owner
 
 # 5. HTTPS (Caddy obtém e renova o certificado; HTTP→HTTPS automático)
 sed "s/orderx.example.invalid/DOMINIO/" "$OPS/deploy/Caddyfile" > /etc/caddy/Caddyfile

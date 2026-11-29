@@ -227,5 +227,30 @@ Teste: `tests/team_security_browser.py` (14 blocos, executar só com DB descart�
 - `preflight-production.mjs` ainda exige `SELLER_PASSWORD` mesmo com proprietário configurado (o valor deixa de autenticar).
 
 ---
-## FULL-QA-08.F1 · recibo privado (WIP)
-Entrada `1fd4ea5`. Node v24.22.3: 108/108 unit, build PASS. `team_security_browser.py` 15/15, `checkout_lifecycle_browser.py` 10/10, `commercial_browser.py` PASS, nova sonda `tests/receipt_privacy_browser.py` 5/5. Preflight do proprietário em curso.
+## FULL-QA-08.F1 · recibo privado + preflight do proprietário · PASS
+Entrada `1fd4ea5`. Node v24.22.3, `next start` (NODE_ENV=production), DBs descartáveis. Modelo de permissões e regras de autorização inalterados; nenhum código de aplicação alterado.
+
+### Validação da correcção F1
+| Verificação | Resultado |
+|---|---|
+| `node --test tests/*.test.mjs` | **108/108 PASS** à entrada; 111/111 com `tests/preflight_auth.test.mjs`; build PASS |
+| `tests/team_security_browser.py` (actualizado pelo GPT) | 15/15 PASS (inclui bloco F1) |
+| `tests/checkout_lifecycle_browser.py` (actualizado) | 10/10 PASS: reenvio legítimo após pausa devolve mesma ref, define o cookie e mostra 720 MT; ref isolada negada |
+| `tests/commercial_browser.py` | PASS |
+| Nova sonda `tests/receipt_privacy_browser.py` | 5/5: dois compradores vêem o próprio total (também após reload); cookie `orderx_receipt` HttpOnly, Secure, SameSite=Lax, Path=/recebido (não enviado a `/`); ref isolada, 11 credenciais forjadas/trocadas (outra encomenda, ref/submissão cruzadas, minúsculas, truncada, `:x`, SQL, só submissão) e ref inexistente → **todas 404 idênticos** (sem oráculo de existência); credencial de A não abre B; `/recebido` e `/c/[slug]` com `Cache-Control: private, no-cache, no-store, max-age=0`; chave ausente do URL, do HTML do recibo e do log do servidor; nova encomenda no mesmo browser substitui a credencial (recibo anterior deixa de abrir — comportamento documentado na página) |
+
+**Nota técnica (não é vulnerabilidade, é dependência):** o Next.js não cifra argumentos de `.bind()`; a chave de submissão viaja em campo oculto no HTML do **próprio** checkout do comprador. A credencial continua secreta porque cada render é único (verificado: dois GET → chaves diferentes) e não cacheável publicamente. Qualquer CDN/proxy futuro **não pode** cachear `/c/[slug]` nem `/recebido`. Nenhuma consulta de vendedor, equipa, CSV ou relatório devolve `orders.submission` (verificado por grep).
+
+### Preflight com autenticação individual
+- `scripts/preflight-auth.mjs` (novo): detecta o modo como a aplicação decide — linha válida em `identity_owner` ⇒ `owner`; sem base, sem tabela ou sem linha ⇒ `legacy`; ficheiro ilegível ou registo malformado ⇒ `invalid` (falha). Abre a base só em leitura (não cria ficheiro em instalação nova).
+- `scripts/preflight-production.mjs`: modo legado mantém exactamente a exigência anterior (≥20 caracteres, recusa valor-modelo); modo proprietário dispensa `SELLER_PASSWORD` e avisa se ainda estiver definido (é ignorado pela aplicação). Linha final indica `auth=owner|legacy`, stock e cobranças.
+- `deploy/runtime.env.example` e `deploy/INSTALL.md` (passo 4b): criar o proprietário com `configure-owner.mjs` via variáveis lidas do terminal, remover `SELLER_PASSWORD`, reiniciar.
+
+| Estado (CLI real, DBs dos ensaios) | Resultado |
+|---|---|
+| DB com proprietário, sem `SELLER_PASSWORD` | PASS `auth=owner`; servidor arranca e pede utilizador |
+| DB com proprietário + `SELLER_PASSWORD` | WARN (ignorado, remover) + PASS |
+| DB legada sem segredo / com valor-modelo | FAIL |
+| DB legada com segredo forte | PASS `auth=legacy` |
+| Instalação nova sem segredo | FAIL; nenhum ficheiro criado |
+| Unit `tests/preflight_auth.test.mjs` (3) | legado, proprietário, base intacta após leitura, ficheiro corrompido |
