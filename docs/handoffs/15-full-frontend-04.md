@@ -19,3 +19,7 @@ Runtime verificado 0e62473. Node 24: build de produção e 22/22 unitários pass
 
 ## FULL-04.B · Consultas e CSV
 Baseline indicada 5cce224; HEAD observado 12b3941. Consultas parametrizadas, datas inclusivas de Maputo, catálogo por ID, paginação, agregados em centavos e CSV autenticado. Validação JS de fórmula Unicode e escape de delimitador/aspas executada. Integração SQLite/HTTP pendente. Próximo: fila e dashboard. Saldo indisponível.
+
+
+## FULL-04.B · Interface comercial
+Checkpoint de consultas 2368cc2. Fila persistente com filtros combináveis e exportação integral da selecção, 50 pedidos por página e detalhe existente. Dashboard distingue bruto/cancelado/entregue. CSS local. Build e browser pendentes. Próximo: testes de consultas e CSV.
