@@ -257,4 +257,4 @@ Entrada `1fd4ea5`. Node v24.22.3, `next start` (NODE_ENV=production), DBs descar
 
 ---
 ## FULL-OPS-02 · central de relatórios (WIP) + regressão de triagem
-Entrada `b317a65`. Node v24.22.3: **116/116 PASS**, build PASS. Triagem: `tests/attendance_concurrency_processes.mjs` (6 processos/ligações, ×3) PASS; `tests/attendance_browser.py` 6/6 PASS. Relatórios em curso.
+Entrada `b317a65`. Node v24.22.3: **116/116 PASS**, build PASS. Triagem: `tests/attendance_concurrency_processes.mjs` (6 processos/ligações, ×3) PASS; `tests/attendance_browser.py` 6/6 PASS. Relatórios: `src/backend/reporting/analytics.mjs`, `analytics-csv.mjs`, `/gestao/relatorios` + `/exportar`; `tests/report_analytics.test.mjs` 5/5; 121/121 + build PASS. Chromium NOT_RUN neste checkpoint.

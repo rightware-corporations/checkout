@@ -81,6 +81,16 @@ export function deliveryBoard(conn, filters) {
   return { rows: rows.slice(0, LIMIT), truncated: rows.length > LIMIT, counts };
 }
 
+// Stage counts for orders created in a period (reporting). Same derivation as the board.
+export function deliveryStageCounts(conn, period = { clauses: [], args: [] }) {
+  const where = period.clauses.length ? "WHERE " + period.clauses.map(c => c.replace("o.created", "created")).join(" AND ") : "";
+  const counts = { por_preparar: 0, em_transito: 0, entregue: 0, cancelada: 0, retornos: 0, gerida: 0, manual: 0 };
+  for (const r of conn.prepare(`${base(conn)} SELECT stage,COUNT(*) AS n,SUM(returns>0) AS r,SUM(custody IS NOT NULL) AS g FROM d ${where} GROUP BY stage`).all(...period.args)) {
+    counts[r.stage] = r.n; counts.retornos += r.r; counts.gerida += r.g; counts.manual += r.n - r.g;
+  }
+  return counts;
+}
+
 export function deliveryProvinces(conn) {
   return conn.prepare("SELECT DISTINCT province FROM orders WHERE province<>'' ORDER BY province").all().map(r => r.province);
 }

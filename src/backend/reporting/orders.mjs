@@ -26,14 +26,22 @@ const source = `FROM orders o JOIN links l ON l.slug=o.slug
   LEFT JOIN product_links pl ON pl.slug=o.slug
   LEFT JOIN products p ON p.id=pl.product_id`;
 
+// Maputo calendar days [de, ate] on a UTC timestamp column. Shared with reporting/analytics.mjs.
+export function periodClauses(filters, column = "o.created") {
+  const clauses = [], args = [];
+  if (filters.de) { clauses.push(column + " >= datetime(?, '-2 hours')"); args.push(filters.de); }
+  if (filters.ate) { clauses.push(column + " < datetime(?, '+1 day', '-2 hours')"); args.push(filters.ate); }
+  return { clauses, args };
+}
+
 export function orderReport(conn, filters, page) {
   const clauses = [], args = [];
   function add(sql, ...values) { clauses.push(sql); args.push(...values); }
   if (filters.produto) add("pl.product_id = ?", filters.produto);
   if (filters.provincia) add("o.province = ?", filters.provincia);
   if (filters.estado) add("o.state = ?", filters.estado);
-  if (filters.de) add("o.created >= datetime(?, '-2 hours')", filters.de);
-  if (filters.ate) add("o.created < datetime(?, '+1 day', '-2 hours')", filters.ate);
+  const period = periodClauses(filters);
+  clauses.push(...period.clauses); args.push(...period.args);
   if (filters.q) {
     const columns = ["o.ref","o.name","o.phone","l.title","p.name","o.city"];
     add("(" + columns.map(col => "instr(lower("+col+"),lower(?)) > 0").join(" OR ") + ")", ...columns.map(()=>filters.q));
