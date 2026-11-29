@@ -10,6 +10,7 @@ export default async function Page({searchParams}){
  await requireSeller();
  const c=listProducts(db(),await searchParams);
  return <Frame active="Catálogo"><CommandHeader eyebrow="COMÉRCIO · CATÁLOGO" title="Catálogo de produtos" description="Mantém a ficha dos produtos independente dos links de venda." action={<a className="pill ox-primary" href="/gestao/produtos/novo">Novo produto</a>}/>
+ <p><a href="/gestao/stock">Consultar stock físico e movimentos</a></p>
  <div className="ox-catalog-counts" aria-label="Resumo do catálogo">{[["Total",c.total],["Activos",c.active],["Arquivados",c.archived]].map(([label,value])=><div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
  <section className="ox-catalog-list"><SectionHeading title="Produtos" description={c.products.length+" de "+c.total+" produtos"}/>
  <form className="ox-filter" action="/gestao/produtos" method="get"><label>Pesquisar<input name="q" defaultValue={c.query} maxLength={100} placeholder="Nome ou descrição"/></label><label>Estado<select name="state" defaultValue={c.state}><option value="">Todos</option><option value="active">Activo</option><option value="archived">Arquivado</option></select></label><button>Filtrar</button><a href="/gestao/produtos">Limpar</a></form>
