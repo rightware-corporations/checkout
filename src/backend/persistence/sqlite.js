@@ -13,6 +13,7 @@ import { ensureSettings } from "../settings/repository.mjs";
 import { ensureIdentity } from "../identity/repository.mjs";
 import { ensureTeam } from "../team/repository.mjs";
 import { ensureStockRequests } from "../team/stock-requests.mjs";
+import { ensureAttendance } from "../team/attendance.mjs";
 let database;
 export function db() {
   if (database) return database;
@@ -36,7 +37,7 @@ export function db() {
     );
     CREATE TABLE IF NOT EXISTS sessions (digest TEXT PRIMARY KEY, expires INTEGER NOT NULL);
   `);
-  try { ensureCatalog(conn); ensureOrderHistory(conn); ensureInventory(conn); ensureReservations(conn); ensureStockPolicy(conn); ensureCollections(conn); ensureNotifications(conn); ensureSettings(conn); ensureIdentity(conn); ensureTeam(conn); ensureStockRequests(conn); } catch (error) { conn.close(); throw error; }
+  try { ensureCatalog(conn); ensureOrderHistory(conn); ensureInventory(conn); ensureReservations(conn); ensureStockPolicy(conn); ensureCollections(conn); ensureNotifications(conn); ensureSettings(conn); ensureIdentity(conn); ensureTeam(conn); ensureStockRequests(conn); ensureAttendance(conn); } catch (error) { conn.close(); throw error; }
   database = conn;
   return conn;
 }
