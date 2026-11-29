@@ -21,7 +21,7 @@ export default async function Deliveries({ searchParams }) {
   const provinces = deliveryProvinces(conn);
   const log = custodyLog(conn, { limit: 50 });
   const href = etapa => root + "?" + new URLSearchParams({ ...filters, etapa });
-  return <Frame active="Encomendas">
+  return <Frame active="Entregas">
     <CommandHeader eyebrow="OPERAÇÃO · ENTREGAS" title="Central de entregas" description="Encomendas por preparar, em trânsito, entregues e retornadas, a partir dos registos de custódia."/>
     <nav className="ox-delivery-tabs" aria-label="Etapas de entrega">
       {Object.entries(STAGES).map(([key, label]) => <a key={key} href={href(key)} aria-current={filters.etapa === key ? "page" : undefined}><span>{label}</span><strong>{counts[key]}</strong></a>)}

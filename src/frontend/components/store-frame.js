@@ -7,7 +7,7 @@ import { storeSettings } from "@/backend/settings/repository.mjs";
 import { Glyph } from "./orderx-glyph";
 import "./foundation.css";
 
-const pages=[["Resumo","/gestao","home"],["Catálogo","/gestao/produtos","box"],["Publicar produto","/gestao/publicar","plus"],["Meus checkouts","/gestao/checkouts","link"],["Encomendas","/gestao/encomendas","orders"],["Clientes","/gestao/clientes","people"],["Cobranças","/gestao/cobrancas","wallet"],["Notificações","/gestao/notificacoes","bell"],["Equipa","/gestao/equipa","people"],["Definições","/gestao/definicoes","settings"]];
+const pages=[["Resumo","/gestao","home"],["Catálogo","/gestao/produtos","box"],["Publicar produto","/gestao/publicar","plus"],["Meus checkouts","/gestao/checkouts","link"],["Encomendas","/gestao/encomendas","orders"],["Clientes","/gestao/clientes","people"],["Entregas","/gestao/entregas","truck"],["Cobranças","/gestao/cobrancas","wallet"],["Notificações","/gestao/notificacoes","bell"],["Equipa","/gestao/equipa","people"],["Definições","/gestao/definicoes","settings"]];
 const operations = {
   clientes:["people","Comércio"], ficha:["people","Comércio"],
   relatorios:["chart","Operação"], actividade:["clock","Operação"],
@@ -51,7 +51,7 @@ function Navigation({items,active}) {
 }
 export function Frame({active,children,review}){
  const root=review?`/gestao/revisao/${review.store.id}/${review.role.id}`:"/gestao";
- const items=review?reviewMenu(root,review.role.id):pages.map(([label,url,icon])=>[label,url,icon,label==="Resumo"?"Visão geral":["Cobranças","Notificações"].includes(label)?"Operação":["Definições","Equipa"].includes(label)?"Conta e administração":"Comércio"]);
+ const items=review?reviewMenu(root,review.role.id):pages.map(([label,url,icon])=>[label,url,icon,label==="Resumo"?"Visão geral":["Entregas","Cobranças","Notificações"].includes(label)?"Operação":["Definições","Equipa"].includes(label)?"Conta e administração":"Comércio"]);
  const storeName=review?review.store.name:storeSettings(db()).name;
  return <div className="workspace ox-workspace">
  <a className="ox-skip" href="#ox-content">Saltar para conteúdo</a>
