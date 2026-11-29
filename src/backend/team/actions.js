@@ -1,0 +1,36 @@
+"use server";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { db } from "../persistence/sqlite";
+import { closeSession } from "../identity/session";
+import { inviteMember, revokeMember, activateMember, authenticateMember, closeTeamSession } from "./repository.mjs";
+
+const value=(form,key)=>typeof form.get(key)==="string"?form.get(key):"";
+export async function createInvite(_previous,form){
+  const ownerToken=(await cookies()).get("seller")?.value;
+  try{return inviteMember(db(),{ownerToken,username:value(form,"username"),role:value(form,"role")});}
+  catch{return {status:"error"};}
+}
+export async function removeMember(username,form){
+  const ownerToken=(await cookies()).get("seller")?.value;
+  let status="invalid";
+  if(value(form,"confirm")==="yes")try{status=revokeMember(db(),{ownerToken,username});}catch{status="error";}
+  redirect("/gestao/equipa?result="+status);
+}
+export async function enterTeam(mode,form){
+  let result;
+  try{
+    const args={username:value(form,"username"),password:value(form,"password")};
+    result=mode==="activate"?activateMember(db(),{...args,code:value(form,"code")}):authenticateMember(db(),args);
+    if(result.status==="ok"){
+      await closeSession();
+      const jar=await cookies();
+      closeTeamSession(db(),jar.get("orderx_team")?.value);
+      jar.set("orderx_team",result.token,{httpOnly:true,sameSite:"lax",secure:process.env.NODE_ENV==="production",path:"/",maxAge:28800});
+    }
+  }catch{result={status:"error"};}
+  redirect(result?.status==="ok"?"/colaborador":"/colaborador?erro="+(result?.status==="limited"?"limite":"acesso"));
+}
+export async function leaveTeam(){
+  const jar=await cookies();closeTeamSession(db(),jar.get("orderx_team")?.value);jar.delete("orderx_team");redirect("/colaborador");
+}

@@ -1,0 +1,100 @@
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { ownerConfigured, sessionValid } from '../identity/repository.mjs';
+const hash=value=>createHash('sha256').update(value).digest('hex');
+const digest=token=>hash('team:'+token);
+const normalize=value=>typeof value==='string'?value.trim().toLowerCase():'';
+const tokenValid=value=>typeof value==='string'&&/^[0-9a-f]{64}$/.test(value);
+const passwordValid=value=>typeof value==='string'&&Buffer.byteLength(value)>=16&&Buffer.byteLength(value)<=256;
+const derive=(value,salt)=>scryptSync(value,Buffer.from(salt,'hex'),64,{N:32768,r:8,p:3,maxmem:64*1024*1024}).toString('hex');
+const same=(a,b)=>timingSafeEqual(Buffer.from(a,'hex'),Buffer.from(b,'hex'));
+export const teamRoles=Object.freeze(['atendimento','stock']);
+export function ensureTeam(conn){
+  conn.exec(`CREATE TABLE IF NOT EXISTS team_members (
+    username TEXT PRIMARY KEY, role TEXT NOT NULL CHECK(role IN ('atendimento','stock')),
+    state TEXT NOT NULL CHECK(state IN ('pending','active','revoked')),
+    invite_digest TEXT UNIQUE, invite_expires INTEGER, salt TEXT, password_hash TEXT,
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK((state='pending' AND invite_digest IS NOT NULL AND invite_expires IS NOT NULL AND salt IS NULL AND password_hash IS NULL)
+      OR (state='active' AND invite_digest IS NULL AND invite_expires IS NULL AND length(salt)=32 AND length(password_hash)=128 AND salt IS NOT NULL AND password_hash IS NOT NULL)
+      OR (state='revoked' AND invite_digest IS NULL AND invite_expires IS NULL AND salt IS NULL AND password_hash IS NULL))
+  ); CREATE TABLE IF NOT EXISTS team_sessions (
+    digest TEXT PRIMARY KEY REFERENCES sessions(digest) ON DELETE CASCADE,
+    username TEXT NOT NULL REFERENCES team_members(username)
+  ); CREATE INDEX IF NOT EXISTS team_sessions_member ON team_sessions(username);
+  CREATE TABLE IF NOT EXISTS team_attempts (id INTEGER PRIMARY KEY CHECK(id=1), failures INTEGER NOT NULL CHECK(failures BETWEEN 1 AND 8), until_ms INTEGER NOT NULL);`);
+}
+function atomic(conn,fn){conn.exec('BEGIN IMMEDIATE');try{const result=fn();conn.exec('COMMIT');return result;}catch(error){conn.exec('ROLLBACK');throw error;}}
+function ownerAllowed(conn,token,now){return ownerConfigured(conn)&&sessionValid(conn,token,now);}
+export function listTeam(conn,ownerToken,now=Date.now()){
+  if(!ownerAllowed(conn,ownerToken,now))return null;
+  return conn.prepare('SELECT username,role,state,invite_expires,created FROM team_members ORDER BY username').all();
+}
+export function inviteMember(conn,{ownerToken,username,role,now=Date.now()}){
+  username=normalize(username);
+  if(!/^[a-z0-9][a-z0-9._@+-]{2,119}$/.test(username)||!teamRoles.includes(role)||!Number.isSafeInteger(now)||now<0)return {status:'invalid'};
+  return atomic(conn,()=>{
+    if(!ownerAllowed(conn,ownerToken,now))return {status:'forbidden'};
+    if(conn.prepare('SELECT 1 FROM identity_owner WHERE username=?').get(username)||conn.prepare('SELECT 1 FROM team_members WHERE username=?').get(username))return {status:'conflict'};
+    const code=randomBytes(32).toString('hex');
+    conn.prepare("INSERT INTO team_members(username,role,state,invite_digest,invite_expires) VALUES (?,?,'pending',?,?)").run(username,role,hash(code),now+86400000);
+    return {status:'ok',code};
+  });
+}
+export function revokeMember(conn,{ownerToken,username,now=Date.now()}){
+  return atomic(conn,()=>{
+    if(!ownerAllowed(conn,ownerToken,now))return 'forbidden';
+    const result=conn.prepare("UPDATE team_members SET state='revoked',invite_digest=NULL,invite_expires=NULL,salt=NULL,password_hash=NULL WHERE username=? AND state<>'revoked'").run(normalize(username));
+    if(!result.changes)return 'missing';
+    conn.prepare('DELETE FROM sessions WHERE digest IN (SELECT digest FROM team_sessions WHERE username=?)').run(normalize(username));
+    conn.prepare('DELETE FROM team_sessions WHERE username=?').run(normalize(username));
+    return 'ok';
+  });
+}
+function limited(conn,now){const a=conn.prepare('SELECT failures,until_ms FROM team_attempts WHERE id=1').get();return a&&a.until_ms>now?a:null;}
+function fail(conn,a,now){conn.prepare('INSERT INTO team_attempts VALUES (1,?,?) ON CONFLICT(id) DO UPDATE SET failures=excluded.failures,until_ms=excluded.until_ms').run((a?.failures??0)+1,a?.until_ms??now+300000);return {status:'invalid'};}
+function issue(conn,username,now){
+  const token=randomBytes(32).toString('hex'), key=digest(token);
+  conn.prepare('DELETE FROM sessions WHERE expires<=?').run(now);
+  conn.prepare('INSERT INTO sessions(digest,expires) VALUES (?,?)').run(key,now+28800000);
+  conn.prepare('INSERT INTO team_sessions(digest,username) VALUES (?,?)').run(key,username);
+  conn.exec('DELETE FROM team_attempts');return {status:'ok',token};
+}
+export function activateMember(conn,{username,code,password,now=Date.now()}){
+  if(!Number.isSafeInteger(now)||now<0)return {status:'invalid'};
+  return atomic(conn,()=>{
+    const a=limited(conn,now);if(a?.failures>=8)return {status:'limited'};
+    if(!ownerConfigured(conn)||!tokenValid(code)||!passwordValid(password))return fail(conn,a,now);
+    const row=conn.prepare("SELECT * FROM team_members WHERE username=? AND state='pending' AND invite_expires>?").get(normalize(username),now);
+    if(!row||!same(hash(code),row.invite_digest))return fail(conn,a,now);
+    const salt=randomBytes(16).toString('hex');
+    conn.prepare("UPDATE team_members SET state='active',invite_digest=NULL,invite_expires=NULL,salt=?,password_hash=? WHERE username=?").run(salt,derive(password,salt),row.username);
+    return issue(conn,row.username,now);
+  });
+}
+export function authenticateMember(conn,{username,password,now=Date.now()}){
+  if(!Number.isSafeInteger(now)||now<0)return {status:'invalid'};
+  return atomic(conn,()=>{
+    const a=limited(conn,now);if(a?.failures>=8)return {status:'limited'};
+    if(!ownerConfigured(conn)||typeof password!=='string'||Buffer.byteLength(password)>256)return fail(conn,a,now);
+    const row=conn.prepare("SELECT * FROM team_members WHERE username=? AND state='active'").get(normalize(username));
+    const derived=derive(password,row?.salt??'00000000000000000000000000000000');
+    if(!row||!same(derived,row.password_hash))return fail(conn,a,now);
+    return issue(conn,row.username,now);
+  });
+}
+export function teamPrincipal(conn,token,now=Date.now()){
+  if(!tokenValid(token)||!ownerConfigured(conn))return null;
+  return conn.prepare("SELECT m.username,m.role FROM team_members m JOIN team_sessions t USING(username) JOIN sessions s USING(digest) WHERE s.digest=? AND s.expires>? AND m.state='active'").get(digest(token),now)??null;
+}
+export function closeTeamSession(conn,token){if(tokenValid(token))atomic(conn,()=>{conn.prepare('DELETE FROM team_sessions WHERE digest=?').run(digest(token));conn.prepare('DELETE FROM sessions WHERE digest=?').run(digest(token));});}
+// Deliberately narrow read models; no customer contact, pricing, financial or administrative fields.
+export function teamWorkspace(conn,token,now=Date.now()){
+  conn.exec('BEGIN');
+  try{
+    const principal=teamPrincipal(conn,token,now);
+    let rows=[];
+    if(principal?.role==='atendimento')rows=conn.prepare('SELECT o.ref,l.title,o.qty,o.state FROM orders o JOIN links l USING(slug) ORDER BY o.created DESC,o.ref DESC LIMIT 100').all();
+    if(principal?.role==='stock')rows=conn.prepare("SELECT p.id,p.name,(SELECT balance FROM inventory_movements m WHERE m.product_id=p.id ORDER BY m.id DESC LIMIT 1) AS physical, (SELECT COALESCE(SUM(qty),0) FROM stock_reservations r WHERE r.product_id=p.id AND r.state IN ('reserved','in_transit')) AS reserved FROM products p WHERE p.state='active' ORDER BY p.name,p.id LIMIT 100").all();
+    conn.exec('COMMIT');return principal?{principal,rows}:null;
+  }catch(error){conn.exec('ROLLBACK');throw error;}
+}
