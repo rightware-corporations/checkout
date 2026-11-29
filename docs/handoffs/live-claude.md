@@ -35,3 +35,7 @@ VM Linux única (opção DigitalOcean 2 GiB do pacote Work) + Caddy (TLS automá
 
 ### Próxima acção
 ChatGPT/integração: fixar SHA final; operador: autorizar host+domínio; executar 03-operacao + 04-smoke no destino.
+
+---
+## FULL-QA-03 · inventário persistente (WIP)
+Entrada `e922bdd` (contém baseline `5cce224`). Novo: `tests/inventory_browser.py` (fases `write`/`verify`). Build/unit/browser NOT_RUN neste checkpoint.
