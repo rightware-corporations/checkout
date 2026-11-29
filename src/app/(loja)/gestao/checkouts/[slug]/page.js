@@ -31,20 +31,20 @@ export default async function Page({ params, searchParams }) {
     <section aria-labelledby="estado-oferta"><SectionHeading title="Disponibilidade" description="Pausar impede novas encomendas. Os pedidos já recebidos não mudam."/>
       <p id="estado-oferta"><Status value={paused ? "Pausado" : "Publicado"}/> · Revisão {offer.revision}</p>
       {stateMessage && <p role={ok(estado) ? "status" : "alert"}>{stateMessage}</p>}
-      <form action={changeCheckoutState.bind(null, slug)}>
+      <form className="ox-offer-form" action={changeCheckoutState.bind(null, slug)}>
         <input type="hidden" name="revision" value={offer.revision}/>
         <input type="hidden" name="state" value={paused ? "published" : "paused"}/>
         <label className="check"><input type="checkbox" name="confirm" value="yes" required/> {paused ? "Confirmo que o link volta a aceitar encomendas" : "Confirmo que o link deixa de aceitar novas encomendas"}</label>
         <button>{paused ? "Reactivar checkout" : "Pausar checkout"}</button>
       </form>
-      <p><Copy path={"/c/" + slug}/></p>
+      <div className="ox-offer-actions"><Copy path={"/c/" + slug}/></div>
     </section>
     <section><SectionHeading title="Condições publicadas" description="Fixas após a publicação, para não alterar pedidos já aceites. Para mudar preço ou entrega, cria um novo checkout."/>
       <p>{money(offer.price)} por unidade · Entrega {money(offer.delivery)} · Até {offer.max_qty} unidades · Bairro {offer.bairro ? "opcional" : "não pedido"}</p>
     </section>
     <section><SectionHeading title="Texto público" description="Aparece na página do comprador. Não altera o nome do produto nas encomendas."/>
       {editMessage && <p role={ok(edicao) ? "status" : "alert"}>{editMessage}</p>}
-      <form action={editCheckout.bind(null, slug)} key={offer.revision}>
+      <form className="ox-offer-form" action={editCheckout.bind(null, slug)} key={offer.revision}>
         <input type="hidden" name="revision" value={offer.revision}/>
         <label>Título de destaque (opcional)<input name="headline" maxLength={HEADLINE_MAX} defaultValue={offer.headline} placeholder={offer.title}/></label>
         <label>Descrição pública (opcional)<textarea name="description" maxLength={DESCRIPTION_MAX} rows={5} defaultValue={offer.description}/></label>

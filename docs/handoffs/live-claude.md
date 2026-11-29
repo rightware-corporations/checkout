@@ -138,5 +138,38 @@ Validado num worktree destacado no SHA exacto (não afectado por commits posteri
 Bloqueios para disponibilizar: autorização de VM (ou Render), domínio/DNS, destino externo de backup e custódia da chave privada age. Nada contratado nem publicado.
 
 ---
-## FULL-C03.B · gestão avançada de checkouts (WIP)
-Entrada `9ba479d`. Backend/UI implementados; `node --test tests/*.test.mjs` 72/72 PASS (Node 24.22.3, 8 novos em `tests/offer_lifecycle.test.mjs`). Build e Chromium NOT_RUN neste checkpoint.
+## FULL-C03.B · gestão avançada de checkouts · PASS
+Entrada `9ba479d`. Node v24.22.3, `next start` (NODE_ENV=production), DBs descartáveis, `ORDERX_ENABLE_STOCK_MANAGEMENT=0`. Sem deploy.
+
+### Modelo
+- Termos publicados em `links` (título, preço, entrega, máximo, bairro) **imutáveis**: encomendas e histórico continuam a ler o título e valores originais. Para mudar preço/entrega cria-se novo checkout (texto na UI).
+- `offer_settings(slug, state published|paused, headline ≤120, description ≤1000, revision ≥1, updated)` + `offer_events(slug, event pause|resume|edit, revision, actor seller-session)`; SQL em `src/backend/catalog/offers.mjs`, executado dentro do `ensureCatalog` (migração aditiva, backfill de links existentes como `published`, idempotente). Novas publicações (catálogo e legado) registam a oferta na mesma transacção.
+- Revisão optimista: cada pausa/reactivação/edição exige a revisão renderizada; obsoleta → `stale`, sem escrita.
+- `submitOrder`: dentro do mesmo `BEGIN IMMEDIATE`, **depois** do replay e **antes** do insert → `paused` sem escrita. Replay idêntico de pedido aceite continua a devolver a ref; payload diferente continua `conflict`. Base sem tabela nova → comporta-se como publicado.
+- Não implementado (sem regra aprovada): rascunho, províncias elegíveis, taxas, edição de termos publicados.
+
+### Ficheiros
+`src/backend/catalog/offers.mjs` (novo), `catalog/repository.mjs`, `checkouts/actions.js` (`changeCheckoutState`, `editCheckout`, ambos `requireSeller`), `orders/submission.mjs`, `orders/actions.js` (`erro=pausado`), `app/(loja)/gestao/checkouts/[slug]/page.js` (novo: disponibilidade com confirmação, condições fixas, texto público, histórico), `checkouts/page.js` (estado Publicado/Pausado, Gerir), `checkouts/layout.js` + `frontend/components/checkouts.css` (novos), `app/(comprador)/c/[slug]/page.js` (headline/descrição, página pausada sem formulário). Testes: `tests/offer_lifecycle.test.mjs` (8), `tests/checkout_lifecycle_browser.py` (10 verificações).
+
+### Resultados
+| Verificação | Resultado |
+|---|---|
+| `node --test tests/*.test.mjs` | 72/72 PASS (64 + 8) |
+| `npm run build` | PASS (`/gestao/checkouts/[slug]`) |
+| Unit: migração idempotente, estados, revisão, limites, termos/encomendas intactos, pausa rejeita sem escrita, replay/conflict após pausa, reactivação | PASS |
+| Unit: pausa por **outra ligação** enquanto encomenda detém o lock → pausa bloqueada até commit; encomenda seguinte `paused` | PASS |
+| Chromium: publicado rev 1 → headline/descrição no comprador; título publicado inalterado | PASS |
+| Comprador com formulário aberto, vendedor pausa, comprador submete | recusada, aviso "Nenhum pedido foi criado", 0 linhas novas |
+| Replay do POST aceite após pausa | mesma ref, snapshot das 4 tabelas inalterado, recibo 720 MT válido |
+| Ficha da encomenda | mantém "Óleo C03B" (não a headline) |
+| Dois separadores na mesma revisão: um reactiva, outro guarda texto | recusado (stale), texto preservado; pausa obsoleta reenviada pelo vendedor sem efeito |
+| Convidado reenvia pausa/edição; abre gestão | sem alteração; login |
+| Reactivação | nova encomenda aceite; histórico edit/resume/pause/edit; revisão 5 |
+| Pausa e encomenda disparadas em simultâneo (×3 execuções) | estado final pausado; encomenda existe sse comprador recebeu ref; seguinte recusada |
+| Regressões `commercial_browser.py` e `release_customers_visual_browser.py` (DB nova) | PASS |
+| Visual 390/1440 (comprador activo/pausado, gestão, lista) | sem overflow nem erros de consola; **corrigido** botão "Copiar link" ilegível (texto #173b80 sobre azul da secretária; agora #2155d6 sobre branco) e textarea monoespaçada; plural "1 checkout" |
+
+### Para o ChatGPT
+- Nenhum ficheiro do shell, persistência central, finanças, custódia ou notificações alterado. A migração vive no `ensureCatalog`.
+- O dashboard/relatórios não mostram o estado da oferta; se quiseres, leiam `offer_settings.state` (default `published`).
+- Decisões pendentes: rascunho não público, províncias elegíveis, edição de termos (exigiria versionamento de oferta).
