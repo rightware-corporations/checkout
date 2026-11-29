@@ -1,4 +1,5 @@
 // Single-seller history; this module does not grant roles or reconcile payments.
+import { linkManagesStock } from "../inventory/policy.mjs";
 export const orderStates = Object.freeze(["Recebida", "Em processamento", "Entregue", "Cancelada"]);
 
 export function ensureOrderHistory(conn) {
@@ -22,6 +23,8 @@ export function recordOrderState(conn, ref, next) {
     if (current) {
       result = "unchanged";
       if (current.state !== next && conn.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='stock_reservations'").get() && conn.prepare("SELECT 1 FROM stock_reservations WHERE ref=?").get(ref)) {
+        result = "managed";
+      } else if (current.state !== next && conn.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='stock_managed_products'").get() && linkManagesStock(conn,conn.prepare("SELECT slug FROM orders WHERE ref=?").get(ref).slug)) {
         result = "managed";
       } else if (current.state !== next) {
         conn.prepare("UPDATE orders SET state=? WHERE ref=?").run(next, ref);

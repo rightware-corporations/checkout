@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { reserveInTransaction } from "../inventory/reservations.mjs";
+import { linkManagesStock } from "../inventory/policy.mjs";
 
 const fields = ["name", "phone", "province", "city", "bairro", "address"];
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -30,7 +31,7 @@ export function submitOrder(conn, { slug, submission, qty, ...input }, { reserve
       const ref = "ENC-" + randomUUID();
       conn.prepare(`INSERT INTO orders(ref,slug,submission,name,phone,province,city,bairro,address,qty,price,delivery,total)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(ref, slug, submission, ...fields.map(key => buyer[key]), qty, link.price, link.delivery, total);
-      if (reserveStock === true) {
+      if (reserveStock === true || linkManagesStock(conn, slug)) {
         const reserved = reserveInTransaction(conn, ref);
         if (reserved !== "ok") return { status: "stock_" + reserved };
       }

@@ -42,6 +42,7 @@ export default async function Page({ params, searchParams }) {
             <p role="alert">
               {erro === "conflito"
                 ? "Esta tentativa já foi utilizada com outros dados. Confirme com o vendedor se o pedido anterior foi recebido antes de enviar novamente."
+                : erro === "stock" ? "A quantidade pedida já não está disponível. Confirme a disponibilidade com a loja."
                 : "Verifique a morada, a quantidade e o telefone de Moçambique."}
             </p>
           )}
