@@ -1,0 +1,69 @@
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+const windowMs=5*60*1000, maxFailures=8, sessionMs=8*60*60*1000;
+const hash=s=>createHash('sha256').update(s).digest('hex');
+const equal=(a,b)=>timingSafeEqual(Buffer.from(a,'hex'),Buffer.from(b,'hex'));
+const validPassword=p=>typeof p==='string'&&Buffer.byteLength(p)>=16&&Buffer.byteLength(p)<=256;
+const normalize=u=>typeof u==='string'?u.trim().toLowerCase():'';
+const validUsername=u=>/^[a-z0-9][a-z0-9._@+-]{2,119}$/.test(u);
+const derive=(password,salt)=>scryptSync(password,Buffer.from(salt,'hex'),64,{N:32768,r:8,p:3,maxmem:64*1024*1024}).toString('hex');
+export function ensureIdentity(conn){
+  conn.exec(`CREATE TABLE IF NOT EXISTS identity_owner (
+    id INTEGER PRIMARY KEY CHECK(id=1),username TEXT NOT NULL UNIQUE,
+    salt TEXT NOT NULL CHECK(length(salt)=32),password_hash TEXT NOT NULL CHECK(length(password_hash)=128),
+    changed TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  ); CREATE TABLE IF NOT EXISTS identity_attempts (
+    id INTEGER PRIMARY KEY CHECK(id=1), failures INTEGER NOT NULL CHECK(failures BETWEEN 1 AND 8),
+    until_ms INTEGER NOT NULL
+  );`);
+}
+export function ownerConfigured(conn){return Boolean(conn.prepare('SELECT 1 FROM identity_owner WHERE id=1').get());}
+function atomic(conn,fn){conn.exec('BEGIN IMMEDIATE');try{const result=fn();conn.exec('COMMIT');return result;}catch(e){conn.exec('ROLLBACK');throw e;}}
+// Offline operator-only bootstrap/rotation. Never called by a public server action.
+export function configureOwner(conn,{username,password,rotate=false}){
+  username=normalize(username);
+  if(!validUsername(username)||!validPassword(password))return 'invalid';
+  const salt=randomBytes(16).toString('hex'), derived=derive(password,salt);
+  return atomic(conn,()=>{
+    const owner=conn.prepare('SELECT username FROM identity_owner WHERE id=1').get();
+    if(owner&&(!rotate||owner.username!==username))return 'conflict';
+    if(!owner&&rotate)return 'missing';
+    conn.prepare(`INSERT INTO identity_owner(id,username,salt,password_hash) VALUES (1,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET salt=excluded.salt,password_hash=excluded.password_hash,changed=CURRENT_TIMESTAMP`).run(username,salt,derived);
+    conn.exec('DELETE FROM sessions; DELETE FROM identity_attempts;');
+    return 'ok';
+  });
+}
+const sessionDigest=(token,owner)=>hash(owner?'owner:'+token:token);
+// One store-wide bounded throttle. Do not trust client-supplied IP headers.
+// Authentication, throttle and session issuance share the write transaction.
+export function authenticate(conn,{username='',password,legacyPassword,now=Date.now()}){
+  if(!Number.isSafeInteger(now)||now<0)return {status:'invalid'};
+  return atomic(conn,()=>{
+    const a=conn.prepare('SELECT failures,until_ms FROM identity_attempts WHERE id=1').get();
+    const active=a&&a.until_ms>now?a:null;
+    if(active&&active.failures>=maxFailures)return {status:'limited'};
+    const owner=conn.prepare('SELECT * FROM identity_owner WHERE id=1').get();
+    let ok=false;
+    if(typeof password==='string'&&Buffer.byteLength(password)<=256){
+      if(owner){const derived=derive(password,owner.salt);ok=equal(derived,owner.password_hash)&&normalize(username)===owner.username;}
+      else if(typeof legacyPassword==='string'&&legacyPassword.length>=12){ok=equal(hash(password),hash(legacyPassword));}
+    }
+    if(!ok){
+      conn.prepare(`INSERT INTO identity_attempts VALUES (1,?,?) ON CONFLICT(id) DO UPDATE SET failures=excluded.failures,until_ms=excluded.until_ms`).run((active?.failures??0)+1,active?.until_ms??now+windowMs);
+      return {status:'invalid'};
+    }
+    const token=randomBytes(32).toString('hex');
+    conn.prepare('DELETE FROM sessions WHERE expires<=?').run(now);
+    conn.prepare('INSERT INTO sessions(digest,expires) VALUES (?,?)').run(sessionDigest(token,Boolean(owner)),now+sessionMs);
+    conn.exec('DELETE FROM identity_attempts');
+    return {status:'ok',token};
+  });
+}
+export function sessionValid(conn,token,now=Date.now()){
+  if(typeof token!=='string'||!/^[0-9a-f]{64}$/.test(token))return false;
+  return Boolean(conn.prepare('SELECT 1 FROM sessions WHERE digest=? AND expires>?').get(sessionDigest(token,ownerConfigured(conn)),now));
+}
+export function revokeSession(conn,token){
+  if(typeof token!=='string'||!/^[0-9a-f]{64}$/.test(token))return;
+  conn.prepare('DELETE FROM sessions WHERE digest IN (?,?)').run(sessionDigest(token,false),sessionDigest(token,true));
+}

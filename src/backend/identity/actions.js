@@ -1,10 +1,12 @@
 "use server";
 import { redirect } from "next/navigation";
-import { passwordMatches, openSession, closeSession } from "./session";
+import { openSession, closeSession } from "./session";
 export async function login(form) {
-  if (!passwordMatches(String(form.get("password") ?? "")))
-    redirect("/gestao?erro=acesso");
-  await openSession();
+  const username=form.get("username"),password=form.get("password");
+  let result;
+  try {result=await openSession(typeof username==="string"?username:"",typeof password==="string"?password:"");}
+  catch {result="error";}
+  if(result!=="ok")redirect("/gestao?erro="+(result==="limited"?"limite":"acesso"));
   redirect("/gestao");
 }
 export async function logout() {
