@@ -21,7 +21,7 @@ export default async function Page({searchParams}) {
           </label>
           {erro && <p role="alert">Verifique a palavra-passe.</p>}
           <button>Entrar</button>
-        </form><p className="login-return"><a href="/#percurso">Explorar a demonstração pública →</a></p>
+        </form><p className="login-return"><a href="/#percurso">Como funciona a ORDERX →</a></p>
 </section></main>;
  const stats=commercialTotals(db());
  const recentes=db().prepare("SELECT o.ref,o.name,o.state,o.total,l.title FROM orders o JOIN links l USING(slug) ORDER BY o.rowid DESC LIMIT 6").all();
