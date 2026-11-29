@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "preflight": "node scripts/preflight-production.mjs"
   },
   "dependencies": {
     "next": "16.4.6",

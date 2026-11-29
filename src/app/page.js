@@ -2,10 +2,9 @@ import "./vitrine.css";
 export const metadata={title:"ORDERX — Gestão de encomendas | RIGHTWARE"};
 
 const steps=[
-  ["1. Registar o produto","No painel da loja, indica nome, preço em meticais e fotografia."],
-  ["2. Publicar o checkout","Define entrega e quantidade máxima e copia o link para a conversa com o comprador."],
-  ["3. Receber a encomenda","O comprador indica contacto e morada e recebe uma referência da encomenda."],
-  ["4. Acompanhar a entrega","Na ficha da encomenda actualizas o estado até à entrega."],
+  ["1. Registar o produto","No painel da loja, indica nome, preço em meticais e, se quiseres, uma fotografia."],
+  ["2. Publicar o checkout","Define a entrega e a quantidade máxima e copia o link para a conversa com o comprador."],
+  ["3. Receber e acompanhar","O comprador envia contacto e morada e recebe uma referência. Na ficha da encomenda actualizas o estado até à entrega."],
 ];
 const faq=[
   ["O comprador precisa de uma conta?","Não. Encomenda directamente pelo link e recebe uma referência depois de enviar os dados de entrega."],

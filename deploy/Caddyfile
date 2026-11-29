@@ -1,0 +1,10 @@
+# Replace the domain. Caddy obtains and renews the TLS certificate and
+# redirects HTTP to HTTPS automatically. The app listens on loopback only.
+orderx.example.invalid {
+    encode gzip
+    # Defence in depth: review assets are no longer in public/, block anyway.
+    @review path /maqueta /maqueta/* /manus-routes.json
+    respond @review 404
+    header -Server
+    reverse_proxy 127.0.0.1:3000
+}
