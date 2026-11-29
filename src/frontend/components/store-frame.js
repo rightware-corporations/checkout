@@ -1,19 +1,55 @@
+import Link from "next/link";
+import { available } from "@/frontend/operations/views";
 import { logout } from "@/backend/identity/actions";
 import { reviewEnabled } from "@/backend/review/access";
 import { Glyph } from "./orderx-glyph";
 import "./foundation.css";
 
 const pages=[["Resumo","/gestao","home"],["Catálogo","/gestao/produtos","box"],["Publicar produto","/gestao/publicar","plus"],["Meus checkouts","/gestao/checkouts","link"],["Encomendas","/gestao/encomendas","orders"],["Clientes","/gestao/clientes","people"]];
-const catalog={
- Resumo:["home","Visão geral"],Catálogo:["box","Comércio"],"Publicar produto":["plus","Comércio"],Checkouts:["link","Comércio"],"Meus checkouts":["link","Comércio"],Encomendas:["orders","Comércio"],Clientes:["people","Comércio"],Entregas:["truck","Operação"],Stock:["box","Operação"],Tarefas:["task","Operação"],Notificações:["bell","Operação"],Cobranças:["wallet","Operação"],Relatórios:["chart","Operação"],Equipa:["people","Administração"],Definições:["settings","Administração"],Planos:["wallet","Administração"],Suporte:["help","Administração"]
+const operations = {
+  clientes:["people","Comércio"], ficha:["people","Comércio"],
+  relatorios:["chart","Operação"], actividade:["clock","Operação"],
+  cobrancas:["wallet","Operação"], tarefas:["task","Operação"], notificacoes:["bell","Operação"],
+  entregas:["truck","Operação"], missao:["truck","Operação"], stock:["box","Operação"],
+  movimentos:["box","Operação"], correccao:["box","Operação"],
 };
-function Navigation({items,active}){
- const groups=["Visão geral","Comércio","Operação","Administração"];
- return <nav aria-label="Operação da loja">{groups.map(group=>{const list=items.filter(([label])=>catalog[label]?.[1]===group);if(!list.length)return null;return <div className="ox-nav-group" key={group}><p className="ox-rail-caption">{group}</p>{list.map(([label,url])=>{const content=<><Glyph name={catalog[label]?.[0]}/><span className="ox-nav-label">{label}</span>{!url&&<span className="ox-nav-soon">·</span>}</>;return url?<a key={label} href={url} aria-label={label} title={label} aria-current={active===label?"page":undefined}>{content}</a>:<span key={label} className="ox-disabled" aria-disabled="true" title={label+" — em desenho"}>{content}<span className="ox-sr"> — em desenho</span></span>})}</div>})}</nav>
+const account = [
+  ["minha-conta","Minha conta","people"],["recuperar","Recuperar acesso","settings"],
+  ["convite","Aceitar convite","people"],["adesao","Pedir adesão","shop"],
+  ["acompanhamento","Acompanhar adesão","clock"],["primeiro-uso","Primeiro uso","home"],
+  ["equipa","Gestão de equipa","people"],["definicoes","Definições da loja","settings"],
+];
+
+function reviewMenu(root, role) {
+  const items = [["Resumo",root,"home","Visão geral"]];
+  for (const [slug,label] of available(role)) {
+    const [icon,group] = operations[slug];
+    items.push([label,root+"/operacao/"+slug,icon,group]);
+  }
+  for (const [slug,label,icon] of account) {
+    if (role !== "gestora" && ["adesao","acompanhamento","primeiro-uso","equipa","definicoes"].includes(slug)) continue;
+    items.push([label,root+"/conta/"+slug,icon,"Conta e administração"]);
+  }
+  return items;
+}
+
+function Navigation({items,active}) {
+  const groups = ["Visão geral","Comércio","Operação","Conta e administração"];
+  return <nav aria-label="Operação da loja">{groups.map(group=>{
+    const links = items.filter(([, , ,section])=>section===group);
+    if (!links.length) return null;
+    return <div className="ox-nav-group" key={group}>
+      <p className="ox-rail-caption">{group}</p>
+      {links.map(([label,url,icon])=><Link key={url} href={url} prefetch={false}
+        aria-label={label} title={label} aria-current={active===label?"page":undefined}>
+        <Glyph name={icon}/><span className="ox-nav-label">{label}</span>
+      </Link>)}
+    </div>;
+  })}</nav>;
 }
 export function Frame({active,children,review}){
  const root=review?`/gestao/revisao/${review.store.id}/${review.role.id}`:"/gestao";
- const items=review?review.role.modules.map(label=>[label,label==="Resumo"?root:null]):pages;
+ const items=review?reviewMenu(root,review.role.id):pages.map(([label,url,icon])=>[label,url,icon,label==="Resumo"?"Visão geral":"Comércio"]);
  const storeName=review?review.store.name:"Loja operacional";
  return <div className="workspace ox-workspace">
  <a className="ox-skip" href="#ox-content">Saltar para conteúdo</a>
@@ -25,6 +61,6 @@ export function Frame({active,children,review}){
  </aside>
  <main className="desk ox-desk" id="ox-content" tabIndex={-1}>
  <header className="ox-topbar"><div className="ox-workspace-id"><div className="ox-store-icon"><Glyph name="shop" size={22}/></div><div><span className="ox-caption">{review?"ESPAÇO DE REVISÃO":"ESPAÇO DE TRABALHO"}</span><strong>{storeName}</strong></div></div><div className="ox-top-actions">{review&&<details className="ox-context-menu"><summary><span>Alterar contexto</span><Glyph name="chevron" size={16}/></summary><div className="ox-context-panel"><p>Simulação privada · não concede permissões.</p><strong>Loja</strong><div className="ox-context-links" role="group" aria-label="Loja">{review.stores.map(s=><a key={s.id} aria-current={s.id===review.store.id?"true":undefined} href={`/gestao/revisao/${s.id}/${review.role.id}`}>{s.name}</a>)}</div><strong>Perfil</strong><div className="ox-context-links" role="group" aria-label="Perfil">{review.roles.map(r=><a key={r.id} aria-current={r.id===review.role.id?"true":undefined} href={`/gestao/revisao/${review.store.id}/${r.id}`}>{r.label}</a>)}</div></div></details>}<span className="ox-role">{review?review.role.label+" · simulado":"Vendedor único"}</span></div></header>
- {review&&<div className="ox-review-notice"><span className="ox-live-dot"/><span>Revisão privada · dados fictícios · leitura apenas</span></div>}
+ {review&&<div className="ox-review-notice"><span className="ox-live-dot"/><span>Revisão privada · dados fictícios · alterações simuladas</span></div>}
  {children}</main></div>
 }
