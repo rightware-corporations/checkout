@@ -283,3 +283,7 @@ Entrada `b317a65`. Node v24.22.3, `next start` (NODE_ENV=production), DBs descar
 ### Para o ChatGPT (shell é teu)
 - Falta entrada de navegação: sugerido `["Relatórios","/gestao/relatorios","chart"]`; a página usa `Frame active="Relatórios"`.
 - Exportações novas reutilizáveis: `periodClauses` (reporting/orders.mjs), `csvCell` (reporting/csv.mjs), `deliveryStageCounts` (deliveries/queries.mjs).
+
+---
+## FULL-OPS-03 · central de inventário (WIP)
+Entrada `6ed4b91`. Node v24.22.3: **131/131 PASS** à entrada, build PASS. Novo `src/backend/inventory/board.mjs`, `/gestao/stock` reescrita, `/gestao/stock/[id]`, `/gestao/stock/exportar`; `tests/inventory_board.test.mjs` 4/4. Defeito próprio corrigido: datas impossíveis (`2026-13-01`) lançavam RangeError em relatórios — agora reutilizam `parseFilters`. Chromium e validação do limitador NOT_RUN neste checkpoint.

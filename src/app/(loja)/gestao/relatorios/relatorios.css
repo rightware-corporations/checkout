@@ -10,3 +10,8 @@
 .ox-report-pairs dd{margin:4px 0 0;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
 .ox-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ox-report-log{display:grid;gap:8px;padding-left:20px;overflow-wrap:anywhere}.ox-report-log small{display:block;color:var(--ox-secondaryText,#4b5d70)}
+.ox-inv-meta{display:block;font-size:12px;font-weight:400;color:var(--ox-secondaryText,#4b5d70);white-space:normal}
+.ox-delivery-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+.ox-delivery-tabs a{display:flex;gap:10px;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--ox-border,#cdd7df);border-radius:8px;background:#fff;color:inherit;text-decoration:none}
+.ox-delivery-tabs a[aria-current=page]{border-color:var(--ox-action,#194dcc);background:#eaf0ff;color:var(--ox-action,#194dcc)}
+.ox-delivery-tabs strong{font-variant-numeric:tabular-nums}

@@ -63,7 +63,7 @@ test("Período em dias de Maputo e agrupamentos dia/semana/mês", t => {
   assert.deepEqual([feb.delivered, feb.settled, feb.unreconciled, feb.divergenceOrders], [209800 + 70000, 209800, 70000, 1]);
   const jan = salesSummary(db, { de: "2026-01-01", ate: "2026-01-31" });
   assert.deepEqual([jan.delivered, jan.settled, jan.unreconciled], [0, 0, 0]);
-  for (const bad of [{ de: "2026-02-30" }, { de: "2026-03-01", ate: "2026-02-01" }, { de: "ontem" }]) assert.ok(parseReportParams(bad).error);
+  for (const bad of [{ de: "2026-13-01" }, { ate: "2026-00-10" }, { de: "2026-02-30" }, { de: "2026-03-01", ate: "2026-02-01" }, { de: "ontem" }]) assert.ok(parseReportParams(bad).error);
   assert.deepEqual(parseReportParams({ agrupar: "trimestre" }), { filters: {}, agrupar: "mes" });
 });
 

@@ -4,7 +4,7 @@
 // - ordered/cancelled/delivered: same CASEs as commercialTotals (current order state);
 // - reconciled: finance/repository.mjs collectionFor (settled collection of a delivered order);
 // - delivery stages and returns: deliveries/queries.mjs deliveryStageCounts.
-import { periodClauses } from "./orders.mjs";
+import { periodClauses, parseFilters } from "./orders.mjs";
 import { collectionFor } from "../finance/repository.mjs";
 import { deliveryStageCounts } from "../deliveries/queries.mjs";
 
@@ -27,13 +27,11 @@ const AMOUNTS = `COUNT(*) AS orders, COALESCE(SUM(o.qty),0) AS units, COALESCE(S
 
 export function parseReportParams(params = {}) {
   const pick = key => (typeof params[key] === "string" ? params[key].trim() : "");
-  const valid = day => /^\d{4}-\d{2}-\d{2}$/.test(day) && new Date(day + "T00:00:00Z").toISOString().startsWith(day);
-  const filters = {};
-  for (const key of ["de", "ate"]) if (pick(key)) filters[key] = pick(key);
-  if ([filters.de, filters.ate].some(d => d && !valid(d))) return { error: "Indica datas válidas." };
-  if (filters.de && filters.ate && filters.de > filters.ate) return { error: "A data final deve ser igual ou posterior à inicial." };
+  // Date validation is the orders report rule (rejects impossible dates such as 2026-13-01).
+  const dates = parseFilters({ de: pick("de") || undefined, ate: pick("ate") || undefined });
+  if (dates.error) return { error: dates.error };
   const agrupar = Object.hasOwn(GROUPINGS, pick("agrupar")) ? pick("agrupar") : "mes";
-  return { filters, agrupar };
+  return { filters: dates.filters, agrupar };
 }
 
 // Reconciliation of delivered orders in the period, delegated to the finance rule per order.
