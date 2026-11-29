@@ -23,3 +23,7 @@ Baseline indicada 5cce224; HEAD observado 12b3941. Consultas parametrizadas, dat
 
 ## FULL-04.B · Interface comercial
 Checkpoint de consultas 2368cc2. Fila persistente com filtros combináveis e exportação integral da selecção, 50 pedidos por página e detalhe existente. Dashboard distingue bruto/cancelado/entregue. CSS local. Build e browser pendentes. Próximo: testes de consultas e CSV.
+
+
+## FULL-04.B · Verificação comercial
+Interface publicada em b012695. Três casos de tests/reporting_orders.test.mjs executados sobre o código de consulta e CSV em V8 com SQLite 3.54.1 (sql.js, adaptador de statements em memória). Verificados duas ofertas de um produto, limites UTC/Maputo, estado e província, pesquisa literal, 50/6 páginas com 56 linhas exportáveis, somatórios exactos e base vazia, datas inválidas e neutralização de fórmulas. Verificação isolada do handler com seller=false devolveu 401 antes de consultar a BD. Executor de projecto indisponível: node --test tests/reporting_orders.test.mjs, build Next, HTTP autenticado real e mobile por verificar por Claude no SHA integrado. Sem modificação de inventário, detalhe, persistência ou submissão. Saldo indisponível.
