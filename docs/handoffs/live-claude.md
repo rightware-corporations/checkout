@@ -38,7 +38,7 @@ ChatGPT/integração: fixar SHA final; operador: autorizar host+domínio; execut
 
 ---
 ## FULL-QA-03 · inventário persistente · PASS
-Entrada `e922bdd` (contém baseline `5cce224` FULL-BE-03.A e `e922bdd` reservas, não activadas). Node v24.22.3, DB descartável em scratchpad, `next start` (NODE_ENV=production). Nenhuma alteração a backend de stock, encomendas ou relatórios.
+Entrada `e922bdd` (contém baseline `5cce224`; reservas não activadas). **Repetido no HEAD `511d86c` (inclui relatórios Work `2368cc2`): 42/42 unit, build, stock write+reinício+verify e comercial PASS.** Node v24.22.3, DB descartável em scratchpad, `next start` (NODE_ENV=production). Nenhuma alteração a backend de stock, encomendas ou relatórios.
 
 ### Ficheiros próprios
 - `tests/inventory_browser.py` (novo): fase `write` e fase `verify` após reinício; confere UI e `inventory_movements` (só leitura).
