@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { mkdtempSync,rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { ensureSettings,storeSettings,saveSettings,notificationFilter } from '../src/backend/settings/repository.mjs';
+function setup(t){const db=new DatabaseSync(':memory:');t.after(()=>db.close());ensureSettings(db);return db;}
+const data={revision:0,name:'Loja QA',phone:'84 123 4567',email:'qa@example.invalid',notification_filter:'unread'};
+test('Empty settings defaults, repeatable migration and no writes on reads',t=>{const db=setup(t);ensureSettings(db);assert.deepEqual(storeSettings(db),{revision:0,name:'Loja operacional',phone:'',email:'',notification_filter:'all',updated:null});assert.equal(db.prepare('SELECT count(*) n FROM store_settings').get().n,0);});
+test('Settings normalized and preference applied with explicit filter override',t=>{const db=setup(t);assert.equal(saveSettings(db,data),'ok');const s=storeSettings(db);assert.equal(s.revision,1);assert.equal(s.name,data.name);assert.equal(s.phone,'+258841234567');assert.equal(s.email,data.email);assert.equal(notificationFilter(s,undefined),'unread');assert.equal(notificationFilter(s,'all'),'all');assert.equal(notificationFilter(s,['all','unread']),'unread');assert.equal(saveSettings(db,{...data,revision:1}),'unchanged');assert.equal(storeSettings(db).revision,1);});
+test('Stale forms cannot overwrite the current configuration',t=>{const db=setup(t);saveSettings(db,data);assert.equal(saveSettings(db,{...data,name:'Old'}),'stale');assert.equal(storeSettings(db).name,data.name);assert.equal(saveSettings(db,{...data,revision:1,name:'New',phone:'',email:''}),'ok');assert.equal(storeSettings(db).revision,2);assert.equal(storeSettings(db).phone,'');});
+test('Invalid or oversized fields and unapproved preferences do not persist',t=>{const db=setup(t);for(const patch of [{name:''},{name:'x'.repeat(101)},{name:'a\n b'},{phone:'123'},{email:'a@@b.c'},{notification_filter:'whatsapp'},{revision:-1},{revision:'0'}])assert.equal(saveSettings(db,{...data,...patch}),'invalid');assert.equal(storeSettings(db).revision,0);});
+test('Failure rolls back and settings survive reopening a file DB',t=>{const dir=mkdtempSync(join(tmpdir(),'orderx-settings-'));let db=new DatabaseSync(join(dir,'test.sqlite'));try{ensureSettings(db);saveSettings(db,data);db.exec("CREATE TRIGGER fail BEFORE UPDATE ON store_settings BEGIN SELECT RAISE(ABORT,'qa'); END;");assert.throws(()=>saveSettings(db,{...data,revision:1,name:'Fail'}));assert.equal(storeSettings(db).revision,1);db.close();db=new DatabaseSync(join(dir,'test.sqlite'));ensureSettings(db);assert.equal(storeSettings(db).name,data.name);assert.equal(storeSettings(db).notification_filter,'unread');}finally{db.close();rmSync(dir,{recursive:true,force:true});}});

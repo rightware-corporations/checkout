@@ -2,10 +2,12 @@ import Link from "next/link";
 import { available } from "@/frontend/operations/views";
 import { logout } from "@/backend/identity/actions";
 import { reviewEnabled } from "@/backend/review/access";
+import { db } from "@/backend/persistence/sqlite";
+import { storeSettings } from "@/backend/settings/repository.mjs";
 import { Glyph } from "./orderx-glyph";
 import "./foundation.css";
 
-const pages=[["Resumo","/gestao","home"],["Catálogo","/gestao/produtos","box"],["Publicar produto","/gestao/publicar","plus"],["Meus checkouts","/gestao/checkouts","link"],["Encomendas","/gestao/encomendas","orders"],["Clientes","/gestao/clientes","people"],["Cobranças","/gestao/cobrancas","wallet"],["Notificações","/gestao/notificacoes","bell"]];
+const pages=[["Resumo","/gestao","home"],["Catálogo","/gestao/produtos","box"],["Publicar produto","/gestao/publicar","plus"],["Meus checkouts","/gestao/checkouts","link"],["Encomendas","/gestao/encomendas","orders"],["Clientes","/gestao/clientes","people"],["Cobranças","/gestao/cobrancas","wallet"],["Notificações","/gestao/notificacoes","bell"],["Definições","/gestao/definicoes","settings"]];
 const operations = {
   clientes:["people","Comércio"], ficha:["people","Comércio"],
   relatorios:["chart","Operação"], actividade:["clock","Operação"],
@@ -49,8 +51,8 @@ function Navigation({items,active}) {
 }
 export function Frame({active,children,review}){
  const root=review?`/gestao/revisao/${review.store.id}/${review.role.id}`:"/gestao";
- const items=review?reviewMenu(root,review.role.id):pages.map(([label,url,icon])=>[label,url,icon,label==="Resumo"?"Visão geral":["Cobranças","Notificações"].includes(label)?"Operação":"Comércio"]);
- const storeName=review?review.store.name:"Loja operacional";
+ const items=review?reviewMenu(root,review.role.id):pages.map(([label,url,icon])=>[label,url,icon,label==="Resumo"?"Visão geral":["Cobranças","Notificações"].includes(label)?"Operação":label==="Definições"?"Conta e administração":"Comércio"]);
+ const storeName=review?review.store.name:storeSettings(db()).name;
  return <div className="workspace ox-workspace">
  <a className="ox-skip" href="#ox-content">Saltar para conteúdo</a>
  <aside className="rail ox-rail">

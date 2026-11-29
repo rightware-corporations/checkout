@@ -2,6 +2,7 @@ import { requireSeller } from "@/backend/identity/require-seller";
 import { db } from "@/backend/persistence/sqlite";
 import { notificationFeed } from "@/backend/notifications/repository.mjs";
 import { readNotification } from "@/backend/notifications/actions";
+import { storeSettings, notificationFilter } from "@/backend/settings/repository.mjs";
 import { Frame } from "@/frontend/components/store-frame";
 import { CommandHeader, Empty, Metrics } from "@/frontend/components/foundation-parts";
 export const dynamic="force-dynamic";
@@ -22,7 +23,7 @@ function target(e){
 export default async function Page({searchParams}){
   await requireSeller();
   const params=await searchParams;
-  const unread=params.filter==="unread";
+  const unread=notificationFilter(storeSettings(db()),params.filter)==="unread";
   const page=typeof params.page==="string"?Number(params.page):1;
   const feed=notificationFeed(db(),{unread,page});
   const href=(p)=>"/gestao/notificacoes?filter="+(unread?"unread":"all")+"&page="+p;
