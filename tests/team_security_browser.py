@@ -93,8 +93,9 @@ with sync_playwright() as p:
         return owner.get_by_role("heading", name="Visão geral de vendas", exact=True).count() == 1
 
     # ---------- 2. Legacy login ----------
+    owner.goto(base + "/gestao"); expect(owner.get_by_label("Palavra-passe")).to_be_visible()
+    expect(owner.get_by_label("Utilizador")).to_have_count(0)
     assert q("SELECT COUNT(*) FROM identity_owner")[0][0] == 0
-    owner.goto(base + "/gestao"); expect(owner.get_by_label("Utilizador")).to_have_count(0)
     assert owner_login(None, legacy), "legacy login"
     legacy_cookie = cookie(owner_ctx, "seller")
     owner.goto(base + "/gestao/equipa")
@@ -302,7 +303,7 @@ with sync_playwright() as p:
     owner.get_by_role("link", name="Entregas").first.click()
     expect(owner).to_have_url(base + "/gestao/entregas")
     expect(owner.get_by_role("heading", name="Central de entregas")).to_be_visible()
-    expect(owner.locator('a[aria-current="page"]').filter(has_text="Entregas")).to_have_count(1) if owner.locator('a[aria-current="page"]').count() else None
+    assert owner.locator('a[aria-current="page"]').filter(has_text=re.compile(r"^\s*Entregas\s*$")).count() >= 1, "menu entry marked active"
     owner.set_viewport_size({"width": 390, "height": 844}); owner.goto(base + "/gestao")
     owner.get_by_text("Menu de navegação").click(); owner.get_by_role("link", name="Entregas").first.click()
     expect(owner.get_by_role("heading", name="Central de entregas")).to_be_visible()
