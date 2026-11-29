@@ -1,4 +1,5 @@
 import { publicLoginError } from "@/backend/identity/login-response.mjs";
+import { CourierWorkspace } from "@/frontend/components/courier-workspace";
 import { FinanceWorkspace } from "@/frontend/components/finance-workspace";
 import { randomUUID } from "node:crypto";
 import { attendanceQueue } from "@/backend/team/attendance.mjs";
@@ -13,12 +14,13 @@ import { enterTeam, leaveTeam } from "@/backend/team/actions";
 export const dynamic="force-dynamic";
 export default async function Page({searchParams}){
   const token=(await cookies()).get("orderx_team")?.value;
-  const {erro,stock,attendance,finance}=await searchParams;
+  const {erro,stock,attendance,finance,courier}=await searchParams;
   const workspace=teamWorkspace(db(),token);
   if(!workspace)return <main className="access"><aside><a href="/"><img src="/brand/negativo.svg" alt="ORDERX"/></a><h1>Área de colaboradores</h1></aside><section><h2>Entrar</h2>{erro&&<p role="alert">{publicLoginError}</p>}
   <form action={enterTeam.bind(null,"login")}><label>Utilizador<input name="username" autoComplete="username" required maxLength={120}/></label><label>Palavra-passe<input name="password" type="password" autoComplete="current-password" required maxLength={256}/></label><button>Entrar</button></form>
   <details><summary>Activar convite</summary><form action={enterTeam.bind(null,"activate")}><label>Utilizador<input name="username" autoComplete="username" required maxLength={120}/></label><label>Código de convite<input name="code" type="password" required minLength={64} maxLength={64}/></label><label>Nova palavra-passe<input name="password" type="password" autoComplete="new-password" required minLength={16} maxLength={256}/></label><button>Activar e entrar</button></form></details><a href="/gestao">Entrada do proprietário</a></section></main>;
   const {principal}=workspace;
+  if(principal.role==="estafeta")return <CourierWorkspace token={token} result={courier}/>;
   if(principal.role==="financeiro")return <FinanceWorkspace token={token} principal={principal} result={finance}/>;
   const rows=principal.role==="stock"?workspace.rows.map(row=>({...row,...inventoryFor(db(),row.id)})):workspace.rows;
   const requests=principal.role==="stock"?stockRequestList(db(),token):null;

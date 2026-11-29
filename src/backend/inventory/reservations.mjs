@@ -61,8 +61,11 @@ export function custodyHistory(conn,ref) {
 }
 // Explicit custody transitions; never infer delivery or return from a status label.
 export function transitionReservation(conn,ref,event,operation,expectedRevision) {
+  return atomic(conn,()=>transitionReservationInTransaction(conn,ref,event,operation,expectedRevision));
+}
+export function transitionReservationInTransaction(conn,ref,event,operation,expectedRevision) {
+  if(!conn.isTransaction)throw new Error('Custody requires active transaction');
   if(typeof ref!=='string'||typeof operation!=='string'||!uuid.test(operation)||!['dispatch','return_confirmed','deliver','cancel'].includes(event)) return 'invalid';
-  return atomic(conn,()=>{
     const prior=conn.prepare('SELECT ref,event FROM stock_custody_events WHERE operation=?').get(operation);
     if(prior) return prior.ref===ref&&prior.event===event?'replayed':'conflict';
     const r=conn.prepare('SELECT r.*,o.state AS order_state FROM stock_reservations r JOIN orders o USING(ref) WHERE r.ref=?').get(ref);
@@ -85,5 +88,4 @@ export function transitionReservation(conn,ref,event,operation,expectedRevision)
     setOrderState(conn,ref,r.order_state,orderState);
     conn.prepare("INSERT INTO stock_custody_events(operation,ref,event,previous_state,next_state,actor) VALUES (?,?,?,?,?,'seller-session')").run(operation,ref,event,r.state,next);
     return 'ok';
-  });
 }

@@ -9,9 +9,9 @@ const tokenValid=value=>typeof value==='string'&&/^[0-9a-f]{64}$/.test(value);
 const passwordValid=value=>typeof value==='string'&&Buffer.byteLength(value)>=16&&Buffer.byteLength(value)<=256;
 const derive=(value,salt)=>scryptSync(value,Buffer.from(salt,'hex'),64,{N:32768,r:8,p:3,maxmem:64*1024*1024}).toString('hex');
 const same=(a,b)=>timingSafeEqual(Buffer.from(a,'hex'),Buffer.from(b,'hex'));
-export const teamRoles=Object.freeze(['atendimento','stock','financeiro']);
+export const teamRoles=Object.freeze(['atendimento','stock','financeiro','estafeta']);
 const memberSchema=`CREATE TABLE IF NOT EXISTS team_members (
-    username TEXT PRIMARY KEY, role TEXT NOT NULL CHECK(role IN ('atendimento','stock','financeiro')),
+    username TEXT PRIMARY KEY, role TEXT NOT NULL CHECK(role IN ('atendimento','stock','financeiro','estafeta')),
     state TEXT NOT NULL CHECK(state IN ('pending','active','revoked')),
     invite_digest TEXT UNIQUE, invite_expires INTEGER, salt TEXT, password_hash TEXT,
     created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -21,7 +21,7 @@ const memberSchema=`CREATE TABLE IF NOT EXISTS team_members (
   );`;
 function upgradeTeamRoles(conn){
   const old=conn.prepare("SELECT sql FROM sqlite_schema WHERE type='table' AND name='team_members'").get();
-  if(!old||old.sql.includes("'financeiro'"))return;
+  if(!old||old.sql.includes("'estafeta'"))return;
   if(conn.isTransaction)throw new Error("Team role migration requires an idle connection");
   const fk=conn.prepare("PRAGMA foreign_keys").get().foreign_keys;
   conn.exec("PRAGMA foreign_keys=OFF");
@@ -29,7 +29,7 @@ function upgradeTeamRoles(conn){
     conn.exec("BEGIN IMMEDIATE");
     try{
       const current=conn.prepare("SELECT sql FROM sqlite_schema WHERE name='team_members' AND type='table'").get();
-      if(!current.sql.includes("'financeiro'")){
+      if(!current.sql.includes("'estafeta'")){
         conn.exec(memberSchema.replace("IF NOT EXISTS team_members", "team_members_role_upgrade"));
         conn.exec("INSERT INTO team_members_role_upgrade(username,role,state,invite_digest,invite_expires,salt,password_hash,created) SELECT username,role,state,invite_digest,invite_expires,salt,password_hash,created FROM team_members; DROP TABLE team_members; ALTER TABLE team_members_role_upgrade RENAME TO team_members;");
         if(conn.prepare("PRAGMA foreign_key_check").all().length)throw new Error("Team role migration foreign key violation");
