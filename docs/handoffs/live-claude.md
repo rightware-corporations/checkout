@@ -254,3 +254,7 @@ Entrada `1fd4ea5`. Node v24.22.3, `next start` (NODE_ENV=production), DBs descar
 | DB legada com segredo forte | PASS `auth=legacy` |
 | Instalação nova sem segredo | FAIL; nenhum ficheiro criado |
 | Unit `tests/preflight_auth.test.mjs` (3) | legado, proprietário, base intacta após leitura, ficheiro corrompido |
+
+---
+## FULL-OPS-02 · central de relatórios (WIP) + regressão de triagem
+Entrada `b317a65`. Node v24.22.3: **116/116 PASS**, build PASS. Triagem: `tests/attendance_concurrency_processes.mjs` (6 processos/ligações, ×3) PASS; `tests/attendance_browser.py` 6/6 PASS. Relatórios em curso.
