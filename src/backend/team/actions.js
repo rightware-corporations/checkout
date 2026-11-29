@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "../persistence/sqlite";
 import { closeSession } from "../identity/session";
+import { loginDestination } from "../identity/login-response.mjs";
 import { inviteMember, revokeMember, activateMember, authenticateMember, closeTeamSession } from "./repository.mjs";
 
 const value=(form,key)=>typeof form.get(key)==="string"?form.get(key):"";
@@ -29,7 +30,7 @@ export async function enterTeam(mode,form){
       jar.set("orderx_team",result.token,{httpOnly:true,sameSite:"lax",secure:process.env.NODE_ENV==="production",path:"/",maxAge:28800});
     }
   }catch{result={status:"error"};}
-  redirect(result?.status==="ok"?"/colaborador":"/colaborador?erro="+(result?.status==="limited"?"limite":"acesso"));
+  redirect(loginDestination("team",result?.status));
 }
 export async function leaveTeam(){
   const jar=await cookies();closeTeamSession(db(),jar.get("orderx_team")?.value);jar.delete("orderx_team");redirect("/colaborador");

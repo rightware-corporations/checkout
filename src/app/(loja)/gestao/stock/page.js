@@ -20,7 +20,7 @@ export default async function Stock({ searchParams }) {
   const query = new URLSearchParams(error ? {} : Object.fromEntries(Object.entries(filters).filter(([, v]) => v)));
   const situationHref = s => root + "?" + new URLSearchParams({ ...Object.fromEntries(query), situacao: s });
   const period = filters?.de || filters?.ate;
-  return <Frame active="Catálogo"><a className="ox-back" href="/gestao/produtos">← Voltar ao catálogo</a>
+  return <Frame active="Stock"><a className="ox-back" href="/gestao/produtos">← Voltar ao catálogo</a>
     <CommandHeader eyebrow="OPERAÇÃO · INVENTÁRIO" title="Central de inventário" description="Saldo físico, reservado e disponível por produto, com os movimentos registados." action={<a className="pill" href="/gestao/equipa/correccoes">Propostas de correcção</a>}/>
     <p className="ox-catalog-note">Produtos em modo manual não reservam unidades: o disponível é igual ao físico e não limita as vendas. Nos produtos com reservas activas, o disponível exclui reservas e encomendas em trânsito.</p>
     {error ? <p role="alert">{error}</p> : <>

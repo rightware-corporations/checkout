@@ -1,5 +1,6 @@
 import { seller } from "@/backend/identity/session";
 import { login } from "@/backend/identity/actions";
+import { publicLoginError } from "@/backend/identity/login-response.mjs";
 import { ownerConfigured } from "@/backend/identity/repository.mjs";
 import { db } from "@/backend/persistence/sqlite";
 import { commercialTotals } from "@/backend/reporting/orders.mjs";
@@ -23,7 +24,7 @@ export default async function Page({searchParams}) {
               required
             />
           </label>
-          {erro && <p role="alert">{erro==="limite"?"Demasiadas tentativas. Aguarda alguns minutos e tenta novamente.":"Verifica as credenciais."}</p>}
+          {erro && <p role="alert">{publicLoginError}</p>}
           <button>Entrar</button>
         </form><p className="login-return"><a href="/#percurso">Como funciona a ORDERX →</a></p>
 </section></main>;

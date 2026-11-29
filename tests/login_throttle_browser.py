@@ -1,7 +1,7 @@
 """FULL-SEC-01.A validation over HTTP (real forms, production server). DISPOSABLE DB ONLY.
 Owner created with scripts/configure-owner.mjs; random credentials live only in this process.
 Env: CHECKOUT_TEST_URL, SELLER_PASSWORD, CHROMIUM_PATH, CHECKOUT_DB, NODE_BIN.
-Prints observed behaviour; FINDING lines are reported, not asserted as desired behaviour.
+F2 regression: public failure URL and message must be uniform; internal lockouts remain enforced.
 """
 import os
 import re
@@ -37,7 +37,9 @@ with sync_playwright() as p:
         ctx = browser.new_context(); pg = ctx.new_page(); pg.goto(base + "/gestao")
         pg.get_by_label("Utilizador").fill(user); pg.get_by_label("Palavra-passe").fill(password)
         pg.get_by_role("button", name="Entrar", exact=True).click(); pg.wait_for_load_state("networkidle")
-        url = pg.url; ctx.close()
+        url = pg.url
+        if "erro=" in url: expect(pg.get_by_role("alert")).to_have_text("Credenciais inválidas ou acesso temporariamente bloqueado.")
+        ctx.close()
         return "ok" if url.rstrip("/").endswith("/gestao") and "erro" not in url else url.split("erro=")[-1]
 
     def team_try(user, password):
@@ -45,7 +47,9 @@ with sync_playwright() as p:
         f = pg.locator("form").filter(has=pg.get_by_role("button", name="Entrar", exact=True))
         f.get_by_label("Utilizador").fill(user); f.get_by_label("Palavra-passe").fill(password)
         f.get_by_role("button", name="Entrar", exact=True).click(); pg.wait_for_load_state("networkidle")
-        url = pg.url; ctx.close()
+        url = pg.url
+        if "erro=" in url: expect(pg.get_by_role("alert")).to_have_text("Credenciais inválidas ou acesso temporariamente bloqueado.")
+        ctx.close()
         return "ok" if "erro=" not in url else url.split("erro=")[-1]
 
     assert owner_try(owner_user, owner_pass) == "ok"
@@ -66,7 +70,8 @@ with sync_playwright() as p:
     # 1. Targeted collaborator account: 8 failures lock only that account.
     results = [team_try("ana.limite", "errada-" + secrets.token_hex(6)) for _ in range(8)]
     assert results == ["acesso"] * 8, results
-    assert team_try("ana.limite", pw["ana.limite"]) == "limite"
+    assert team_try("ana.limite", pw["ana.limite"]) == "acesso"
+    assert q("SELECT failures FROM login_throttles WHERE scope='team' AND subject='account:ana.limite'") == [(8,)]
     assert team_try("bia.limite", pw["bia.limite"]) == "ok"
     assert owner_try(owner_user, owner_pass) == "ok"
     ok("8 failures on ana lock ana (even with the right password); bia and the owner unaffected")
@@ -74,7 +79,7 @@ with sync_playwright() as p:
     # 2. Unknown usernames share one bucket and do not lock known accounts.
     results = [team_try(f"fantasma{i}.qa", "errada-" + secrets.token_hex(6)) for i in range(8)]
     assert results == ["acesso"] * 8, results
-    assert team_try("outro.fantasma", "qualquer-coisa-123") == "limite"
+    assert team_try("outro.fantasma", "qualquer-coisa-123") == "acesso"
     assert team_try("bia.limite", pw["bia.limite"]) == "ok"
     rows = q("SELECT scope,subject,failures FROM login_throttles ORDER BY scope,subject")
     assert ("team", "unknown", 8) in rows and not any("fantasma" in r[1] for r in rows), rows
@@ -84,22 +89,21 @@ with sync_playwright() as p:
     unknown_reply = team_try("talvez.exista", "errada-123456789")
     known_reply = team_try("rui.limite", "errada-123456789")
     print(f"  probe: unknown -> {unknown_reply}, known wrong password -> {known_reply}")
-    if unknown_reply != known_reply:
-        findings.append(f"Team login enumeration: with the shared unknown bucket saturated, an unknown username answers '{unknown_reply}' and an existing one answers '{known_reply}'.")
+    assert unknown_reply == known_reply == "acesso", (unknown_reply, known_reply)
     assert team_try("rui.limite", pw["rui.limite"]) == "ok"
     ok("success clears only the member's own bucket")
 
     # 4. Owner scope: unknown names do not lock the owner; the owner's own bucket does.
     results = [owner_try(f"intruso{i}", "errada-" + secrets.token_hex(6)) for i in range(8)]
     assert results == ["acesso"] * 8, results
-    assert owner_try("mais.um", "errada-123456") == "limite"
+    assert owner_try("mais.um", "errada-123456") == "acesso"
     assert owner_try(owner_user, owner_pass) == "ok"
     o_unknown, o_known = owner_try("nao.existe", "errada-1234567"), owner_try(owner_user, "errada-1234567")
     print(f"  probe owner: unknown -> {o_unknown}, owner wrong password -> {o_known}")
-    if o_unknown != o_known:
-        findings.append(f"Owner login enumeration: with the owner-scope unknown bucket saturated, a wrong username answers '{o_unknown}' and the owner username answers '{o_known}'.")
+    assert o_unknown == o_known == "acesso", (o_unknown, o_known)
     for _ in range(7): owner_try(owner_user, "errada-" + secrets.token_hex(6))
-    assert owner_try(owner_user, owner_pass) == "limite"
+    assert owner_try(owner_user, owner_pass) == "acesso"
+    assert q("SELECT failures FROM login_throttles WHERE scope='owner' AND subject=?", "account:"+owner_user) == [(8,)]
     assert team_try("bia.limite", pw["bia.limite"]) == "ok"
     ok("owner: unknown names don't block the owner; 8 failures on the owner lock the owner only; team unaffected")
 
@@ -118,5 +122,6 @@ with sync_playwright() as p:
         findings.append("Owner session was revoked by the owner lockout test sequence; revocation-bucket check skipped.")
     browser.close()
 
+assert not findings, findings
 print("FINDINGS:", findings if findings else "none")
 print(f"PASS: {len(checks)} checks")

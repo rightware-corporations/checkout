@@ -18,7 +18,7 @@ export default async function ProductStock({ params, searchParams }) {
   const self = "/gestao/stock/" + encodeURIComponent(id);
   const field = key => (typeof query[key] === "string" ? query[key] : "");
   const csv = "/gestao/stock/exportar?" + new URLSearchParams({ tipo: "movimentos", produto: product.id, ...(error ? {} : Object.fromEntries(["de", "ate"].filter(k => filters[k]).map(k => [k, filters[k]]))) });
-  return <Frame active="Catálogo"><a className="ox-back" href="/gestao/stock">← Voltar ao inventário</a>
+  return <Frame active="Stock"><a className="ox-back" href="/gestao/stock">← Voltar ao inventário</a>
     <CommandHeader eyebrow="INVENTÁRIO · HISTÓRICO" title={product.name} description={managed ? "Reservas activas: novas encomendas reservam unidades; a baixa ocorre na entrega confirmada." : "Modo manual: as encomendas não reservam nem descontam unidades."} action={<a className="pill" href={productRoute(product.id) + "#stock"}>Registar movimento na ficha</a>}/>
     <Metrics metrics={[["Físico", pos.physical ?? "—", pos.physical === null ? "Saldo inicial por registar" : "Último saldo registado"], ["Reservado", pos.physical === null ? "—" : pos.reserved, "Reservas e encomendas em trânsito"], ["Disponível", pos.available ?? "—", managed ? "Físico menos reservado" : "Não limita vendas em modo manual"]]}/>
     <section><form className="ox-report-filters" method="get" action={self}>
