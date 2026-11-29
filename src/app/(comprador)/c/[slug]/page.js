@@ -40,7 +40,9 @@ export default async function Page({ params, searchParams }) {
           ))}
           {erro && (
             <p role="alert">
-              Verifique a morada, a quantidade e o telefone de Moçambique.
+              {erro === "conflito"
+                ? "Esta tentativa já foi utilizada com outros dados. Confirme com o vendedor se o pedido anterior foi recebido antes de enviar novamente."
+                : "Verifique a morada, a quantidade e o telefone de Moçambique."}
             </p>
           )}
           <button>Encomendar agora</button>
