@@ -38,7 +38,7 @@ export function parseReportParams(params = {}) {
 
 // Reconciliation of delivered orders in the period, delegated to the finance rule per order.
 function reconciliation(conn, period) {
-  const refs = conn.prepare("SELECT o.ref FROM orders o" + where(period, ["o.state='Entregue'"])).all();
+  const refs = conn.prepare("SELECT o.ref FROM orders o" + where(period, ["o.state='Entregue'"])).all(...period.args);
   const out = { settled: 0, settledOrders: 0, declared: 0, declaredOrders: 0, divergenceOrders: 0, unreconciled: 0 };
   if (!hasTable(conn, "collection_events")) {
     for (const { ref } of refs) out.unreconciled += conn.prepare("SELECT total FROM orders WHERE ref=?").get(ref).total;

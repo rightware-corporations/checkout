@@ -9,6 +9,7 @@ import "./relatorios.css";
 export const dynamic = "force-dynamic";
 
 const root = "/gestao/relatorios";
+const n = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 const stageLabels = { por_preparar: "Por preparar", em_transito: "Em trânsito", entregue: "Entregues", cancelada: "Canceladas", retornos: "Com retorno à loja", gerida: "Com custódia registada", manual: "Modo manual" };
 const eventLabels = { dispatch: "Expedições", return_confirmed: "Retornos à loja", deliver: "Entregas confirmadas", cancel: "Cancelamentos na loja" };
 
@@ -40,7 +41,7 @@ export default async function Reports({ searchParams }) {
     </form></section>
     {parsed.error ? <p role="alert">{parsed.error}</p> : <>
       <section aria-labelledby="rel-valores"><SectionHeading title={<span id="rel-valores">Valores do período</span>} description="Encomendas criadas no período, pelo estado actual. Entregue não significa recebido: só é conciliado o valor conferido igual ao total." action={<Csv section="resumo"/>}/>
-        <Metrics metrics={[["Encomendas", s.orders, `${s.deliveredOrders} entregues · ${s.cancelledOrders} canceladas`], ["Encomendado", money(s.ordered), "Total bruto, incluindo cancelamentos"], ["Cancelado", money(s.cancelled), "Encomendas actualmente canceladas"], ["Entregue", money(s.delivered), "Mercadoria entregue, sem prova de cobrança"], ["Entregue e conciliado", money(s.settled), `${s.settledOrders} encomendas com conferência igual ao total`], ["Entregue por conciliar", money(s.unreconciled), `${s.declaredOrders} com declaração · ${s.divergenceOrders} com divergência`]]}/>
+        <Metrics metrics={[["Encomendas", s.orders, `${n(s.deliveredOrders, "entregue", "entregues")} · ${n(s.cancelledOrders, "cancelada", "canceladas")}`], ["Encomendado", money(s.ordered), "Total bruto, incluindo cancelamentos"], ["Cancelado", money(s.cancelled), "Encomendas actualmente canceladas"], ["Entregue", money(s.delivered), "Mercadoria entregue, sem prova de cobrança"], ["Entregue e conciliado", money(s.settled), `${n(s.settledOrders, "encomenda", "encomendas")} com conferência igual ao total`], ["Entregue por conciliar", money(s.unreconciled), `${n(s.declaredOrders, "com declaração", "com declaração")} · ${n(s.divergenceOrders, "com divergência", "com divergência")}`]]}/>
       </section>
       <section aria-labelledby="rel-evolucao"><SectionHeading title={<span id="rel-evolucao">Evolução das encomendas</span>} description={"Agrupado por " + GROUPINGS[parsed.agrupar].toLowerCase() + ", pela data do pedido."} action={<Csv section="periodo"/>}/>
         {r.timeline.length ? <AmountTable caption="Evolução por período" first="Período" rows={r.timeline.map(x => ({ ...x, key: x.period, label: x.period }))}/> : <Empty title="Sem encomendas">Não há encomendas no período escolhido.</Empty>}

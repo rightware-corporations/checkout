@@ -256,5 +256,30 @@ Entrada `1fd4ea5`. Node v24.22.3, `next start` (NODE_ENV=production), DBs descar
 | Unit `tests/preflight_auth.test.mjs` (3) | legado, proprietário, base intacta após leitura, ficheiro corrompido |
 
 ---
-## FULL-OPS-02 · central de relatórios (WIP) + regressão de triagem
-Entrada `b317a65`. Node v24.22.3: **116/116 PASS**, build PASS. Triagem: `tests/attendance_concurrency_processes.mjs` (6 processos/ligações, ×3) PASS; `tests/attendance_browser.py` 6/6 PASS. Relatórios: `src/backend/reporting/analytics.mjs`, `analytics-csv.mjs`, `/gestao/relatorios` + `/exportar`; `tests/report_analytics.test.mjs` 5/5; 121/121 + build PASS. Chromium NOT_RUN neste checkpoint.
+## FULL-OPS-02 · central de relatórios + regressão de triagem · PASS
+Entrada `b317a65`. Node v24.22.3, `next start` (NODE_ENV=production), DBs descartáveis; stock/cobranças activos só nos servidores de teste. Sem alterações a identidade, equipa, finanças, persistência central ou shell.
+
+### Validação inicial e triagem (FULL-BE-08.C.2)
+| Verificação | Resultado |
+|---|---|
+| `node --test tests/*.test.mjs` à entrada | **116/116 PASS**; build PASS |
+| `tests/attendance_concurrency_processes.mjs` (6 processos, ligação SQLite própria cada, partida sincronizada) ×3 | 1 `ok` + 5 `stale` e um único evento; corrida "concluir" (titular) vs "reabrir" (proprietário) na mesma revisão → exactamente um vence (ambos os desfechos observados); 6 tentativas alheias sobre atribuição de outro → `forbidden` |
+| `tests/attendance_browser.py` (Chromium/HTTP) | 6/6: fila sem PII/preços/chave de submissão, stock sem fila; dois browsers assumem em simultâneo → `ok`/`stale`, só o titular tem acções; acção do titular reenviada por outro atendimento, stock, proprietário (`seller` e `orderx_team`), token de equipa como `seller` e sem cookie → nenhum evento; reabertura do proprietário reenviada por equipa/sem cookie → nenhum evento, página do proprietário fechada a equipa; revogação com atribuição e sessão activas → perde a fila, reenvio inerte; proprietário reabre (reenvio obsoleto inerte) e outro membro assume; "requer proprietário" chega ao proprietário; cancelada sai da fila; triagem nunca altera o estado da encomenda |
+
+### Central de relatórios `/gestao/relatorios`
+- `src/backend/reporting/analytics.mjs` (novo, só leitura): resumo, evolução (dia / semana com início à segunda / mês, data Maputo), por produto (todos os links), por província, entregas e retornos, movimentos de inventário. **Regras reutilizadas, não reescritas:** período = `periodClauses` exportado de `reporting/orders.mjs` (agora usado também por `orderReport`); encomendado/cancelado/entregue = mesmos CASE de `commercialTotals` (teste de igualdade); **conciliado = `collectionFor` das finanças, encomenda a encomenda**; etapas/retornos = `deliveryStageCounts` (mesma derivação da central de entregas, teste de igualdade com `deliveryBoard`).
+- Valores mostrados separadamente: Encomendado · Cancelado · Entregue (sem prova de cobrança) · **Entregue e conciliado** (conferência igual ao total) · **Entregue por conciliar** (com nº de declarações e divergências). Valores pelo estado actual das encomendas criadas no período; eventos de custódia e movimentos contados pela sua própria data.
+- `src/backend/reporting/analytics-csv.mjs` + `/gestao/relatorios/exportar?secao=resumo|periodo|produtos|provincias|entregas|inventario`: `seller()` obrigatório (401), `no-store`, `csvCell` exportado de `csv.mjs` (neutraliza fórmulas), sem colunas de PII.
+- Página: filtros GET (desde/até/agrupar), métricas, tabelas com barra proporcional, pares de indicadores, últimos 50 movimentos; estados vazios sem números inventados.
+- **Defeito encontrado e corrigido no meu código durante o Chromium:** com filtro de datas, a conciliação devolvia 0 (argumentos do período não ligados na consulta de encomendas entregues). Asserção de regressão acrescentada ao teste unitário.
+
+| Verificação | Resultado |
+|---|---|
+| `tests/report_analytics.test.mjs` (5, motores reais: submissão, custódia, `recordOrderState`, `recordCollection`, inventário) | PASS: igualdade com `commercialTotals`, conciliado = regra financeira, entregue = conciliado + por conciliar, fronteira de dia Maputo (22:30 UTC → dia seguinte), semanas, somas por produto/província = resumo, etapas = central de entregas, baixas no inventário, CSV e só leitura |
+| `tests/reports_browser.py` (Chromium, dados criados pela UI real) | 8/8: convidado/cookie forjado → login e CSV 401; base vazia sem números; valores batem com a DB (4197 / 300 / 2798 / 2098 conciliado / 700 por conciliar, 1 divergência); produto, província, entregas (3 expedições, 1 retorno, 2 entregues) e inventário (saídas = baixas) correctos; filtros dia/semana/mês, período vazio a zero, data inválida recusada; 6 CSV autenticados com nome por período; 1440/390 sem overflow |
+| `node --test tests/*.test.mjs` final | **126/126 PASS** (116 + 5 relatórios + 5 auditoria GPT `cc41299`); build PASS |
+| `commercial_browser.py` | PASS |
+
+### Para o ChatGPT (shell é teu)
+- Falta entrada de navegação: sugerido `["Relatórios","/gestao/relatorios","chart"]`; a página usa `Frame active="Relatórios"`.
+- Exportações novas reutilizáveis: `periodClauses` (reporting/orders.mjs), `csvCell` (reporting/csv.mjs), `deliveryStageCounts` (deliveries/queries.mjs).
