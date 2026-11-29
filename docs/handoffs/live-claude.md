@@ -319,5 +319,24 @@ Entrada `6ed4b91`; reexecutado no HEAD `cea325c` (histórico de segurança GPT).
 | `node --test tests/*.test.mjs` final em `cea325c` | **140/140 PASS** (131 + 4 inventário + 5 segurança GPT); build PASS |
 
 ---
-## FULL-QA-09 · segurança e financeiro (WIP)
-Entrada `127048e`. Node v24.22.3: **148/148 PASS**, build PASS. `login_throttle_browser.py` 6/6 (selector de alerta restringido a `main`); mensagens públicas uniformes. **F3 (temporal) confirmada** — ver resultado final. `tests/finance_team_browser.py` on 9/9 + off 2/2. Migração de base existente NOT_RUN neste checkpoint.
+## FULL-QA-09 · segurança e financeiro integrados · PASS com 2 achados (F3 médio, F4 baixo)
+Entrada `127048e`; tudo repetido no HEAD `eadc820` (inclui estafetas GPT `10a20a5`). Node v24.22.3, `next start` (NODE_ENV=production), só bases descartáveis. Nenhuma permissão, papel ou regra alterada; código de produção intacto.
+
+| Bloco | Resultado |
+|---|---|
+| `node --test tests/*.test.mjs` | **148/148** à entrada; **154/154** no HEAD final (+6 estafetas); build PASS |
+| `login_throttle_browser.py` (actualizado pelo GPT) | 6/6 após corrigir o seletor `get_by_role("alert")` → `locator("main")…` (colidia com o anunciador de rotas do Next) |
+| Uniformidade pública | proprietário e equipa: desconhecido, conhecido com senha errada, conta bloqueada e bucket desconhecido saturado → sempre `?erro=acesso` + "Credenciais inválidas ou acesso temporariamente bloqueado." (F2 resolvido) |
+| Histórico de segurança | eventos de entrada, convite, activação, revogação e configuração; filtros inválidos recusados; fechado a convidado, cookie de equipa e token de equipa como `seller` |
+| Credenciais em registos | 12 segredos (senhas proprietário/legado/membros, códigos de convite, nome desconhecido e senha digitados) ausentes do dump completo da DB e dos logs do servidor (2 arranques) |
+| Migração (`tests/team_migration_seed.mjs` + `team_migration_verify.py`) | bases povoadas **com o código de `e7577db`** (atendimento/stock) e **de `127048e`** (com financeiro): membros activos/pendente/revogado, sessões, triagem, propostas de stock, proposta financeira, throttles, encomendas, cobranças. Servidor actual: integrity/FK limpos, CHECK com financeiro+estafeta, tabelas byte-idênticas, sessões antigas de proprietário e equipa continuam válidas, convite pendente antigo activa, revogado continua recusado, novos papéis convidáveis; reinício idempotente sem erros |
+| Perfil financeiro (`tests/finance_team_browser.py`) | on 9/9 + off 2/2, **em `127048e` e `eadc820`**: financeiro vê só refs entregues com esperado/declarado (sem PII, sem não entregues); atendimento/stock sem finanças; financeiro negado em rotas do proprietário; proposta reenviada por atendimento/stock/proprietário/nenhum → nada; 2 financeiros em simultâneo → `ok` + `pending`, um único pendente; aprovação reenviada pelo próprio financeiro/atendimento/equipa-como-seller/nenhum → nada; **aprovação regista só `declare/declared`, recebido 0, nenhum `settled`**; reenvio da aprovação não duplica; rejeição sem evento; aprovar vs rejeitar em simultâneo → `ok` + `closed`, estado coerente; revogação com proposta pendente → acesso perdido e aprovação `inactive`; flag desligada → acções `disabled` sem efeito e formulários escondidos |
+| Integração (`tests/integration_nav_activity_browser.py`) | 3/3: menu Stock, Relatórios, Actividade, Entregas (desktop e mobile, item activo); actividade com factos de encomenda/estado/stock, filtros por categoria e referência, ligação à encomenda; filtros inválidos e datas impossíveis → alerta, HTTP 200 |
+| `commercial_browser.py` | PASS |
+
+### Achados para o ChatGPT (não corrigidos)
+- **F3 · médio · enumeração por tempo de resposta.** Quando o bucket está bloqueado, `authenticate`/`authenticateMember` devolvem `limited` antes do scrypt. Motor (`tests/login_timing_probe.mjs`, mediana de 8): desconhecido ou conhecido não bloqueados ≈ 215–240 ms (uniforme); bucket desconhecido saturado ou conta bloqueada ≈ **0 ms**; conhecido com senha errada durante a saturação ≈ 220 ms. **HTTP real:** desconhecido saturado 66–83 ms vs membro existente 284–332 ms (amostras sem sobreposição) — a mensagem é igual, mas o tempo revela se o username existe (e se uma conta está bloqueada). Mitigação: igualar a duração das falhas (espera assíncrona até um mínimo fixo com jitter, fora da transacção e sem calcular scrypt no caminho bloqueado), ou derivação fictícia no caminho bloqueado, aceitando o custo de CPU.
+- **F4 · baixo · texto do URL reflectido.** `/gestao/equipa/financeiro?result=<texto>` mostra "Decisão não registada: <texto>" (escapado, sem HTML). Um link enviado ao proprietário pode exibir instruções falsas dentro da aplicação. Mitigação: mapear `result` para mensagens fixas, como nas restantes páginas.
+
+### Ficheiros de teste novos
+`tests/login_timing_probe.mjs`, `tests/finance_team_browser.py`, `tests/team_migration_seed.mjs`, `tests/team_migration_verify.py`, `tests/integration_nav_activity_browser.py`; ajuste de seletor em `tests/login_throttle_browser.py`.
