@@ -1,0 +1,21 @@
+{
+  "routes": [
+    {"path": "/", "title": "ORDERX"},
+    {"path": "/gestao", "title": "Visão geral de vendas"},
+    {"path": "/gestao/produtos", "title": "Catálogo de produtos"},
+    {"path": "/gestao/produtos/novo", "title": "Novo produto"},
+    {"path": "/gestao/produtos/:id", "title": "Ficha de produto"},
+    {"path": "/gestao/produtos/:id/editar", "title": "Editar produto"},
+    {"path": "/gestao/publicar", "title": "Publicar produto"},
+    {"path": "/gestao/checkouts", "title": "Meus checkouts"},
+    {"path": "/gestao/checkouts/novo", "title": "Criar checkout"},
+    {"path": "/gestao/encomendas", "title": "Encomendas"},
+    {"path": "/gestao/encomendas/:ref", "title": "Ficha da encomenda"},
+    {"path": "/gestao/clientes", "title": "Clientes"},
+    {"path": "/gestao/revisao/:loja/:papel", "title": "Centro de operações"},
+    {"path": "/gestao/revisao/:loja/:papel/encomendas/:ref", "title": "Revisão da encomenda"},
+    {"path": "/gestao/revisao/:loja/:papel/conta/:vista", "title": "Conta e plataforma"},
+    {"path": "/c/:slug", "title": "Checkout público"},
+    {"path": "/recebido", "title": "Encomenda recebida"}
+  ]
+}
