@@ -5,7 +5,7 @@ import { reviewEnabled } from "@/backend/review/access";
 import { Glyph } from "./orderx-glyph";
 import "./foundation.css";
 
-const pages=[["Resumo","/gestao","home"],["Catálogo","/gestao/produtos","box"],["Publicar produto","/gestao/publicar","plus"],["Meus checkouts","/gestao/checkouts","link"],["Encomendas","/gestao/encomendas","orders"],["Clientes","/gestao/clientes","people"]];
+const pages=[["Resumo","/gestao","home"],["Catálogo","/gestao/produtos","box"],["Publicar produto","/gestao/publicar","plus"],["Meus checkouts","/gestao/checkouts","link"],["Encomendas","/gestao/encomendas","orders"],["Clientes","/gestao/clientes","people"],["Cobranças","/gestao/cobrancas","wallet"]];
 const operations = {
   clientes:["people","Comércio"], ficha:["people","Comércio"],
   relatorios:["chart","Operação"], actividade:["clock","Operação"],
@@ -49,7 +49,7 @@ function Navigation({items,active}) {
 }
 export function Frame({active,children,review}){
  const root=review?`/gestao/revisao/${review.store.id}/${review.role.id}`:"/gestao";
- const items=review?reviewMenu(root,review.role.id):pages.map(([label,url,icon])=>[label,url,icon,label==="Resumo"?"Visão geral":"Comércio"]);
+ const items=review?reviewMenu(root,review.role.id):pages.map(([label,url,icon])=>[label,url,icon,label==="Resumo"?"Visão geral":label==="Cobranças"?"Operação":"Comércio"]);
  const storeName=review?review.store.name:"Loja operacional";
  return <div className="workspace ox-workspace">
  <a className="ox-skip" href="#ox-content">Saltar para conteúdo</a>

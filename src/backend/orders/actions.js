@@ -19,6 +19,7 @@ export async function changeState(form) {
   const state = field(form, "state");
   const ref=field(form,"ref");
   const result=recordOrderState(db(),ref,state);
+  if(result==="financial") redirect("/gestao/encomendas/"+encodeURIComponent(ref)+"?custody=financial");
   if(result==="managed") redirect("/gestao/encomendas/"+encodeURIComponent(ref)+"?custody=managed");
   redirect("/gestao/encomendas");
 }
