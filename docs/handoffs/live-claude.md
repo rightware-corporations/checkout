@@ -175,5 +175,23 @@ Entrada `9ba479d`; **reconfirmado no HEAD integrado `9ed5bfc` (inclui notificaç
 - Decisões pendentes: rascunho não público, províncias elegíveis, edição de termos (exigiria versionamento de oferta).
 
 ---
-## FULL-OPS-01 · central de entregas (WIP)
-Entrada `f3a9c3f`. Node v24.22.3: base integrada 88/88 PASS antes das alterações; com `tests/deliveries.test.mjs` 93/93. Novos: `src/backend/deliveries/queries.mjs`, `src/app/(loja)/gestao/entregas/{page.js,entregas.css}`. Build/Chromium NOT_RUN neste checkpoint.
+## FULL-OPS-01 · central de entregas `/gestao/entregas` · PASS
+Entrada `f3a9c3f`. Node v24.22.3. **Base integrada confirmada antes das alterações: 88/88 PASS.** Sem alterações a identidade, sessões, persistência central, shell, RBAC ou motor de custódia. Sem deploy.
+
+### Implementação (só leitura)
+- `src/backend/deliveries/queries.mjs`: uma linha derivada por encomenda; etapa vem de `stock_reservations.state` (reserved→por preparar, in_transit→em trânsito, consumed→entregue, released→cancelada) quando a encomenda tem reserva; caso contrário só do estado da encomenda (Recebida/Em processamento→por preparar, Entregue, Cancelada) — **modo manual nunca aparece em trânsito**. Retornos = encomendas com ≥1 `return_confirmed`. Histórico = `stock_custody_events` (expedição, retorno, entrega, cancelamento) com produto/cliente/local. Nenhuma tabela, estado, regra ou movimento novo; sem estafetas/atribuições.
+- Filtros: etapa (fila, por preparar, em trânsito, entregues, retornos, canceladas, todas), pesquisa (ref, nome, produto, cidade, telefone sem espaços; `%`/`_` escapados), província, registo (custódia registada / manual). Valores desconhecidos → fila. Fila ordena trânsito primeiro, depois mais antigas; limite 200 com aviso.
+- `src/app/(loja)/gestao/entregas/page.js` + `entregas.css`: separadores com contagens, filtros GET, lista com link para `/gestao/encomendas/[ref]`, histórico das últimas 50. `requireSeller`. Reutiliza `fila.css` das encomendas.
+
+### Resultados
+| Verificação | Resultado |
+|---|---|
+| `node --test tests/*.test.mjs` | 93/93 PASS (88 + 5 em `tests/deliveries.test.mjs`) |
+| `npm run build` | PASS (`ƒ /gestao/entregas`) |
+| Unit (motor real: submitOrder + transitionReservation + recordOrderState) | etapas, contagens, ordenação, filtros, LIKE escapado, histórico, só leitura (snapshot de 5 tabelas), base sem tabelas de custódia |
+| Chromium `tests/deliveries_browser.py` (flag stock=1 só na DB descartável) | 9/9: convidado→login; vazio; 6 encomendas + 6 eventos via UI real; contagens 4/3/1/1/1/1/6; trânsito primeiro; manual "Modo manual · Recebida"; cada separador exacto; pesquisa/filtros; histórico ordenado; links para detalhe; navegação sem escrita; 1440/390 sem overflow nem erros de consola |
+| `commercial_browser.py` (flag 0) | PASS |
+
+### Para o ChatGPT (shell é teu)
+- Falta entrada de navegação: sugerido `["Entregas","/gestao/entregas","truck"]` em `store-frame.js`, secção Operação. A página usa `Frame active="Encomendas"` até lá.
+- Opcional: link "Central de entregas" a partir de `/gestao/encomendas`.

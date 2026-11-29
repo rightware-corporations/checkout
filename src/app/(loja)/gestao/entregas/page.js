@@ -29,7 +29,7 @@ export default async function Deliveries({ searchParams }) {
     <p className="ox-delivery-note">Só os produtos com reservas activas registam expedição e retorno. Encomendas em modo manual mostram apenas o estado do pedido e nunca aparecem como em trânsito.</p>
     <section><form className="ox-report-filters" method="get" action={root}>
       <input type="hidden" name="etapa" value={filters.etapa}/>
-      <label>Pesquisar<input name="q" type="search" defaultValue={filters.q} placeholder="Referência, cliente, produto, cidade ou telefone"/></label>
+      <label>Pesquisar<input name="q" type="search" defaultValue={filters.q} placeholder="Ref., cliente, produto ou cidade"/></label>
       <label>Província<select name="provincia" defaultValue={filters.provincia}><option value="">Todas</option>{provinces.map(p => <option key={p}>{p}</option>)}</select></label>
       <label>Registo<select name="registo" defaultValue={filters.registo}><option value="">Todos</option>{Object.entries(TRACKING).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       <div className="ox-report-links"><button>Filtrar</button><a href={root + "?etapa=" + filters.etapa}>Limpar</a></div>
