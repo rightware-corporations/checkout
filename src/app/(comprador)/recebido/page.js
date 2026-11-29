@@ -1,11 +1,12 @@
 import { db } from "@/backend/persistence/sqlite";
 import { money } from "@/shared/money";
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
+import { receiptCookie, receiptFor } from "@/backend/orders/receipt.mjs";
+export const dynamic="force-dynamic";
 export default async function Page({ searchParams }) {
   const { ref } = await searchParams;
-  const o =
-    typeof ref === "string" &&
-    db().prepare("SELECT total FROM orders WHERE ref=?").get(ref);
+  const o=receiptFor(db(),ref,(await cookies()).get(receiptCookie)?.value);
   if (!o) notFound();
   return (
     <main className="narrow"><a className="brand" href="/"><img src="/brand/positivo.svg" alt="ORDERX"/></a><p className="eyebrow">CHECKOUT · ENCOMENDAS</p>
@@ -13,7 +14,7 @@ export default async function Page({ searchParams }) {
       <p>
         Total encomendado <strong>{money(o.total)}</strong>
       </p>
-      <p>Guarda a referência para acompanhar o pedido com o vendedor.</p>
+      <p>Guarda a referência para acompanhar o pedido com o vendedor. A confirmação é privada, neste navegador, durante 24 horas ou até à próxima encomenda.</p>
       <small>{ref}</small>
     </main>
   );

@@ -147,9 +147,17 @@ with sync_playwright() as p:
     r = replay(accepted, anon)
     assert ref in (r.headers.get("x-action-redirect", "") + r.headers.get("location", "")), r.headers
     assert snapshot() == before
-    receipt = mobile(); receipt.goto(base + "/recebido?ref=" + ref)
-    expect(receipt.get_by_text("720,00 MT")).to_be_visible()
-    ok("replay of accepted order after pause returns same ref, no new row; receipt still valid")
+    receipt_url = base + "/recebido?ref=" + ref
+    assert "orderx_receipt" in r.headers.get("set-cookie", "")
+    replay_receipt = anon.get(receipt_url)
+    assert replay_receipt.ok and "720,00 MT" in replay_receipt.text()
+    buyer.goto(receipt_url)
+    expect(buyer.get_by_text("720,00 MT")).to_be_visible()
+    guest_ctx = p.request.new_context()
+    denied = guest_ctx.get(receipt_url)
+    assert "720,00 MT" not in denied.text() and "Total encomendado" not in denied.text()
+    guest_ctx.dispose()
+    ok("replay after pause returns same ref and private receipt, no new row; reference alone denied")
 
     # List shows paused, managed order keeps product title and total.
     seller.goto(base + "/gestao/checkouts")

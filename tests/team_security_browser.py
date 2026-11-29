@@ -227,6 +227,20 @@ with sync_playwright() as p:
     assert "Visão geral de vendas" in get("/gestao", {"seller": owner_cookie})[2]
     ok(f"{len(private) + 2} private routes × {len(jars)} cookie jars (team, swapped, forged, none): all denied, no data")
 
+    # ---------- F1. Receipt is private to the submitting browser ----------
+    receipt = "/recebido?ref=" + refs[-1]
+    buyer.goto(base + receipt)
+    expect(buyer.get_by_text("960,00 MT")).to_be_visible()
+    receipt_cookie = next(c for c in buyer.context.cookies(base + receipt) if c["name"] == "orderx_receipt")
+    assert receipt_cookie["httpOnly"] and receipt_cookie["secure"] and receipt_cookie["path"] == "/recebido"
+    assert receipt_cookie["value"] not in buyer.url and receipt_cookie["value"] not in buyer.content()
+    for label, jar in {**jars, "owner": {"seller": owner_cookie}, "forged-receipt": {"orderx_receipt": refs[-1] + ":00000000-0000-4000-8000-000000000000"}}.items():
+        st, _, body = get(receipt, jar)
+        assert "Total encomendado" not in body and "960,00 MT" not in body, (label, st)
+    st, _, body = get("/recebido?ref=" + refs[0], {"orderx_receipt": receipt_cookie["value"]})
+    assert "Total encomendado" not in body and "960,00 MT" not in body, ("cross-order receipt", st)
+    ok("F1: buyer receipt works; reference, team and owner cookies, forged and wrong-order receipt cannot expose totals")
+
     # ---------- 8. Server actions replayed without authorization ----------
     def capture_ui(name, action):
         req = capture(owner, action); return name, req
