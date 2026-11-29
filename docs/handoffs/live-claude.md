@@ -225,3 +225,7 @@ Teste: `tests/team_security_browser.py` (14 blocos, executar só com DB descart�
 ### Riscos já conhecidos, reconfirmados por leitura
 - Limite de tentativas global por loja (8/5 min) para proprietário e, separadamente, para equipa: um anónimo pode bloquear o login legítimo durante 5 min.
 - `preflight-production.mjs` ainda exige `SELLER_PASSWORD` mesmo com proprietário configurado (o valor deixa de autenticar).
+
+---
+## FULL-QA-08.F1 · recibo privado (WIP)
+Entrada `1fd4ea5`. Node v24.22.3: 108/108 unit, build PASS. `team_security_browser.py` 15/15, `checkout_lifecycle_browser.py` 10/10, `commercial_browser.py` PASS, nova sonda `tests/receipt_privacy_browser.py` 5/5. Preflight do proprietário em curso.
