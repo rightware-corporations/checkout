@@ -285,5 +285,35 @@ Entrada `b317a65`. Node v24.22.3, `next start` (NODE_ENV=production), DBs descar
 - Exportações novas reutilizáveis: `periodClauses` (reporting/orders.mjs), `csvCell` (reporting/csv.mjs), `deliveryStageCounts` (deliveries/queries.mjs).
 
 ---
-## FULL-OPS-03 · central de inventário (WIP)
-Entrada `6ed4b91`. Node v24.22.3: **131/131 PASS** à entrada, build PASS. Novo `src/backend/inventory/board.mjs`, `/gestao/stock` reescrita, `/gestao/stock/[id]`, `/gestao/stock/exportar`; `tests/inventory_board.test.mjs` 4/4. Defeito próprio corrigido: datas impossíveis (`2026-13-01`) lançavam RangeError em relatórios — agora reutilizam `parseFilters`. Chromium e validação do limitador NOT_RUN neste checkpoint.
+## FULL-OPS-03 · central de inventário + validação do limitador por identidade · PASS com 1 achado
+Entrada `6ed4b91`; reexecutado no HEAD `cea325c` (histórico de segurança GPT). Node v24.22.3, `next start` (NODE_ENV=production), DBs descartáveis; stock activo só nos servidores de teste. Sem alterações a identidade, equipa, shell, persistência central, regras de reserva ou custódia.
+
+### Validação de entrada
+`node --test tests/*.test.mjs` **131/131 PASS** à entrada; build PASS.
+
+### Limitador de autenticação por identidade (FULL-SEC-01.A) — `tests/login_throttle_browser.py`, HTTP real (formulários, scrypt do servidor)
+| Verificação | Resultado (`6ed4b91` e `cea325c`) |
+|---|---|
+| 8 falhas na conta `ana` | `ana` bloqueada (mesmo com a senha certa); `bia` e o proprietário entram |
+| 8 nomes desconhecidos | um único bucket `unknown` por âmbito (nenhuma linha por nome arbitrário); contas conhecidas continuam a entrar |
+| Sucesso | limpa só o bucket da própria conta |
+| Âmbito proprietário | nomes desconhecidos não bloqueiam o proprietário; 8 falhas no proprietário bloqueiam só o proprietário; equipa não afectada |
+| Revogação | apaga o bucket do membro revogado |
+
+**Achado para o ChatGPT (identidade é tua; não alterado) — F2 · baixo/médio · enumeração de utilizadores.** Com o bucket `unknown` saturado (8 falhas com nomes inventados), um nome **inexistente** responde `erro=limite` e um nome **existente** com senha errada responde `erro=acesso`. Confirmado na equipa (`/colaborador`) e no proprietário (`/gestao`), em `6ed4b91` e `cea325c`. Permite confirmar usernames de colaboradores e do proprietário. Mitigação sugerida: resposta pública única para `invalid` e `limited` ("Credenciais inválidas ou acesso temporariamente bloqueado"), mantendo o estado real só no `security_events`.
+
+### Central de inventário
+- `src/backend/inventory/board.mjs` (novo, só leitura): posições por `stockPosition` e `managesStock` (motor), situação **sem saldo inicial** (físico nulo) / **esgotado** (disponível ≤ 0) / **com disponibilidade**; entradas/saídas do período = `inventoryMovements` dos relatórios (mesma regra); propostas pendentes de `stock_correction_requests`; histórico por produto com origem "Proposta aprovada de <utilizador>" via `movement`; `movementsLog` para CSV. Nenhum movimento escrito.
+- `/gestao/stock` reescrita: métricas, separadores por situação, filtros (nome, reservas activas/manual, estado do produto, período Maputo), tabela físico/reservado/disponível/entradas/saídas/situação/propostas, links para ficha, formulário de movimento (`#stock`), histórico e propostas de correcção; movimentos recentes.
+- `/gestao/stock/[id]`: posição, histórico (200, filtro de período), link para registar movimento na ficha.
+- `/gestao/stock/exportar?tipo=saldos|movimentos[&produto=]`: `seller()` (401), `no-store`, `csvCell`.
+- **Defeito próprio corrigido (também nos relatórios FULL-OPS-02):** datas impossíveis (`2026-13-01`) lançavam `RangeError` (500). `parseReportParams` e `parseStockFilters` reutilizam agora `parseFilters` de `reporting/orders.mjs`; asserções de regressão acrescentadas.
+- `tests/inventory_browser.py` (QA-03) adaptado ao novo formato tabular da página.
+
+| Verificação | Resultado |
+|---|---|
+| `tests/inventory_board.test.mjs` (4, motores reais incl. proposta aprovada pelo proprietário) | PASS: posições = motor, situações/contagens, filtros, período = relatórios, histórico/origem, só leitura |
+| `tests/inventory_board_browser.py` (Chromium, dados pela UI real) | 7/7: convidado → login/401; produto gerido esgotado (físico 2, reservado 2, disponível 0, saídas 3), manual (7, +4 aprovado), sem contagem; propostas pendentes; filtros; datas impossíveis recusadas no inventário e nos relatórios; histórico com "Proposta aprovada de caio.stock" e "Entrega confirmada: ENC-…"; ligações; 3 CSV; navegação sem escrita; 1440/390 sem overflow |
+| `tests/inventory_browser.py` write + reinício + verify | PASS |
+| `commercial_browser.py` | PASS |
+| `node --test tests/*.test.mjs` final em `cea325c` | **140/140 PASS** (131 + 4 inventário + 5 segurança GPT); build PASS |

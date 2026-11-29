@@ -120,7 +120,7 @@ with sync_playwright() as p:
         assert_balance(seller, product_url, product_id, 13, 3)
 
         seller.goto(base + "/gestao/stock")
-        expect(seller.locator("article").filter(has_text="Stock QA 03")).to_contain_text("13 unidades físicas")
+        expect(seller.locator("tr[data-product]").filter(has_text="Stock QA 03").locator("td").first).to_have_text("13")
         state_file.write_text(json.dumps({"url": product_url, "id": product_id}))
         print("PASS write: guest blocked, 10 +5 -2 = 13, three movements, -14 rejected, guest replay rejected")
     else:
@@ -128,7 +128,7 @@ with sync_playwright() as p:
         login(seller)
         assert_balance(seller, saved["url"], saved["id"], 13, 3)
         seller.goto(base + "/gestao/stock")
-        expect(seller.locator("article").filter(has_text="Stock QA 03")).to_contain_text("13 unidades físicas")
+        expect(seller.locator("tr[data-product]").filter(has_text="Stock QA 03").locator("td").first).to_have_text("13")
         guest.goto(base + "/gestao/stock")
         expect(guest.get_by_label("Palavra-passe")).to_be_visible()
         print("PASS verify: after restart balance 13 and three movements persisted")
