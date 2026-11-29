@@ -68,5 +68,41 @@ Sem defeitos no inventário. Observações: (1) o teste usa senha com "password"
 Release: SHA final da branch. No host autorizado: `docs/entrega/03-operacao.md` com `deploy/orderx.service`, `deploy/Caddyfile`, `/etc/orderx/runtime.env` a partir de `deploy/runtime.env.example` (0600, segredo `openssl rand -base64 32`), `/var/lib/orderx` 0700. Depois S1–S7 de `04-smoke-aceite.md` e, para stock, repetir 10/+5/−2/−14/reinício com produto sintético. Pendente autorização: host, domínio/DNS, destino de backup.
 
 ---
-## FULL-QA-04 · reservas e custódia (WIP)
-Entrada `19e99fb`. Node v24.22.3: `node --test tests/*.test.mjs` 56/56 PASS; `npm ci` + build PASS. Novos: `tests/stock_reservation_browser.py`, `tests/stock_concurrency_processes.mjs`. Browser/concorrência NOT_RUN neste checkpoint.
+## FULL-QA-04 · reservas, custódia e concorrência · PASS
+Entrada `19e99fb`. Node v24.22.3, `next start` (NODE_ENV=production), DB descartável em scratchpad; flag `ORDERX_ENABLE_STOCK_MANAGEMENT=1` apenas nesse servidor. Nenhuma DB real tocada; nenhuma regra de negócio alterada.
+
+### Ficheiros próprios
+- `tests/stock_reservation_browser.py` (novo): fase `flag-on` (22 verificações) e `flag-off` (2). Confere UI e DB (só leitura). Captura os POST reais de server actions, aborta-os e reenvia-os como convidado (e, quando relevante, como vendedor com formulário obsoleto/alterado), comparando snapshot integral das 6 tabelas.
+- `tests/stock_concurrency_processes.mjs` (novo): N processos, cada um com ligação `DatabaseSync` própria, partida sincronizada, `submitOrder` real, sobre **cópia** da DB descartável.
+- `deploy/runtime.env.example`: `ORDERX_ENABLE_STOCK_MANAGEMENT=0` explícito. `scripts/preflight-production.mjs`: indica `stock_enrolment=off|ENABLED` (não bloqueia).
+
+### Resultados efectivos
+| Verificação | Resultado |
+|---|---|
+| `node --test tests/*.test.mjs` | 56/56 PASS, 0 fail/skip |
+| `npm ci` + `npm run build` | PASS |
+| Activação sem saldo físico | formulário ausente |
+| Saldo inicial 5; encomenda em modo manual | sem reserva |
+| Activação com encomenda antiga aberta | recusada ("Resolve primeiro…"); após cancelar a antiga, activada só para o produto A |
+| Encomenda antiga após activação | "anterior à activação", sem reserva retroactiva, sem selector de estado |
+| Dois links do mesmo produto, 2+2 un. | físico 5, reservado 4 |
+| 3.ª encomenda 2 un. (disponível 1) | recusada, mensagem ao comprador, nenhuma linha em `orders`, sem reserva |
+| Retirada manual −2 (físico 3 < reservado 4) | recusada ("Não podes retirar unidades já reservadas.") |
+| Vendedor reenvia `changeState` com ref de encomenda gerida | sem alteração |
+| Expedição → retorno → expedição → entrega | in_transit/Em processamento → reserved → in_transit → consumed/Entregue; baixa única "Entrega confirmada: ref"; físico 3, reservado 2; 4 eventos |
+| Cancelamento na loja | released/Cancelada; reservado 0, físico inalterado |
+| Reenvio de formulário de custódia obsoleto | sem alteração |
+| Convidado reenvia `saveInventory`, `enrollStock`, `changeState`, `changeCustody` sem cookie | HTTP 200 (redirect RSC), snapshot integral inalterado |
+| 10 contextos browser simultâneos, stock 3, 1 un. cada | 3 criadas, 7 recusadas, reservado 3 = físico |
+| 12 processos / 12 ligações SQLite, disponível 4 (×3 execuções) | 4 criadas, 8 `stock_insufficient`, sem sobrevenda, 3/3 PASS |
+| Produto manual: vende 3 un. com físico 1 | criado, sem reserva (comportamento anterior preservado) |
+| Reinício sem flag | formulário de activação ausente; POST do vendedor recusado; os 3 produtos já inscritos continuam geridos |
+| `tests/commercial_browser.py` com flag ligada e com flag desligada | PASS ×2 |
+| `/gestao/stock`, `/gestao/encomendas` convidado; `/maqueta`, `/%6Daqueta` | 307 login; 404 |
+
+### Para o ChatGPT (sem defeitos bloqueantes)
+1. Contenção: a serialização depende de `BEGIN IMMEDIATE` + `busy_timeout=5000`; sob espera >5 s `submitOrder` lança `SQLITE_BUSY` e o comprador recebe erro genérico (não observado; 12 processos OK).
+2. Activação é irreversível e sobrevive à flag desligada (confirmado) — decisão H-STOCK-01 deve aceitar isto explicitamente.
+3. Respostas HTTP 200 a POST sem sessão são o redirect RSC para `/gestao`; nenhuma acção é executada.
+
+NOT_RUN: migração/activação sobre cópia da DB real (inexistente nesta sessão), S1–S7 no host, mobile visual. Sem deploy, sem contratação.

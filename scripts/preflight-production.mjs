@@ -26,4 +26,5 @@ check(!existsSync("public/maqueta") && !existsSync("public/manus-routes.json"), 
 check(existsSync(".next/BUILD_ID"), "run `npm run build` before starting");
 
 if (problems.length) { console.error("PREFLIGHT FAIL\n- " + problems.join("\n- ")); process.exit(1); }
-console.log(`PREFLIGHT PASS node=${process.versions.node} db=${db}`);
+const stock = env.ORDERX_ENABLE_STOCK_MANAGEMENT === "1" ? "ENABLED (requires H-STOCK-01 approval)" : "off";
+console.log(`PREFLIGHT PASS node=${process.versions.node} db=${db} stock_enrolment=${stock}`);

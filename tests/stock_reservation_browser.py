@@ -19,6 +19,7 @@ phase = sys.argv[1] if len(sys.argv) > 1 else "flag-on"
 db_path = os.environ["CHECKOUT_DB"]
 errors = []
 checks = []
+intercepting = []  # console errors from deliberately aborted POSTs are expected
 
 
 def ok(label):
@@ -37,9 +38,8 @@ def one(sql, *args):
 
 
 def track(page):
-    # Only the expected 404 favicon-free app should produce no console errors.
-    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
-    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: (intercepting or errors).append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: (intercepting or errors).append(str(e)))
     return page
 
 
@@ -75,11 +75,14 @@ with sync_playwright() as p:
             else:
                 route.continue_()
         seller.route("**/*", handler)
+        intercepting.append("aborted")
         try:
             action()
-            seller.wait_for_timeout(500)
+            seller.wait_for_timeout(800)
         finally:
             seller.unroute("**/*")
+            seller.goto("about:blank")
+            intercepting.clear()
         assert captured, "server action POST not captured"
         return captured
 
