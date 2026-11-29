@@ -11,6 +11,7 @@ export default async function Page({searchParams}){
   const s=storeSettings(db()), {result}=await searchParams;
   const message=typeof result==="string"&&Object.hasOwn(messages,result)?messages[result]:null;
   return <Frame active="Definições"><CommandHeader eyebrow="CONTA E ADMINISTRAÇÃO" title="Definições da loja" description="Identidade comercial, contactos internos e preferências do espaço de trabalho."/>
+    <p><a href="/gestao/instancia">Administração da instância</a></p>
     <section><form action={updateStoreSettings.bind(null,s.revision)}>
       <h2>Identidade comercial</h2><label>Nome da loja<input name="name" defaultValue={s.name} maxLength={100} required/></label>
       <h2>Contactos internos</h2><p>Estes contactos ficam nesta área privada. Não são publicados nem utilizados para enviar mensagens.</p>
