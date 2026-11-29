@@ -139,7 +139,7 @@ Bloqueios para disponibilizar: autorização de VM (ou Render), domínio/DNS, de
 
 ---
 ## FULL-C03.B · gestão avançada de checkouts · PASS
-Entrada `9ba479d`. Node v24.22.3, `next start` (NODE_ENV=production), DBs descartáveis, `ORDERX_ENABLE_STOCK_MANAGEMENT=0`. Sem deploy.
+Entrada `9ba479d`; **reconfirmado no HEAD integrado `9ed5bfc` (inclui notificações GPT `3c510eb`): 78/78 unit, build, lifecycle Chromium e comercial PASS.** Node v24.22.3, `next start` (NODE_ENV=production), DBs descartáveis, `ORDERX_ENABLE_STOCK_MANAGEMENT=0`. Sem deploy.
 
 ### Modelo
 - Termos publicados em `links` (título, preço, entrega, máximo, bairro) **imutáveis**: encomendas e histórico continuam a ler o título e valores originais. Para mudar preço/entrega cria-se novo checkout (texto na UI).
