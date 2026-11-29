@@ -66,3 +66,7 @@ Sem defeitos no inventário. Observações: (1) o teste usa senha com "password"
 
 ### Disponibilização (sem contratar, sem abrir)
 Release: SHA final da branch. No host autorizado: `docs/entrega/03-operacao.md` com `deploy/orderx.service`, `deploy/Caddyfile`, `/etc/orderx/runtime.env` a partir de `deploy/runtime.env.example` (0600, segredo `openssl rand -base64 32`), `/var/lib/orderx` 0700. Depois S1–S7 de `04-smoke-aceite.md` e, para stock, repetir 10/+5/−2/−14/reinício com produto sintético. Pendente autorização: host, domínio/DNS, destino de backup.
+
+---
+## FULL-QA-04 · reservas e custódia (WIP)
+Entrada `19e99fb`. Node v24.22.3: `node --test tests/*.test.mjs` 56/56 PASS; `npm ci` + build PASS. Novos: `tests/stock_reservation_browser.py`, `tests/stock_concurrency_processes.mjs`. Browser/concorrência NOT_RUN neste checkpoint.
