@@ -195,3 +195,7 @@ Entrada `f3a9c3f`. Node v24.22.3. **Base integrada confirmada antes das alteraç
 ### Para o ChatGPT (shell é teu)
 - Falta entrada de navegação: sugerido `["Entregas","/gestao/entregas","truck"]` em `store-frame.js`, secção Operação. A página usa `Frame active="Encomendas"` até lá.
 - Opcional: link "Central de entregas" a partir de `/gestao/encomendas`.
+
+---
+## FULL-QA-08 · identidade, equipa e autorização (WIP)
+Entrada `27e690f`. Node v24.22.3: `node --test tests/*.test.mjs` 99/99 PASS, `npm ci` + build PASS. Auditoria estática: todas as server actions privadas chamam `requireSeller` ou validam a sessão de proprietário no repositório (equipa); exportação CSV 401; revisão protegida por `requireReview`. Novo `tests/team_security_browser.py`; ensaio Chromium/HTTP NOT_RUN neste checkpoint.
