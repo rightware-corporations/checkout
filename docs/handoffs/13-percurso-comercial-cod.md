@@ -34,3 +34,6 @@ Correcção pontual do botão secundário, sem alterar lógica. [Checkpoint e co
 
 ## FULL-01 · Desenvolvimento integral · 29/11/2026
 Operador aprovou retoma dos módulos completos e continuidade com três agentes. [Plano FULL-01](../produto/plano-full-01.md) · [Backend FULL-BE-01](../design/full-be-01.md). P0 preservado em 2c7cbc1ecacae40643222686992cee1d327eb609; desenvolvimento integral noutras branches. Histórico de estado candidato, 4 testes isolados PASS; sem build/browser. Work/Manus devem ler os seus handoffs, checkpoints remotos por grupo. Não promover matriz nem fazer merge/deploy sem validação.
+
+## Prazo antecipado · 29/11/2026
+Entrega hoje ao final do dia. [Checkpoint urgente](../produto/checkpoint-full-urgente-2026-11-29.md). Work remoto 257f5da (8 IDs, restantes 4); Manus local 159335d (8 IDs, bundle completo verificado, 22 testes locais PASS), remoto ainda baseline. Solicitar publicação imediata e continuar restantes grupos. Simulações privadas não equivalem a backend real. P0 preservado; não houve merge ou deployment. 
