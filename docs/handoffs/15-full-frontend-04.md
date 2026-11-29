@@ -15,3 +15,7 @@ Entrada 5810c69a39da453e1c784611535c53871835ed7b. Menu desktop/mobile em store-f
 
 ## Integração final · Chromium
 Runtime verificado 0e62473. Node 24: build de produção e 22/22 unitários passaram. Em Chromium, a partir de /gestao, login → Revisão privada → 20 destinos por clique no menu, a 390, 820 e 1440 px (60 visitas com URL, título, largura e ausência de pageerror verificados). Em cada largura: perfil Estafeta, menu sem correcção de stock, mudança para Casa Nala, missão vazia e regresso à gestão operacional. Evidências: 3 PNG do menu e percursos.json. Em next start com ORDERX_REVIEW=1: índice e 20 rotas privadas responderam 404 tanto para convidado como para vendedor com sessão confirmada (42 verificações). O ensaio valida o shell e os destinos; QA aprofundado de cada formulário e aceitação de produção pertencem às respectivas frentes. Sem deploy. Saldo Work indisponível.
+
+
+## FULL-04.B · Consultas e CSV
+Baseline indicada 5cce224; HEAD observado 12b3941. Consultas parametrizadas, datas inclusivas de Maputo, catálogo por ID, paginação, agregados em centavos e CSV autenticado. Validação JS de fórmula Unicode e escape de delimitador/aspas executada. Integração SQLite/HTTP pendente. Próximo: fila e dashboard. Saldo indisponível.
