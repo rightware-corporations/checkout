@@ -4,6 +4,7 @@ import { db } from "../persistence/sqlite";
 import { field } from "../forms/field";
 import { requireSeller } from "../identity/require-seller";
 import { randomUUID } from "node:crypto";
+import { recordOrderState } from "./history.mjs";
 export async function order(slug, submission, form) {
   const link = db().prepare("SELECT * FROM links WHERE slug=?").get(slug);
   if (!link) redirect("/gestao");
@@ -56,9 +57,6 @@ export async function order(slug, submission, form) {
 export async function changeState(form) {
   await requireSeller();
   const state = field(form, "state");
-  if (["Recebida", "Em processamento", "Entregue", "Cancelada"].includes(state))
-    db()
-      .prepare("UPDATE orders SET state=? WHERE ref=?")
-      .run(state, field(form, "ref"));
+  recordOrderState(db(),field(form,"ref"),state);
   redirect("/gestao/encomendas");
 }
