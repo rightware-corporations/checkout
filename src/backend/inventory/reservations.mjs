@@ -1,0 +1,68 @@
+import { randomUUID } from 'node:crypto';
+import { inventoryFor } from './repository.mjs';
+
+// Candidate H-STOCK-01. Not wired into live checkout or order actions.
+export function ensureReservations(conn) {
+  conn.exec(`CREATE TABLE IF NOT EXISTS stock_reservations (
+    ref TEXT PRIMARY KEY REFERENCES orders(ref),
+    product_id TEXT NOT NULL REFERENCES products(id),
+    qty INTEGER NOT NULL CHECK(qty>0),
+    state TEXT NOT NULL CHECK(state IN ('reserved','in_transit','consumed','released'))
+  ); CREATE INDEX IF NOT EXISTS reservations_product ON stock_reservations(product_id,state);`);
+}
+export function stockPosition(conn, productId) {
+  const physical=inventoryFor(conn,productId).physical;
+  const reserved=conn.prepare("SELECT COALESCE(SUM(qty),0) AS qty FROM stock_reservations WHERE product_id=? AND state IN ('reserved','in_transit')").get(productId).qty;
+  return {physical,reserved,available:physical===null?null:physical-reserved};
+}
+function atomic(conn, work) {
+  conn.exec('BEGIN IMMEDIATE');
+  try { const result=work(); conn.exec('COMMIT'); return result; }
+  catch(error) { conn.exec('ROLLBACK'); throw error; }
+}
+// Caller owns transaction, allowing future order insertion and reserve to be atomic.
+export function reserveInTransaction(conn, ref) {
+  if(!conn.isTransaction) throw new Error('Reservation requires active transaction');
+  const order=conn.prepare(`SELECT o.ref,o.qty,o.state,p.product_id FROM orders o JOIN product_links p ON p.slug=o.slug WHERE o.ref=?`).get(ref);
+  if(!order) return 'missing';
+  const prior=conn.prepare('SELECT * FROM stock_reservations WHERE ref=?').get(ref);
+  if(prior) return prior.product_id===order.product_id && prior.qty===order.qty && ['reserved','in_transit'].includes(prior.state)?'replayed':'conflict';
+  if(order.state!=='Recebida'||!Number.isSafeInteger(order.qty)||order.qty<1) return 'invalid';
+  const product=conn.prepare('SELECT state FROM products WHERE id=?').get(order.product_id);
+  if(!product||product.state!=='active') return 'unavailable';
+  const pos=stockPosition(conn,order.product_id);
+  if(pos.available===null) return 'unknown';
+  if(pos.available<order.qty) return 'insufficient';
+  conn.prepare("INSERT INTO stock_reservations(ref,product_id,qty,state) VALUES (?,?,?,'reserved')").run(ref,order.product_id,order.qty);
+  return 'ok';
+}
+export function reserveOrder(conn,ref) { return atomic(conn,()=>reserveInTransaction(conn,ref)); }
+function setOrderState(conn,ref,previous,next) {
+  if(previous===next) return;
+  conn.prepare('UPDATE orders SET state=? WHERE ref=?').run(next,ref);
+  conn.prepare("INSERT INTO order_state_history(ref,previous_state,next_state,actor) VALUES (?,?,?,'seller-session')").run(ref,previous,next);
+}
+// Explicit custody transitions; never infer delivery or return from a status label.
+export function transitionReservation(conn,ref,event) {
+  if(!['dispatch','return_confirmed','deliver','cancel'].includes(event)) return 'invalid';
+  return atomic(conn,()=>{
+    const r=conn.prepare('SELECT r.*,o.state AS order_state FROM stock_reservations r JOIN orders o USING(ref) WHERE r.ref=?').get(ref);
+    if(!r) return 'missing';
+    if((r.state==='consumed'&&event==='deliver')||(r.state==='released'&&event==='cancel')) return 'replayed';
+    if(['consumed','released'].includes(r.state)||['Entregue','Cancelada'].includes(r.order_state)) return 'conflict';
+    let next,orderState=r.order_state;
+    if(event==='dispatch'&&r.state==='reserved'){next='in_transit';orderState='Em processamento';}
+    else if(event==='return_confirmed'&&r.state==='in_transit'){next='reserved';}
+    else if(event==='cancel'&&r.state==='reserved'){next='released';orderState='Cancelada';}
+    else if(event==='deliver'&&r.state==='in_transit'){
+      const current=inventoryFor(conn,r.product_id), pos=stockPosition(conn,r.product_id);
+      if(current.physical===null||current.physical<pos.reserved) return 'insufficient';
+      conn.prepare(`INSERT INTO inventory_movements(product_id,operation,prior_id,kind,delta,balance,reason,actor)
+        VALUES (?,?,?,'adjustment',?,?,?,'seller-session')`).run(r.product_id,randomUUID(),current.revision,-r.qty,current.physical-r.qty,'Entrega confirmada: '+ref);
+      next='consumed';orderState='Entregue';
+    } else return 'invalid_transition';
+    conn.prepare('UPDATE stock_reservations SET state=? WHERE ref=?').run(next,ref);
+    setOrderState(conn,ref,r.order_state,orderState);
+    return 'ok';
+  });
+}
