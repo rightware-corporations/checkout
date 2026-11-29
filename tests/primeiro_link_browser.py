@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
-url = Path(os.getenv("ORDERX_MAQUETA", "public/maqueta/index.html")).resolve().as_uri()
+url = Path(os.getenv("ORDERX_MAQUETA", "review/maqueta/index.html")).resolve().as_uri()
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
     for width in [390, 820, 1440]:
