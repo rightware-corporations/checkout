@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { randomUUID } from 'node:crypto';
+import { ensureInventory, inventoryFor, recordMovement } from '../src/backend/inventory/repository.mjs';
+import { ensureReservations, stockPosition, transitionReservation } from '../src/backend/inventory/reservations.mjs';
+import { ensureOrderHistory, recordOrderState } from '../src/backend/orders/history.mjs';
+import { submitOrder } from '../src/backend/orders/submission.mjs';
+function setup(t, opening=10) {
+  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+  db.exec(`PRAGMA foreign_keys=ON;
+    CREATE TABLE products(id TEXT PRIMARY KEY,state TEXT); INSERT INTO products VALUES ('P','active');
+    CREATE TABLE links(slug TEXT PRIMARY KEY,price INTEGER,delivery INTEGER,max_qty INTEGER,bairro INTEGER);
+    INSERT INTO links VALUES ('a',99900,10000,99,1),('b',99900,10000,99,1);
+    CREATE TABLE product_links(slug TEXT PRIMARY KEY REFERENCES links(slug),product_id TEXT REFERENCES products(id)); INSERT INTO product_links VALUES ('a','P'),('b','P');
+    CREATE TABLE orders(ref TEXT PRIMARY KEY,slug TEXT REFERENCES links(slug),submission TEXT,name TEXT,phone TEXT,province TEXT,city TEXT,bairro TEXT,address TEXT,qty INTEGER,price INTEGER,delivery INTEGER,total INTEGER,state TEXT DEFAULT 'Recebida',UNIQUE(slug,submission));`);
+  ensureInventory(db);ensureOrderHistory(db);ensureReservations(db);
+  if(opening!==null)recordMovement(db,{productId:'P',operation:randomUUID(),revision:0,quantity:opening,reason:'QA'});
+  return db;
+}
+const input=(qty=2,slug='a')=>({slug,submission:randomUUID(),qty,name:'Cliente QA',phone:'841234567',province:'Maputo',city:'Matola',bairro:'QA',address:'Rua QA'});
+const tracked=(db,d=input())=>submitOrder(db,d,{reserveStock:true});
+const count=db=>db.prepare('SELECT count(*) AS n FROM orders').get().n;
+const pos=db=>stockPosition(db,'P');
+test('Checkout opt-in reserva e grava recibo atomicamente; replay não duplica',t=>{const db=setup(t),d=input(),r=tracked(db,d);assert.equal(r.status,'created');assert.deepEqual(tracked(db,d),{status:'replayed',ref:r.ref});assert.equal(count(db),1);assert.equal(db.prepare('SELECT total FROM orders').get().total,209800);assert.deepEqual(pos(db),{physical:10,reserved:2,available:8});});
+test('Stock partilhado por links e rejeição sem pedido órfão',t=>{const db=setup(t);tracked(db,input(8));assert.equal(tracked(db,input(3,'b')).status,'stock_insufficient');assert.equal(count(db),1);assert.deepEqual(pos(db),{physical:10,reserved:8,available:2});});
+test('Stock desconhecido recusa opt-in; modo anterior mantém compatibilidade',t=>{const db=setup(t,null),d=input();assert.equal(tracked(db,d).status,'stock_unknown');assert.equal(count(db),0);const r=submitOrder(db,d);assert.equal(r.status,'created');assert.deepEqual(tracked(db,d),{status:'replayed',ref:r.ref});assert.equal(pos(db).reserved,0);});
+test('Movimento manual não invade reserva; alteração directa do estado não contorna custódia',t=>{const db=setup(t),r=tracked(db,input(8));const movement={productId:'P',revision:inventoryFor(db,'P').revision,operation:randomUUID(),quantity:-3,reason:'QA'};assert.equal(recordMovement(db,movement).status,'reserved');assert.equal(recordOrderState(db,r.ref,'Entregue'),'managed');assert.equal(recordOrderState(db,r.ref,'Cancelada'),'managed');assert.equal(db.prepare('SELECT state FROM orders').get().state,'Recebida');assert.deepEqual(pos(db),{physical:10,reserved:8,available:2});assert.equal(recordMovement(db,{...movement,quantity:-2}).status,'ok');});
+test('Custódia idempotente após retorno: repetir despacho antigo não reexpede',t=>{const db=setup(t),r=tracked(db),dispatch=randomUUID(),ret=randomUUID();assert.equal(transitionReservation(db,r.ref,'dispatch',dispatch),'ok');assert.equal(transitionReservation(db,r.ref,'return_confirmed',ret),'ok');assert.equal(transitionReservation(db,r.ref,'dispatch',dispatch),'replayed');assert.equal(transitionReservation(db,r.ref,'deliver',dispatch),'conflict');assert.equal(db.prepare('SELECT state FROM stock_reservations').get().state,'reserved');assert.equal(transitionReservation(db,r.ref,'dispatch',randomUUID()),'ok');assert.equal(transitionReservation(db,r.ref,'deliver',randomUUID()),'ok');assert.equal(db.prepare('SELECT count(*) n FROM stock_custody_events').get().n,4);assert.deepEqual(pos(db),{physical:8,reserved:0,available:8});});
+test('Falha de registo de custódia reverte baixa e estado',t=>{const db=setup(t),r=tracked(db);transitionReservation(db,r.ref,'dispatch',randomUUID());db.exec("CREATE TRIGGER fail_event BEFORE INSERT ON stock_custody_events BEGIN SELECT RAISE(ABORT,'fixture'); END;");assert.throws(()=>transitionReservation(db,r.ref,'deliver',randomUUID()));assert.deepEqual(pos(db),{physical:10,reserved:2,available:8});assert.equal(db.prepare('SELECT state FROM orders').get().state,'Em processamento');assert.equal(db.prepare('SELECT count(*) n FROM stock_custody_events').get().n,1);});

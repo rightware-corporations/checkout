@@ -23,6 +23,11 @@ export function inventoryFor(conn, productId) {
   return row ? { revision: row.id, physical: row.balance } : { revision: 0, physical: null };
 }
 
+export function reservedUnits(conn, productId) {
+  if (!conn.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='stock_reservations'").get()) return 0;
+  return conn.prepare("SELECT COALESCE(SUM(qty),0) AS qty FROM stock_reservations WHERE product_id=? AND state IN ('reserved','in_transit')").get(productId).qty;
+}
+
 export function inventoryHistory(conn, productId) {
   return conn.prepare("SELECT id,kind,delta,balance,reason,actor,created FROM inventory_movements WHERE product_id=? ORDER BY id DESC LIMIT 100").all(productId);
 }
@@ -46,6 +51,7 @@ export function recordMovement(conn, { productId, operation, revision, quantity,
       if (current.revision !== revision) return { status: "stale" };
       const balance = (current.physical ?? 0) + quantity;
       if (balance < 0 || balance > LIMIT) return { status: "bounds" };
+      if (balance < reservedUnits(conn, productId)) return { status: "reserved" };
       conn.prepare(`INSERT INTO inventory_movements(product_id,operation,prior_id,kind,delta,balance,reason,actor)
         VALUES (?,?,?,?,?,?,?,'seller-session')`).run(productId, operation, revision, revision === 0 ? "opening" : "adjustment", quantity, balance, reason);
       return { status: "ok", balance };

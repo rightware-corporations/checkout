@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
+import { reserveInTransaction } from "../inventory/reservations.mjs";
 
 const fields = ["name", "phone", "province", "city", "bairro", "address"];
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 // One transaction owns validation against the published offer and the stored receipt.
 // A replay must match the original buyer data; it never rewrites a receipt.
-export function submitOrder(conn, { slug, submission, qty, ...input }) {
+export function submitOrder(conn, { slug, submission, qty, ...input }, { reserveStock = false } = {}) {
   if (typeof slug !== "string" || typeof submission !== "string" || !uuid.test(submission)) return { status: "invalid" };
   const buyer = Object.fromEntries(fields.map(key => [key, typeof input[key] === "string" ? input[key].trim() : ""]));
   if (!Number.isSafeInteger(qty) || qty < 1 ||
@@ -29,9 +30,13 @@ export function submitOrder(conn, { slug, submission, qty, ...input }) {
       const ref = "ENC-" + randomUUID();
       conn.prepare(`INSERT INTO orders(ref,slug,submission,name,phone,province,city,bairro,address,qty,price,delivery,total)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(ref, slug, submission, ...fields.map(key => buyer[key]), qty, link.price, link.delivery, total);
+      if (reserveStock === true) {
+        const reserved = reserveInTransaction(conn, ref);
+        if (reserved !== "ok") return { status: "stock_" + reserved };
+      }
       return { status: "created", ref };
     })();
-    conn.exec("COMMIT");
+    conn.exec(result.status.startsWith("stock_") ? "ROLLBACK" : "COMMIT");
     return result;
   } catch (error) {
     conn.exec("ROLLBACK");

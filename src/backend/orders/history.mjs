@@ -21,7 +21,9 @@ export function recordOrderState(conn, ref, next) {
     let result = "missing";
     if (current) {
       result = "unchanged";
-      if (current.state !== next) {
+      if (current.state !== next && conn.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='stock_reservations'").get() && conn.prepare("SELECT 1 FROM stock_reservations WHERE ref=?").get(ref)) {
+        result = "managed";
+      } else if (current.state !== next) {
         conn.prepare("UPDATE orders SET state=? WHERE ref=?").run(next, ref);
         conn.prepare("INSERT INTO order_state_history(ref,previous_state,next_state,actor) VALUES (?,?,?,'seller-session')").run(ref,current.state,next);
         result = "ok";

@@ -13,7 +13,7 @@ function setup(t, opening=10){
   return db;
 }
 const pos=db=>stockPosition(db,'P');
-const event=(db,e)=>transitionReservation(db,'A',e);
+const event=(db,e)=>transitionReservation(db,'A',e,randomUUID());
 test('Reserva física e disponibilidade, replay, insuficiência',t=>{const db=setup(t);assert.equal(reserveOrder(db,'A'),'ok');assert.equal(reserveOrder(db,'A'),'replayed');assert.equal(reserveOrder(db,'B'),'insufficient');assert.deepEqual(pos(db),{physical:10,reserved:2,available:8});});
 test('Saldo não registado não cria reservas',t=>{const db=setup(t,null);assert.equal(reserveOrder(db,'A'),'unknown');assert.deepEqual(pos(db),{physical:null,reserved:0,available:null});});
 test('Entrega após expedição baixa uma vez e grava estado/histórico',t=>{const db=setup(t);reserveOrder(db,'A');assert.equal(event(db,'deliver'),'invalid_transition');assert.equal(event(db,'dispatch'),'ok');assert.equal(event(db,'deliver'),'ok');assert.equal(event(db,'deliver'),'replayed');assert.equal(event(db,'cancel'),'conflict');assert.deepEqual(pos(db),{physical:8,reserved:0,available:8});assert.equal(inventoryHistory(db,'P').length,2);assert.equal(db.prepare("SELECT state FROM orders WHERE ref='A'").get().state,'Entregue');assert.equal(db.prepare('SELECT count(*) n FROM order_state_history').get().n,2);});

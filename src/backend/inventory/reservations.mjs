@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { inventoryFor } from './repository.mjs';
+import { inventoryFor, reservedUnits } from './repository.mjs';
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 // Candidate H-STOCK-01. Not wired into live checkout or order actions.
 export function ensureReservations(conn) {
@@ -8,11 +9,18 @@ export function ensureReservations(conn) {
     product_id TEXT NOT NULL REFERENCES products(id),
     qty INTEGER NOT NULL CHECK(qty>0),
     state TEXT NOT NULL CHECK(state IN ('reserved','in_transit','consumed','released'))
-  ); CREATE INDEX IF NOT EXISTS reservations_product ON stock_reservations(product_id,state);`);
+  ); CREATE INDEX IF NOT EXISTS reservations_product ON stock_reservations(product_id,state);
+  CREATE TABLE IF NOT EXISTS stock_custody_events (
+    operation TEXT PRIMARY KEY, ref TEXT NOT NULL REFERENCES stock_reservations(ref),
+    event TEXT NOT NULL CHECK(event IN ('dispatch','return_confirmed','deliver','cancel')),
+    previous_state TEXT NOT NULL, next_state TEXT NOT NULL,
+    actor TEXT NOT NULL CHECK(actor='seller-session'),
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  ); CREATE INDEX IF NOT EXISTS custody_ref ON stock_custody_events(ref,created);`);
 }
 export function stockPosition(conn, productId) {
   const physical=inventoryFor(conn,productId).physical;
-  const reserved=conn.prepare("SELECT COALESCE(SUM(qty),0) AS qty FROM stock_reservations WHERE product_id=? AND state IN ('reserved','in_transit')").get(productId).qty;
+  const reserved=reservedUnits(conn,productId);
   return {physical,reserved,available:physical===null?null:physical-reserved};
 }
 function atomic(conn, work) {
@@ -43,9 +51,11 @@ function setOrderState(conn,ref,previous,next) {
   conn.prepare("INSERT INTO order_state_history(ref,previous_state,next_state,actor) VALUES (?,?,?,'seller-session')").run(ref,previous,next);
 }
 // Explicit custody transitions; never infer delivery or return from a status label.
-export function transitionReservation(conn,ref,event) {
-  if(!['dispatch','return_confirmed','deliver','cancel'].includes(event)) return 'invalid';
+export function transitionReservation(conn,ref,event,operation) {
+  if(typeof ref!=='string'||typeof operation!=='string'||!uuid.test(operation)||!['dispatch','return_confirmed','deliver','cancel'].includes(event)) return 'invalid';
   return atomic(conn,()=>{
+    const prior=conn.prepare('SELECT ref,event FROM stock_custody_events WHERE operation=?').get(operation);
+    if(prior) return prior.ref===ref&&prior.event===event?'replayed':'conflict';
     const r=conn.prepare('SELECT r.*,o.state AS order_state FROM stock_reservations r JOIN orders o USING(ref) WHERE r.ref=?').get(ref);
     if(!r) return 'missing';
     if((r.state==='consumed'&&event==='deliver')||(r.state==='released'&&event==='cancel')) return 'replayed';
@@ -63,6 +73,7 @@ export function transitionReservation(conn,ref,event) {
     } else return 'invalid_transition';
     conn.prepare('UPDATE stock_reservations SET state=? WHERE ref=?').run(next,ref);
     setOrderState(conn,ref,r.order_state,orderState);
+    conn.prepare("INSERT INTO stock_custody_events(operation,ref,event,previous_state,next_state,actor) VALUES (?,?,?,?,?,'seller-session')").run(operation,ref,event,r.state,next);
     return 'ok';
   });
 }
