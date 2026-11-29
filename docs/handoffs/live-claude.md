@@ -106,3 +106,33 @@ Entrada `19e99fb`. Node v24.22.3, `next start` (NODE_ENV=production), DB descart
 3. Respostas HTTP 200 a POST sem sessão são o redirect RSC para `/gestao`; nenhuma acção é executada.
 
 NOT_RUN: migração/activação sobre cópia da DB real (inexistente nesta sessão), S1–S7 no host, mobile visual. Sem deploy, sem contratação.
+
+---
+## OX-REL-02 · Final Delivery Readiness · candidato `25754005534c788a760399dd80eea2dcbef7992d` · PASS
+Validado num worktree destacado no SHA exacto (não afectado por commits posteriores). Node v24.22.3, `next start`, DB descartável, `ORDERX_ENABLE_STOCK_MANAGEMENT=0`. Sem alterações ao código da aplicação nem a regras de negócio.
+
+| Verificação | Resultado |
+|---|---|
+| `node --test tests/*.test.mjs` | 57/57 PASS, 0 fail/skip |
+| `npm ci` + `npm run build` | PASS (`/gestao/clientes`, `/gestao/clientes/[ref]`) |
+| preflight com env de produção | PASS `stock_enrolment=off` |
+| Clientes: mesmo nome em `841111111`, `+258 84 111 1111`, `258-841111111` | 1 ficha, 3 encomendas, total 3300 MT na DB |
+| Clientes: outro nome no mesmo telefone | ficha separada; ambas marcadas "Telefone partilhado"; ficha da Ana não mostra a encomenda do Carlos |
+| Ficha → detalhe da encomenda; ref inexistente | navega; 404 |
+| Convidado `/gestao/clientes` e ficha | redirecção login, sem nome/telefone no corpo |
+| `tests/commercial_browser.py` | PASS |
+| Visual 390 e 1440: landing, login, checkout comprador, recebido, resumo, produtos, produto, checkouts, encomendas, encomenda, clientes, ficha, stock (24 capturas) | sem overflow horizontal, sem erros de consola; revisão manual das capturas OK |
+| Exposição | `/maqueta`, `%6Daqueta`, `/manus-routes.json`, `/gestao/revisao` 404; privadas 307 |
+| Backup a quente (`snapshot.py` + age) → sha256 → decifrar → integridade/FK → arranque sobre cópia | PASS; 6/6 encomendas e 2/2 produtos; link restaurado 200; backup 0,2 s, restauro+arranque 1,3 s |
+| `deploy/orderx-backup.sh` ×3 com KEEP=2 | ficheiros 0600, retenção aplicada, `LAST_OK` |
+| `systemd-analyze verify` orderx-backup.service/.timer | PASS |
+| `deploy/smoke.sh` contra o candidato (HTTP local) | 16/16 PASS (verificações TLS/HSTS só correm com https://) |
+
+### Para o ChatGPT (não bloqueante, não corrigido — candidato congelado)
+- P2 copy: login `src/app/(loja)/gestao/page.js:24` "Explorar a demonstração pública →" aponta para `/#percurso` ("Como funciona"); não existe demonstração pública. Sugestão: "Como funciona a ORDERX →". Corrigir só num candidato seguinte.
+- Ficha de cliente mostra no cabeçalho o telefone no formato do pedido mais recente (ex.: `+258 84 111 1111`); aceitável.
+
+### Pacote de instalação — completo
+`docs/entrega/` (00–04, snapshot.py, modelos históricos) + `deploy/`: `INSTALL.md` (procedimento mais curto, 7 passos, 30–45 min), `orderx.service` (preflight em cada arranque), `Caddyfile` (TLS automático), `runtime.env.example` (stock 0), `orderx-backup.sh/.service/.timer` (backup horário cifrado), `smoke.sh` (S1/S2 automáticos, não destrutivo). `caddy validate` e S1–S7 no destino NOT_RUN (sem host).
+
+Bloqueios para disponibilizar: autorização de VM (ou Render), domínio/DNS, destino externo de backup e custódia da chave privada age. Nada contratado nem publicado.

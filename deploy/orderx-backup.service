@@ -1,0 +1,15 @@
+[Unit]
+Description=ORDERX encrypted SQLite backup
+[Service]
+Type=oneshot
+User=orderx
+Group=orderx
+EnvironmentFile=/etc/orderx/backup.env
+ExecStart=/opt/orderx-ops/orderx-backup.sh
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadOnlyPaths=/var/lib/orderx
+ReadWritePaths=/mnt/orderx-backup
