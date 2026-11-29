@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { parseCheckoutTerms } from "../../shared/checkout-terms.mjs";
+import { offerSchema, registerOffer } from "./offers.mjs";
 
 export function validateProduct(values) {
   const name = String(values.name ?? "").trim();
@@ -40,6 +41,8 @@ export function ensureCatalog(conn) {
     INSERT INTO product_links(slug,product_id)
       SELECT l.slug,'legacy:' || l.slug FROM links l
       WHERE NOT EXISTS (SELECT 1 FROM product_links p WHERE p.slug=l.slug);`);
+    // FULL-C03.B: additive offer lifecycle; existing links are backfilled as published.
+    conn.exec(offerSchema);
   });
 }
 
@@ -49,6 +52,7 @@ export function publishLegacyLink(conn, {slug,title,price,delivery,max,image,bai
     conn.prepare("INSERT INTO links(slug,title,price,delivery,max_qty,image,bairro) VALUES (?,?,?,?,?,?,?)").run(slug,title,price,delivery,max,image,bairro);
     conn.prepare("INSERT INTO products(id,name,price,image) VALUES (?,?,?,?)").run("legacy:"+slug,title,price,image);
     conn.prepare("INSERT INTO product_links(slug,product_id) VALUES (?,?)").run(slug,"legacy:"+slug);
+    registerOffer(conn,slug);
   });
 }
 
@@ -100,6 +104,7 @@ export function publishCatalogLink(conn,{productId,revision,slug,terms,bairro}) 
     if(p.revision!==revision)return "conflict";
     conn.prepare("INSERT INTO links(slug,title,price,delivery,max_qty,image,bairro) VALUES (?,?,?,?,?,?,?)").run(slug,p.name,offer.price,offer.delivery,offer.max,p.image,bairro?1:0);
     conn.prepare("INSERT INTO product_links(slug,product_id) VALUES (?,?)").run(slug,p.id);
+    registerOffer(conn,slug);
     return "ok";
   });
 }

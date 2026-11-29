@@ -12,7 +12,7 @@ export async function order(slug, submission, form) {
   });
   if (result.status === "created" || result.status === "replayed") redirect("/recebido?ref=" + result.ref);
   if (result.status === "missing") redirect("/gestao");
-  redirect("/c/" + encodeURIComponent(slug) + "?erro=" + (result.status === "conflict" ? "conflito" : result.status.startsWith("stock_") ? "stock" : "dados"));
+  redirect("/c/" + encodeURIComponent(slug) + "?erro=" + (result.status === "conflict" ? "conflito" : result.status === "paused" ? "pausado" : result.status.startsWith("stock_") ? "stock" : "dados"));
 }
 export async function changeState(form) {
   await requireSeller();

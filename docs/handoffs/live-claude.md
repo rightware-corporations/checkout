@@ -136,3 +136,7 @@ Validado num worktree destacado no SHA exacto (não afectado por commits posteri
 `docs/entrega/` (00–04, snapshot.py, modelos históricos) + `deploy/`: `INSTALL.md` (procedimento mais curto, 7 passos, 30–45 min), `orderx.service` (preflight em cada arranque), `Caddyfile` (TLS automático), `runtime.env.example` (stock 0), `orderx-backup.sh/.service/.timer` (backup horário cifrado), `smoke.sh` (S1/S2 automáticos, não destrutivo). `caddy validate` e S1–S7 no destino NOT_RUN (sem host).
 
 Bloqueios para disponibilizar: autorização de VM (ou Render), domínio/DNS, destino externo de backup e custódia da chave privada age. Nada contratado nem publicado.
+
+---
+## FULL-C03.B · gestão avançada de checkouts (WIP)
+Entrada `9ba479d`. Backend/UI implementados; `node --test tests/*.test.mjs` 72/72 PASS (Node 24.22.3, 8 novos em `tests/offer_lifecycle.test.mjs`). Build e Chromium NOT_RUN neste checkpoint.

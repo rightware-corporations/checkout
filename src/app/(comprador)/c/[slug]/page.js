@@ -4,17 +4,31 @@ import { db } from "@/backend/persistence/sqlite";
 import { money } from "@/shared/money";
 import { order } from "@/backend/orders/actions";
 import Quantity from "@/frontend/components/quantity";
+import { offerFor } from "@/backend/catalog/offers.mjs";
 export const dynamic = "force-dynamic";
 export default async function Page({ params, searchParams }) {
   const { slug } = await params,
     { erro } = await searchParams;
-  const l = db().prepare("SELECT * FROM links WHERE slug=?").get(slug);
+  const l = offerFor(db(), slug);
   if (!l) notFound();
-  return (
-    <main className="narrow"><a className="brand" href="/"><img src="/brand/positivo.svg" alt="ORDERX"/></a><p className="eyebrow">CHECKOUT · ENCOMENDAS</p>
+  const header = <><a className="brand" href="/"><img src="/brand/positivo.svg" alt="ORDERX"/></a><p className="eyebrow">CHECKOUT · ENCOMENDAS</p>
       {l.image && <img src={l.image} alt={l.title} />}
-      <h1>{l.title}</h1>
+      <h1>{l.headline || l.title}</h1>
+      {l.headline && <p className="product-name">{l.title}</p>}</>;
+  if (l.state === "paused") return (
+    <main className="narrow">{header}
+      <section role="status" aria-live="polite">
+        <h2>Checkout temporariamente pausado</h2>
+        {erro === "pausado" && <p role="alert">A loja pausou este checkout antes de a encomenda ser registada. Nenhum pedido foi criado.</p>}
+        <p>Esta oferta não está a aceitar novas encomendas neste momento. Contacta a loja para confirmar quando volta a estar disponível.</p>
+        <p>Se já fizeste uma encomenda, a referência recebida continua válida.</p>
+      </section>
+    </main>
+  );
+  return (
+    <main className="narrow">{header}
       <p className="price">{money(l.price)} por unidade</p>
+      {l.description && <p className="offer-description" style={{ whiteSpace: "pre-line" }}>{l.description}</p>}
       <section>
         <form action={order.bind(null, slug, randomUUID())}>
           <Quantity price={l.price} delivery={l.delivery} max={l.max_qty} />
@@ -42,6 +56,7 @@ export default async function Page({ params, searchParams }) {
             <p role="alert">
               {erro === "conflito"
                 ? "Esta tentativa já foi utilizada com outros dados. Confirme com o vendedor se o pedido anterior foi recebido antes de enviar novamente."
+                : erro === "pausado" ? "Este checkout foi pausado pela loja e não aceitou a encomenda. Nenhum pedido foi registado."
                 : erro === "stock" ? "A quantidade pedida já não está disponível. Confirme a disponibilidade com a loja."
                 : "Verifique a morada, a quantidade e o telefone de Moçambique."}
             </p>

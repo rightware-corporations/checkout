@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { reserveInTransaction } from "../inventory/reservations.mjs";
 import { linkManagesStock } from "../inventory/policy.mjs";
+import { offerState } from "../catalog/offers.mjs";
 
 const fields = ["name", "phone", "province", "city", "bairro", "address"];
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -24,6 +25,9 @@ export function submitOrder(conn, { slug, submission, qty, ...input }, { reserve
         const same = existing.qty === qty && fields.every(key => existing[key] === buyer[key]);
         return same ? { status: "replayed", ref: existing.ref } : { status: "conflict" };
       }
+      // Checked after replay, inside the same IMMEDIATE transaction as the insert:
+      // an order accepted before a pause stays replayable; none is accepted after it.
+      if (offerState(conn, slug) !== "published") return { status: "paused" };
       const total = qty * link.price + link.delivery;
       if (!Number.isSafeInteger(link.max_qty) || qty > link.max_qty ||
           !Number.isSafeInteger(link.price) || link.price <= 0 ||
