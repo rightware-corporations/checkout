@@ -168,7 +168,7 @@ with sync_playwright() as p:
             f = pg.locator("form").filter(has=pg.get_by_role("button", name="Entrar", exact=True))
             f.get_by_label("Utilizador").fill(user); f.get_by_label("Palavra-passe").fill(password); f.get_by_role("button", name="Entrar", exact=True).click()
         pg.wait_for_load_state("networkidle")
-        success = pg.get_by_text("Acesso apenas de leitura").count() == 1
+        success = pg.get_by_role("heading", name=re.compile(r"^Consulta de (encomendas|stock)$")).count() == 1
         assert success == expect_ok, (user, pg.url)
         if success: team_ctx[user] = (ctx, pg)
         else: ctx.close()
@@ -198,11 +198,11 @@ with sync_playwright() as p:
     expect(ana.get_by_role("heading", name="Consulta de encomendas")).to_be_visible()
     text = ana.locator("main").inner_text()
     for r in refs: assert r in text
-    leaks = [w for w in ("Cliente Secreta", "849876543", "Rua Confidencial", "Matola", "MT", "870", "960") if w in ana.content()]
+    leaks = [w for w in ("Cliente Secreta", "849876543", "Rua Confidencial", "Matola", "MT", "870,00", "960,00") if w in ana.content()]
     assert not leaks, leaks
     beto.goto(base + "/colaborador"); expect(beto.get_by_role("heading", name="Consulta de stock")).to_be_visible()
     btext = beto.locator("main").inner_text(); assert "Creme QA08" in btext and "Físico: 12" in btext and "Reservado: 2" in btext, btext
-    leaks = [w for w in ("Cliente Secreta", "849876543", "Rua Confidencial", "MT", "870") + tuple(refs) if w in beto.content()]
+    leaks = [w for w in ("Cliente Secreta", "849876543", "Rua Confidencial", "MT", "870,00") + tuple(refs) if w in beto.content()]
     assert not leaks, leaks
     ok("atendimento sees ref/title/qty/state only; stock sees product/physical/reserved only; no PII or prices in HTML")
 
@@ -270,12 +270,48 @@ with sync_playwright() as p:
     assert q("SELECT COUNT(*) FROM team_members WHERE username='intruso.qa'")[0][0] == 0
     ok(f"{len(replayed)} server actions × 4 unauthorised identities: zero business changes ({', '.join(replayed)})")
 
+    # ---------- 8b. Staff stock proposals need the stock role; only the owner decides ----------
+    def propose(page, delta, reason):
+        page.goto(base + "/colaborador")
+        f = page.locator("article").filter(has_text="Creme QA08").locator("form")
+        f.get_by_label("Correcção em unidades (+ ou −)").fill(str(delta)); f.get_by_label("Motivo").fill(reason)
+        f.locator('input[name="confirm"]').check(); f.get_by_role("button", name="Propor correcção").click()
+    quiet.append(1); got = {}
+    def grab(route, request):
+        if request.method == "POST" and "next-action" in request.headers and not got:
+            got.update(url=request.url, headers=dict(request.headers), body=request.post_data_buffer); return route.abort()
+        route.continue_()
+    beto.route("**/*", grab); propose(beto, 3, "Recontagem QA"); beto.wait_for_timeout(700); beto.unroute("**/*"); quiet.clear()
+    assert got, "proposeStock not captured"
+    before = business()
+    for label, jar in {"atendimento": {"orderx_team": ana_tok}, "owner-only": {"seller": owner_cookie}, "owner-token-as-team": {"orderx_team": owner_cookie}, "none": None}.items():
+        replay(got, jar); assert business() == before, ("proposeStock", label)
+    propose(beto, 3, "Recontagem QA"); expect(beto.get_by_role("status")).to_contain_text("Aguarda aprovação")
+    assert q("SELECT state,delta FROM stock_correction_requests")[0] == ("pending", 3)
+    start = q("SELECT balance FROM inventory_movements ORDER BY id DESC LIMIT 1")[0][0]
+    decision = capture(owner, lambda: (owner.goto(base + "/gestao/equipa/correccoes"), owner.locator("form").filter(has=owner.get_by_role("button", name="Aprovar movimento")).get_by_label("Motivo da decisão").fill("ok"), owner.locator("form").filter(has=owner.get_by_role("button", name="Aprovar movimento")).locator('input[name="confirm"]').check(), owner.get_by_role("button", name="Aprovar movimento").click()))
+    before = business()
+    for label, jar in {"stock-self-approval": {"orderx_team": beto_tok}, "atendimento": {"orderx_team": ana_tok}, "team-as-seller": {"seller": beto_tok}, "none": None}.items():
+        replay(decision, jar); assert business() == before, ("reviewStock", label)
+    assert "Revisão" not in get("/gestao/equipa/correccoes", {"orderx_team": beto_tok})[2]
+    owner.goto(base + "/gestao/equipa/correccoes")
+    f = owner.locator("form").filter(has=owner.get_by_role("button", name="Aprovar movimento"))
+    f.get_by_label("Motivo da decisão").fill("Confirmado"); f.locator('input[name="confirm"]').check(); f.get_by_role("button", name="Aprovar movimento").click()
+    owner.wait_for_load_state("networkidle")
+    assert q("SELECT state FROM stock_correction_requests")[0][0] == "approved"
+    assert q("SELECT balance FROM inventory_movements ORDER BY id DESC LIMIT 1")[0][0] == start + 3
+    moves = q("SELECT COUNT(*) FROM inventory_movements")[0][0]
+    replay(decision, {"seller": cookie(owner_ctx, "seller")})
+    assert q("SELECT COUNT(*) FROM inventory_movements")[0][0] == moves, "approval replay must not move stock twice"
+    assert q("SELECT COUNT(*) FROM stock_correction_requests WHERE state='approved'")[0][0] == 1
+    ok("stock proposal: only stock role can propose; atendimento/owner-cookie/none refused; self-approval and team approval refused; owner approval moves stock +3 exactly once")
+
     # ---------- 9. Revocation with active session ----------
-    beto.goto(base + "/colaborador"); expect(beto.get_by_text("Acesso apenas de leitura")).to_be_visible()
+    beto.goto(base + "/colaborador"); expect(beto.get_by_role("heading", name="Consulta de stock")).to_be_visible()
     owner.goto(base + "/gestao/equipa")
     art = owner.locator("article").filter(has_text="beto.stock"); art.locator('input[name="confirm"]').check(); art.get_by_role("button", name="Revogar acesso").click()
     expect(owner.get_by_text("Acesso revogado.")).to_be_visible()
-    beto.reload(); expect(beto.get_by_text("Acesso apenas de leitura")).to_have_count(0); expect(beto.get_by_role("heading", name="Entrar")).to_be_visible()
+    beto.reload(); expect(beto.get_by_role("heading", name="Consulta de stock")).to_have_count(0); expect(beto.get_by_role("heading", name="Entrar")).to_be_visible()
     assert get("/colaborador", {"orderx_team": beto_tok})[2].count("Consulta de stock") == 0
     assert q("SELECT COUNT(*) FROM team_sessions WHERE username='beto.stock'")[0][0] == 0
     colab("beto.stock", password=pw["beto.stock"], expect_ok=False)

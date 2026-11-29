@@ -198,11 +198,11 @@ Entrada `f3a9c3f`. Node v24.22.3. **Base integrada confirmada antes das alteraç
 
 ---
 ## FULL-QA-08 · identidade, equipa e autorização · PASS com 1 achado
-Entrada `27e690f`. Node v24.22.3, `next start` (NODE_ENV=production), DB descartável; `ORDERX_ENABLE_STOCK_MANAGEMENT=1` e `ORDERX_ENABLE_COLLECTIONS=1` **só nesse servidor**, para existirem todos os formulários privados a capturar. Proprietário criado/rodado pelo CLI oficial `scripts/configure-owner.mjs` com credenciais aleatórias só no processo de teste (env, nunca argv/log). Nenhum código de produção alterado; nenhuma regra de autorização alterada.
+Entrada `27e690f`; **reexecutado no HEAD `05755b3` (propostas de stock do pessoal, GPT): 105/105 unit, build e 14/14 blocos Chromium/HTTP PASS em 2 execuções com DB nova.** Node v24.22.3, `next start` (NODE_ENV=production), DB descartável; `ORDERX_ENABLE_STOCK_MANAGEMENT=1` e `ORDERX_ENABLE_COLLECTIONS=1` **só nesse servidor**, para existirem todos os formulários privados a capturar. Proprietário criado/rodado pelo CLI oficial `scripts/configure-owner.mjs` com credenciais aleatórias só no processo de teste (env, nunca argv/log). Nenhum código de produção alterado; nenhuma regra de autorização alterada.
 
 | # | Verificação | Resultado |
 |---|---|---|
-| 1 | `node --test tests/*.test.mjs` | **99/99 PASS**, 0 fail/skip; `npm ci` + build PASS (`/colaborador`, `/gestao/equipa`) |
+| 1 | `node --test tests/*.test.mjs` | **99/99 PASS** em `27e690f`; **105/105** em `05755b3`; 0 fail/skip; `npm ci` + build PASS |
 | 2 | Login legado `SELLER_PASSWORD`; `/gestao/equipa` em modo legado | entra; gestão de equipa recusada, sem formulário |
 | 2/3 | `configure-owner create` com servidor activo | cookie legado deixa de valer (307), `sessions` vazia; senha legada recusada; login do proprietário com username normalizado (`"  DONA.QA "`) |
 | 4 | 4 convites (atendimento, stock) | código 64 hex só na resposta autenticada, nunca na URL; DB guarda digest; duplicado e username do proprietário → conflict |
@@ -210,16 +210,17 @@ Entrada `27e690f`. Node v24.22.3, `next start` (NODE_ENV=production), DB descart
 | 6 | Login atendimento/stock; senha errada | entram em `/colaborador`; errada recusada. Atendimento: ref, título, qtd, estado. Stock: produto, físico 12, reservado 2. **HTML sem nome, telefone, morada, cidade, "MT", preço 870 ou total 960** |
 | 7 | 19 rotas privadas (catálogo, publicar, checkouts, encomendas, ficha, clientes, cobranças, notificações, definições, equipa, stock, entregas, revisão, `/gestao`, CSV) × 6 jarros: cookie atendimento, stock, token de equipa no cookie `seller`, token de proprietário em `orderx_team`, aleatórios, nenhum | todas negadas (307/404/login; CSV 401); zero dados privados nos corpos |
 | 8 | 11 server actions reais capturadas do proprietário (createInvite, removeMember, createCatalogProduct, saveInventory, publishFromCatalog, changeCheckoutState, editCheckout, changeCustody, updateStoreSettings, saveCollection, readNotification) reenviadas por atendimento, stock, token de equipa como `seller` e sem cookie | **zero alterações** no snapshot de todas as tabelas de negócio; resposta de createInvite sem código |
+| 8b | Propostas de correcção de stock (`proposeStock`/`reviewStock`, novo em `05755b3`) | proposta capturada reenviada por atendimento, cookie de proprietário em `seller` e em `orderx_team`, e sem cookie → nada; legítima fica `pending` sem mexer no saldo; aprovação capturada reenviada pelo próprio colaborador de stock (auto-aprovação), atendimento, token de equipa como `seller` e sem cookie → nada; `/gestao/equipa/correccoes` não abre para equipa; aprovação do proprietário aplica +3 uma vez; reenvio da aprovação não duplica |
 | 9 | Revogar `beto.stock` com sessão aberta | sessão morre no próximo pedido; `team_sessions` limpa; login recusado; reconvite recusado |
 | 3 bis | `configure-owner rotate` | sessões de proprietário e de equipa invalidadas; senha antiga recusada; colaborador volta a entrar com a sua senha |
 | — | Logout proprietário e colaborador | tokens invalidados no servidor (reenvio do cookie antigo → login) |
 | 11 | Menu "Entregas" (desktop e mobile, menu recolhido) | abre `/gestao/entregas`, item activo, sem overflow |
 | — | Auditoria estática | todas as server actions privadas chamam `requireSeller` ou validam sessão de proprietário no repositório; revisão protegida; consola sem erros |
 
-Teste: `tests/team_security_browser.py` (13 blocos, executar só com DB descartável).
+Teste: `tests/team_security_browser.py` (14 blocos, executar só com DB descartável).
 
 ### Achado para o ChatGPT (não corrigido — regra de autorização é tua)
-- **F1 · médio · colaborador obtém valores financeiros via recibo público.** O perfil atendimento recebe a referência completa (`ENC-<uuid>`); `/recebido?ref=<ref>` é público e devolve "Total encomendado 960,00 MT" sem sessão (verificado: HTTP 200 sem cookies). Contraria "colaboradores não recebem preços ou dados financeiros". Opções: (a) mostrar ao atendimento referência abreviada/opaca; (b) recibo ligado a um segredo da submissão em vez da ref; (c) aceitar explicitamente. Nenhum outro dado (PII) sai por este caminho.
+- **F1 · médio · colaborador obtém valores financeiros via recibo público.** O perfil atendimento recebe a referência completa (`ENC-<uuid>`); `/recebido?ref=<ref>` é público e devolve "Total encomendado 960,00 MT" sem sessão (verificado em `27e690f` e `05755b3`: HTTP 200 sem cookies). Contraria "colaboradores não recebem preços ou dados financeiros". Opções: (a) mostrar ao atendimento referência abreviada/opaca; (b) recibo ligado a um segredo da submissão em vez da ref; (c) aceitar explicitamente. Nenhum outro dado (PII) sai por este caminho.
 
 ### Riscos já conhecidos, reconfirmados por leitura
 - Limite de tentativas global por loja (8/5 min) para proprietário e, separadamente, para equipa: um anónimo pode bloquear o login legítimo durante 5 min.
