@@ -37,5 +37,32 @@ VM Linux única (opção DigitalOcean 2 GiB do pacote Work) + Caddy (TLS automá
 ChatGPT/integração: fixar SHA final; operador: autorizar host+domínio; executar 03-operacao + 04-smoke no destino.
 
 ---
-## FULL-QA-03 · inventário persistente (WIP)
-Entrada `e922bdd` (contém baseline `5cce224`). Novo: `tests/inventory_browser.py` (fases `write`/`verify`). Build/unit/browser NOT_RUN neste checkpoint.
+## FULL-QA-03 · inventário persistente · PASS
+Entrada `e922bdd` (contém baseline `5cce224` FULL-BE-03.A e `e922bdd` reservas, não activadas). Node v24.22.3, DB descartável em scratchpad, `next start` (NODE_ENV=production). Nenhuma alteração a backend de stock, encomendas ou relatórios.
+
+### Ficheiros próprios
+- `tests/inventory_browser.py` (novo): fase `write` e fase `verify` após reinício; confere UI e `inventory_movements` (só leitura).
+- `deploy/orderx.service` (novo): modelo actualizado com `ExecStartPre` = preflight + endurecimento adicional; resolve a lacuna "o modelo histórico não executa preflight" de `docs/entrega/00-integracao.md`.
+- `scripts/preflight-production.mjs`: **defeito próprio corrigido** — o valor-modelo de `deploy/runtime.env.example` passava a validação; agora é recusado.
+
+### Resultados efectivos
+| Verificação | Resultado |
+|---|---|
+| `node --test tests/*.test.mjs` | 42/42 PASS, 0 fail/skip |
+| `npm ci` + `npm run build` | PASS (`/gestao/stock` dinâmica) |
+| Convidado `/gestao/stock` e ficha do produto | redirecção para login (curl 307), sem nome de produto nem saldo |
+| Convidado reenvia o POST da server action capturado, sem cookie | HTTP 200 (redirect RSC), saldo e histórico inalterados |
+| Produto novo → saldo inicial 10 → +5 → −2 | 13 unidades; histórico 3 (Saída −2, Entrada +5, Saldo inicial +10); DB `opening 10/10, adjustment 5/15, adjustment -2/13` |
+| Saída −14 | alerta "Movimento fora dos limites de saldo.", saldo 13, 3 movimentos |
+| Reinício do servidor, mesma DB | saldo 13, 3 movimentos, `/gestao/stock` "13 unidades físicas" PASS |
+| `tests/commercial_browser.py` (mesmo servidor) | PASS, sem erros consola — sem regressão |
+| `/maqueta/index.html`, `/%6Daqueta/...`, `/manus-routes.json` | 404 |
+| `systemd-analyze verify` de `deploy/orderx.service` (caminhos adaptados) | PASS |
+| preflight com env-modelo / com segredo aleatório | FAIL esperado / PASS |
+NOT_RUN: `caddy validate` (Caddy não instalado), S1–S7 no destino, concorrência real, migração sobre cópia da DB real, reservas (não ligadas ao runtime).
+
+### Para o ChatGPT
+Sem defeitos no inventário. Observações: (1) o teste usa senha com "password"; o preflight de produção rejeita esse padrão — usar segredo aleatório; (2) o seletor `role=alert` colide com o anunciador de rotas do Next — limitar testes à secção.
+
+### Disponibilização (sem contratar, sem abrir)
+Release: SHA final da branch. No host autorizado: `docs/entrega/03-operacao.md` com `deploy/orderx.service`, `deploy/Caddyfile`, `/etc/orderx/runtime.env` a partir de `deploy/runtime.env.example` (0600, segredo `openssl rand -base64 32`), `/var/lib/orderx` 0700. Depois S1–S7 de `04-smoke-aceite.md` e, para stock, repetir 10/+5/−2/−14/reinício com produto sintético. Pendente autorização: host, domínio/DNS, destino de backup.

@@ -11,7 +11,8 @@ check(Number(process.versions.node.split(".")[0]) === 24, `Node 24 required, fou
 try { await import("node:sqlite"); } catch { problems.push("node:sqlite unavailable"); }
 check(env.NODE_ENV === "production", "NODE_ENV must be production (secure cookies, review disabled)");
 check(!env.ORDERX_REVIEW || env.ORDERX_REVIEW === "0", "ORDERX_REVIEW must be unset or 0");
-check((env.SELLER_PASSWORD || "").length >= 20, "SELLER_PASSWORD must be a random secret of at least 20 characters");
+const secret = env.SELLER_PASSWORD || "";
+check(secret.length >= 20 && !/generate|example|change|password/i.test(secret), "SELLER_PASSWORD must be a random secret of at least 20 characters, not the template value");
 const db = env.CHECKOUT_DB || "";
 check(isAbsolute(db), "CHECKOUT_DB must be an absolute path on a persistent local volume");
 if (isAbsolute(db)) {

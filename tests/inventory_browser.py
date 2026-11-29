@@ -89,7 +89,7 @@ with sync_playwright() as p:
         assert "Stock QA 03" not in guest.content()
 
         move(seller, 10, "Contagem inicial QA")
-        expect(seller.get_by_role("status")).to_have_text("Movimento guardado.")
+        expect(stock(seller).get_by_role("status")).to_have_text("Movimento guardado.")
         assert_balance(seller, product_url, product_id, 10, 1)
         move(seller, 5, "Entrada fornecedor QA")
         assert_balance(seller, product_url, product_id, 15, 2)
@@ -108,7 +108,7 @@ with sync_playwright() as p:
         assert kinds == ["Saída · -2 un.", "Entrada · +5 un.", "Saldo inicial · +10 un."], kinds
 
         move(seller, -14, "Saída excessiva QA")
-        expect(seller.get_by_role("alert")).to_have_text("Movimento fora dos limites de saldo.")
+        expect(stock(seller).get_by_role("alert")).to_have_text("Movimento fora dos limites de saldo.")
         assert_balance(seller, product_url, product_id, 13, 3)
 
         # Guest replays the captured action without the seller cookie: must not change stock.
