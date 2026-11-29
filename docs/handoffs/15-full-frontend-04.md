@@ -12,3 +12,6 @@ Teste próprio tests/operations/review_browser.py: definir CHECKOUT_TEST_URL, SE
 
 ## Integração final · unidade 1
 Entrada 5810c69a39da453e1c784611535c53871835ed7b. Menu desktop/mobile em store-frame.js liga os módulos privados existentes, usa a lista de vistas operacionais por papel e mantém a gestão do vendedor separada da revisão. Sem alterações às implementações 04/05. git diff --check executado. Build/Chromium pendentes no momento deste checkpoint. Saldo Work indisponível.
+
+## Integração final · Chromium
+Runtime verificado 0e62473. Node 24: build de produção e 22/22 unitários passaram. Em Chromium, a partir de /gestao, login → Revisão privada → 20 destinos por clique no menu, a 390, 820 e 1440 px (60 visitas com URL, título, largura e ausência de pageerror verificados). Em cada largura: perfil Estafeta, menu sem correcção de stock, mudança para Casa Nala, missão vazia e regresso à gestão operacional. Evidências: 3 PNG do menu e percursos.json. Em next start com ORDERX_REVIEW=1: índice e 20 rotas privadas responderam 404 tanto para convidado como para vendedor com sessão confirmada (42 verificações). O ensaio valida o shell e os destinos; QA aprofundado de cada formulário e aceitação de produção pertencem às respectivas frentes. Sem deploy. Saldo Work indisponível.
