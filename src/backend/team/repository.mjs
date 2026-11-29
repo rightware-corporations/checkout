@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { ownerConfigured, sessionValid } from '../identity/repository.mjs';
 import { ensureLoginThrottle, throttleSubject, activeThrottle, failThrottle, clearThrottle, loginLimit } from '../identity/throttle.mjs';
+import { ensureSecurityEvents, recordSecurityEvent, recordSecurityFailure } from '../identity/security-events.mjs';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const digest=token=>hash('team:'+token);
 const normalize=value=>typeof value==='string'?value.trim().toLowerCase():'';
@@ -24,6 +25,7 @@ export function ensureTeam(conn){
   ); CREATE INDEX IF NOT EXISTS team_sessions_member ON team_sessions(username);
   CREATE TABLE IF NOT EXISTS team_attempts (id INTEGER PRIMARY KEY CHECK(id=1), failures INTEGER NOT NULL CHECK(failures BETWEEN 1 AND 8), until_ms INTEGER NOT NULL);`);
   ensureLoginThrottle(conn);
+  ensureSecurityEvents(conn);
 }
 function atomic(conn,fn){conn.exec('BEGIN IMMEDIATE');try{const result=fn();conn.exec('COMMIT');return result;}catch(error){conn.exec('ROLLBACK');throw error;}}
 function ownerAllowed(conn,token,now){return ownerConfigured(conn)&&sessionValid(conn,token,now);}
@@ -39,6 +41,7 @@ export function inviteMember(conn,{ownerToken,username,role,now=Date.now()}){
     if(conn.prepare('SELECT 1 FROM identity_owner WHERE username=?').get(username)||conn.prepare('SELECT 1 FROM team_members WHERE username=?').get(username))return {status:'conflict'};
     const code=randomBytes(32).toString('hex');
     conn.prepare("INSERT INTO team_members(username,role,state,invite_digest,invite_expires) VALUES (?,?,'pending',?,?)").run(username,role,hash(code),now+86400000);
+    recordSecurityEvent(conn,'team',throttleSubject(username),'invite_created',now);
     return {status:'ok',code};
   });
 }
@@ -50,6 +53,7 @@ export function revokeMember(conn,{ownerToken,username,now=Date.now()}){
     conn.prepare('DELETE FROM sessions WHERE digest IN (SELECT digest FROM team_sessions WHERE username=?)').run(normalize(username));
     conn.prepare('DELETE FROM team_sessions WHERE username=?').run(normalize(username));
     clearThrottle(conn,'team',throttleSubject(normalize(username)));
+    recordSecurityEvent(conn,'team',throttleSubject(normalize(username)),'member_revoked',now);
     return 'ok';
   });
 }
@@ -60,24 +64,30 @@ function memberThrottle(conn,username,now){
   const subject=throttleSubject(row?.username);
   return {subject,active:activeThrottle(conn,'team',subject,now)};
 }
-function issue(conn,username,now){
+function failMember(conn,subject,active,now,action){
+  const result=failThrottle(conn,'team',subject,active,now);
+  recordSecurityFailure(conn,'team',subject,action,(active?.failures??0)+1,now);
+  return result;
+}
+function issue(conn,username,now,action){
   const token=randomBytes(32).toString('hex'), key=digest(token);
   conn.prepare('DELETE FROM sessions WHERE expires<=?').run(now);
   conn.prepare('INSERT INTO sessions(digest,expires) VALUES (?,?)').run(key,now+28800000);
   conn.prepare('INSERT INTO team_sessions(digest,username) VALUES (?,?)').run(key,username);
-  conn.exec('DELETE FROM team_attempts');clearThrottle(conn,'team',throttleSubject(username));return {status:'ok',token};
+  conn.exec('DELETE FROM team_attempts');clearThrottle(conn,'team',throttleSubject(username));
+  recordSecurityEvent(conn,'team',throttleSubject(username),action,now);return {status:'ok',token};
 }
 export function activateMember(conn,{username,code,password,now=Date.now()}){
   if(!Number.isSafeInteger(now)||now<0)return {status:'invalid'};
   return atomic(conn,()=>{
     const {subject,active}=memberThrottle(conn,username,now);
     if(legacyBlocked(conn,now)||active?.failures>=loginLimit)return {status:'limited'};
-    if(!ownerConfigured(conn)||!tokenValid(code)||!passwordValid(password))return failThrottle(conn,'team',subject,active,now);
+    if(!ownerConfigured(conn)||!tokenValid(code)||!passwordValid(password))return failMember(conn,subject,active,now,'activation_failed');
     const row=conn.prepare("SELECT * FROM team_members WHERE username=? AND state='pending' AND invite_expires>?").get(normalize(username),now);
-    if(!row||!same(hash(code),row.invite_digest))return failThrottle(conn,'team',subject,active,now);
+    if(!row||!same(hash(code),row.invite_digest))return failMember(conn,subject,active,now,'activation_failed');
     const salt=randomBytes(16).toString('hex');
     conn.prepare("UPDATE team_members SET state='active',invite_digest=NULL,invite_expires=NULL,salt=?,password_hash=? WHERE username=?").run(salt,derive(password,salt),row.username);
-    return issue(conn,row.username,now);
+    return issue(conn,row.username,now,'activation_ok');
   });
 }
 export function authenticateMember(conn,{username,password,now=Date.now()}){
@@ -85,18 +95,23 @@ export function authenticateMember(conn,{username,password,now=Date.now()}){
   return atomic(conn,()=>{
     const {subject,active}=memberThrottle(conn,username,now);
     if(legacyBlocked(conn,now)||active?.failures>=loginLimit)return {status:'limited'};
-    if(!ownerConfigured(conn)||typeof password!=='string'||Buffer.byteLength(password)>256)return failThrottle(conn,'team',subject,active,now);
+    if(!ownerConfigured(conn)||typeof password!=='string'||Buffer.byteLength(password)>256)return failMember(conn,subject,active,now,'login_failed');
     const row=conn.prepare("SELECT * FROM team_members WHERE username=? AND state='active'").get(normalize(username));
     const derived=derive(password,row?.salt??'00000000000000000000000000000000');
-    if(!row||!same(derived,row.password_hash))return failThrottle(conn,'team',subject,active,now);
-    return issue(conn,row.username,now);
+    if(!row||!same(derived,row.password_hash))return failMember(conn,subject,active,now,'login_failed');
+    return issue(conn,row.username,now,'login_ok');
   });
 }
 export function teamPrincipal(conn,token,now=Date.now()){
   if(!tokenValid(token)||!ownerConfigured(conn))return null;
   return conn.prepare("SELECT m.username,m.role FROM team_members m JOIN team_sessions t USING(username) JOIN sessions s USING(digest) WHERE s.digest=? AND s.expires>? AND m.state='active'").get(digest(token),now)??null;
 }
-export function closeTeamSession(conn,token){if(tokenValid(token))atomic(conn,()=>{conn.prepare('DELETE FROM team_sessions WHERE digest=?').run(digest(token));conn.prepare('DELETE FROM sessions WHERE digest=?').run(digest(token));});}
+export function closeTeamSession(conn,token,now=Date.now()){if(tokenValid(token))atomic(conn,()=>{
+  const member=conn.prepare('SELECT username FROM team_sessions WHERE digest=?').get(digest(token));
+  conn.prepare('DELETE FROM team_sessions WHERE digest=?').run(digest(token));
+  conn.prepare('DELETE FROM sessions WHERE digest=?').run(digest(token));
+  if(member)recordSecurityEvent(conn,'team',throttleSubject(member.username),'session_revoked',now);
+});}
 // Deliberately narrow read models; no customer contact, pricing, financial or administrative fields.
 export function teamWorkspace(conn,token,now=Date.now()){
   conn.exec('BEGIN');
