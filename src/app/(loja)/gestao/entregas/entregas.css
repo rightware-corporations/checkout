@@ -1,0 +1,8 @@
+.ox-delivery-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+.ox-delivery-tabs a{display:flex;gap:10px;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--ox-border,#cdd7df);border-radius:8px;background:#fff;color:inherit;text-decoration:none}
+.ox-delivery-tabs a[aria-current=page]{border-color:var(--ox-action,#194dcc);background:#eaf0ff;color:var(--ox-action,#194dcc)}
+.ox-delivery-tabs strong{font-variant-numeric:tabular-nums}
+.ox-delivery-note{font-size:13px;color:var(--ox-secondaryText,#4b5d70);max-width:80ch}
+.ox-delivery-log{display:grid;gap:10px;padding-left:20px;overflow-wrap:anywhere}
+.ox-delivery-log small{display:block;color:var(--ox-secondaryText,#4b5d70)}
+.ox-report-order small{display:block}

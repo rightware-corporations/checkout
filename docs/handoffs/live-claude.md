@@ -173,3 +173,7 @@ Entrada `9ba479d`; **reconfirmado no HEAD integrado `9ed5bfc` (inclui notificaç
 - Nenhum ficheiro do shell, persistência central, finanças, custódia ou notificações alterado. A migração vive no `ensureCatalog`.
 - O dashboard/relatórios não mostram o estado da oferta; se quiseres, leiam `offer_settings.state` (default `published`).
 - Decisões pendentes: rascunho não público, províncias elegíveis, edição de termos (exigiria versionamento de oferta).
+
+---
+## FULL-OPS-01 · central de entregas (WIP)
+Entrada `f3a9c3f`. Node v24.22.3: base integrada 88/88 PASS antes das alterações; com `tests/deliveries.test.mjs` 93/93. Novos: `src/backend/deliveries/queries.mjs`, `src/app/(loja)/gestao/entregas/{page.js,entregas.css}`. Build/Chromium NOT_RUN neste checkpoint.
