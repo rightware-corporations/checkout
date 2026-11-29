@@ -1,4 +1,5 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { ensureLoginThrottle, throttleSubject, activeThrottle, failThrottle, clearThrottle, loginLimit } from './throttle.mjs';
 const windowMs=5*60*1000, maxFailures=8, sessionMs=8*60*60*1000;
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const equal=(a,b)=>timingSafeEqual(Buffer.from(a,'hex'),Buffer.from(b,'hex'));
@@ -15,6 +16,7 @@ export function ensureIdentity(conn){
     id INTEGER PRIMARY KEY CHECK(id=1), failures INTEGER NOT NULL CHECK(failures BETWEEN 1 AND 8),
     until_ms INTEGER NOT NULL
   );`);
+  ensureLoginThrottle(conn);
 }
 export function ownerConfigured(conn){return Boolean(conn.prepare('SELECT 1 FROM identity_owner WHERE id=1').get());}
 function atomic(conn,fn){conn.exec('BEGIN IMMEDIATE');try{const result=fn();conn.exec('COMMIT');return result;}catch(e){conn.exec('ROLLBACK');throw e;}}
@@ -29,12 +31,12 @@ export function configureOwner(conn,{username,password,rotate=false}){
     if(!owner&&rotate)return 'missing';
     conn.prepare(`INSERT INTO identity_owner(id,username,salt,password_hash) VALUES (1,?,?,?)
       ON CONFLICT(id) DO UPDATE SET salt=excluded.salt,password_hash=excluded.password_hash,changed=CURRENT_TIMESTAMP`).run(username,salt,derived);
-    conn.exec('DELETE FROM sessions; DELETE FROM identity_attempts;');
+    conn.exec("DELETE FROM sessions; DELETE FROM identity_attempts; DELETE FROM login_throttles WHERE scope='owner';");
     return 'ok';
   });
 }
 const sessionDigest=(token,owner)=>hash(owner?'owner:'+token:token);
-// One store-wide bounded throttle. Do not trust client-supplied IP headers.
+// Legacy remains store-wide; configured owners have a separate unknown-account bucket.
 // Authentication, throttle and session issuance share the write transaction.
 export function authenticate(conn,{username='',password,legacyPassword,now=Date.now()}){
   if(!Number.isSafeInteger(now)||now<0)return {status:'invalid'};
@@ -43,12 +45,16 @@ export function authenticate(conn,{username='',password,legacyPassword,now=Date.
     const active=a&&a.until_ms>now?a:null;
     if(active&&active.failures>=maxFailures)return {status:'limited'};
     const owner=conn.prepare('SELECT * FROM identity_owner WHERE id=1').get();
+    const subject=throttleSubject(owner&&normalize(username)===owner.username?owner.username:null);
+    const scoped=owner?activeThrottle(conn,'owner',subject,now):null;
+    if(scoped&&scoped.failures>=loginLimit)return {status:'limited'};
     let ok=false;
     if(typeof password==='string'&&Buffer.byteLength(password)<=256){
       if(owner){const derived=derive(password,owner.salt);ok=equal(derived,owner.password_hash)&&normalize(username)===owner.username;}
       else if(typeof legacyPassword==='string'&&legacyPassword.length>=12){ok=equal(hash(password),hash(legacyPassword));}
     }
     if(!ok){
+      if(owner)return failThrottle(conn,'owner',subject,scoped,now);
       conn.prepare(`INSERT INTO identity_attempts VALUES (1,?,?) ON CONFLICT(id) DO UPDATE SET failures=excluded.failures,until_ms=excluded.until_ms`).run((active?.failures??0)+1,active?.until_ms??now+windowMs);
       return {status:'invalid'};
     }
@@ -56,6 +62,7 @@ export function authenticate(conn,{username='',password,legacyPassword,now=Date.
     conn.prepare('DELETE FROM sessions WHERE expires<=?').run(now);
     conn.prepare('INSERT INTO sessions(digest,expires) VALUES (?,?)').run(sessionDigest(token,Boolean(owner)),now+sessionMs);
     conn.exec('DELETE FROM identity_attempts');
+    if(owner)clearThrottle(conn,'owner',subject);
     return {status:'ok',token};
   });
 }
