@@ -1,0 +1,5 @@
+orderx.example.invalid {
+    @demo path /maqueta /maqueta/*
+    respond @demo 404
+    reverse_proxy 127.0.0.1:3000
+}
