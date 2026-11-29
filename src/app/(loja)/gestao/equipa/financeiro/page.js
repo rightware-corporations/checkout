@@ -1,0 +1,16 @@
+import { cookies } from "next/headers";
+import { requireSeller } from "@/backend/identity/require-seller";
+import { db } from "@/backend/persistence/sqlite";
+import { financeRequestList } from "@/backend/team/finance-requests.mjs";
+import { decideCash } from "@/backend/team/finance-actions";
+import { Frame } from "@/frontend/components/store-frame";
+import { CommandHeader,Empty } from "@/frontend/components/foundation-parts";
+import { money } from "@/shared/money";
+export const dynamic="force-dynamic";
+export default async function Page({searchParams}){
+  await requireSeller();
+  const rows=financeRequestList(db(),(await cookies()).get("seller")?.value),{result}=await searchParams,enabled=process.env.ORDERX_ENABLE_COLLECTIONS==="1";
+  return <Frame active="Equipa"><CommandHeader eyebrow="OPERAÇÃO · FINANCEIRO" title="Propostas de numerário" description="Aprovação regista apenas a declaração. A conferência integral continua separada."/><p><a href="/gestao/equipa">Voltar à equipa</a></p>
+  {!enabled&&<p>Registo de cobranças desactivado.</p>}{result&&<p role={result==="ok"||result==="replayed"?"status":"alert"}>{result==="ok"||result==="replayed"?"Decisão registada.":"Decisão não registada: "+(typeof result==="string"?result:"")}</p>}
+  {rows===null?<p>Disponível apenas ao proprietário individual.</p>:<section><p>Até 100 propostas, pendentes primeiro.</p>{rows.length?rows.map(r=><article key={r.id}><h3><a href={"/gestao/encomendas/"+encodeURIComponent(r.ref)+"#collection"}>{r.ref}</a></h3><p>{r.username} · {money(r.amount)} · {r.state}</p><p>{r.reason}</p>{r.decision_reason&&<p>{r.decision_reason}</p>}{enabled&&r.state==="pending"&&["approve","reject"].map(d=><form key={d} action={decideCash.bind(null,r.id,d)}><label>Motivo da decisão<input name="reason" maxLength={240} required/></label><label><input name="confirm" type="checkbox" value="yes" required/> Confirmo</label><button>{d==="approve"?"Aprovar declaração":"Rejeitar proposta"}</button></form>)}</article>):<Empty title="Sem propostas">As declarações propostas aparecem aqui.</Empty>}</section>}</Frame>;
+}

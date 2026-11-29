@@ -40,13 +40,16 @@ export function parseAmount(raw) {
   return Number.isSafeInteger(value)?value:NaN;
 }
 // Manual recording of physical cash only. No payment processing or partial settlement.
-export function recordCollection(conn,{ref,operation,revision,kind,amount,reason}) {
+export function recordCollection(conn,input) {
+  conn.exec('BEGIN IMMEDIATE');
+  try {const result=recordCollectionInTransaction(conn,input);conn.exec('COMMIT');return result;}
+  catch(error){conn.exec('ROLLBACK');throw error;}
+}
+export function recordCollectionInTransaction(conn,{ref,operation,revision,kind,amount,reason}) {
+  if(!conn.isTransaction)throw new Error('Collection requires active transaction');
   if(typeof ref!=='string'||typeof operation!=='string'||!uuid.test(operation)||!Number.isSafeInteger(revision)||revision<0||
      !['declare','check'].includes(kind)||!Number.isSafeInteger(amount)||amount<0||typeof reason!=='string'||!reason.trim()||reason.trim().length>240) return 'invalid';
   reason=reason.trim();
-  conn.exec('BEGIN IMMEDIATE');
-  try {
-    const result=(()=>{
       const prior=conn.prepare('SELECT * FROM collection_events WHERE operation=?').get(operation);
       if(prior) return prior.ref===ref&&prior.prior_id===revision&&prior.kind===kind&&prior.amount===amount&&prior.reason===reason?'replayed':'conflict';
       const current=collectionFor(conn,ref);
@@ -61,9 +64,6 @@ export function recordCollection(conn,{ref,operation,revision,kind,amount,reason
       conn.prepare(`INSERT INTO collection_events(ref,operation,prior_id,kind,amount,expected,declared,counted,status,reason,actor)
         VALUES (?,?,?,?,?,?,?,?,?,?,'seller-session')`).run(ref,operation,revision,kind,amount,current.expected,declared,counted,status,reason);
       return 'ok';
-    })();
-    conn.exec('COMMIT'); return result;
-  } catch(error) {conn.exec('ROLLBACK'); throw error;}
 }
 export function collectionReport(conn) {
   const source=`FROM orders o LEFT JOIN collection_events e ON e.id=(SELECT id FROM collection_events WHERE ref=o.ref ORDER BY id DESC LIMIT 1) WHERE o.state='Entregue'`;

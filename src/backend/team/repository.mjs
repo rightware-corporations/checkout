@@ -9,17 +9,39 @@ const tokenValid=value=>typeof value==='string'&&/^[0-9a-f]{64}$/.test(value);
 const passwordValid=value=>typeof value==='string'&&Buffer.byteLength(value)>=16&&Buffer.byteLength(value)<=256;
 const derive=(value,salt)=>scryptSync(value,Buffer.from(salt,'hex'),64,{N:32768,r:8,p:3,maxmem:64*1024*1024}).toString('hex');
 const same=(a,b)=>timingSafeEqual(Buffer.from(a,'hex'),Buffer.from(b,'hex'));
-export const teamRoles=Object.freeze(['atendimento','stock']);
-export function ensureTeam(conn){
-  conn.exec(`CREATE TABLE IF NOT EXISTS team_members (
-    username TEXT PRIMARY KEY, role TEXT NOT NULL CHECK(role IN ('atendimento','stock')),
+export const teamRoles=Object.freeze(['atendimento','stock','financeiro']);
+const memberSchema=`CREATE TABLE IF NOT EXISTS team_members (
+    username TEXT PRIMARY KEY, role TEXT NOT NULL CHECK(role IN ('atendimento','stock','financeiro')),
     state TEXT NOT NULL CHECK(state IN ('pending','active','revoked')),
     invite_digest TEXT UNIQUE, invite_expires INTEGER, salt TEXT, password_hash TEXT,
     created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CHECK((state='pending' AND invite_digest IS NOT NULL AND invite_expires IS NOT NULL AND salt IS NULL AND password_hash IS NULL)
       OR (state='active' AND invite_digest IS NULL AND invite_expires IS NULL AND length(salt)=32 AND length(password_hash)=128 AND salt IS NOT NULL AND password_hash IS NOT NULL)
       OR (state='revoked' AND invite_digest IS NULL AND invite_expires IS NULL AND salt IS NULL AND password_hash IS NULL))
-  ); CREATE TABLE IF NOT EXISTS team_sessions (
+  );`;
+function upgradeTeamRoles(conn){
+  const old=conn.prepare("SELECT sql FROM sqlite_schema WHERE type='table' AND name='team_members'").get();
+  if(!old||old.sql.includes("'financeiro'"))return;
+  if(conn.isTransaction)throw new Error("Team role migration requires an idle connection");
+  const fk=conn.prepare("PRAGMA foreign_keys").get().foreign_keys;
+  conn.exec("PRAGMA foreign_keys=OFF");
+  try{
+    conn.exec("BEGIN IMMEDIATE");
+    try{
+      const current=conn.prepare("SELECT sql FROM sqlite_schema WHERE name='team_members' AND type='table'").get();
+      if(!current.sql.includes("'financeiro'")){
+        conn.exec(memberSchema.replace("IF NOT EXISTS team_members", "team_members_role_upgrade"));
+        conn.exec("INSERT INTO team_members_role_upgrade(username,role,state,invite_digest,invite_expires,salt,password_hash,created) SELECT username,role,state,invite_digest,invite_expires,salt,password_hash,created FROM team_members; DROP TABLE team_members; ALTER TABLE team_members_role_upgrade RENAME TO team_members;");
+        if(conn.prepare("PRAGMA foreign_key_check").all().length)throw new Error("Team role migration foreign key violation");
+      }
+      conn.exec("COMMIT");
+    }catch(error){conn.exec("ROLLBACK");throw error;}
+  }finally{conn.exec("PRAGMA foreign_keys="+(fk?"ON":"OFF"));}
+}
+export function ensureTeam(conn){
+  conn.exec(memberSchema);
+  upgradeTeamRoles(conn);
+  conn.exec(`CREATE TABLE IF NOT EXISTS team_sessions (
     digest TEXT PRIMARY KEY REFERENCES sessions(digest) ON DELETE CASCADE,
     username TEXT NOT NULL REFERENCES team_members(username)
   ); CREATE INDEX IF NOT EXISTS team_sessions_member ON team_sessions(username);
