@@ -317,3 +317,7 @@ Entrada `6ed4b91`; reexecutado no HEAD `cea325c` (histórico de segurança GPT).
 | `tests/inventory_browser.py` write + reinício + verify | PASS |
 | `commercial_browser.py` | PASS |
 | `node --test tests/*.test.mjs` final em `cea325c` | **140/140 PASS** (131 + 4 inventário + 5 segurança GPT); build PASS |
+
+---
+## FULL-QA-09 · segurança e financeiro (WIP)
+Entrada `127048e`. Node v24.22.3: **148/148 PASS**, build PASS. `login_throttle_browser.py` 6/6 (selector de alerta restringido a `main`); mensagens públicas uniformes. **F3 (temporal) confirmada** — ver resultado final. `tests/finance_team_browser.py` on 9/9 + off 2/2. Migração de base existente NOT_RUN neste checkpoint.

@@ -38,7 +38,7 @@ with sync_playwright() as p:
         pg.get_by_label("Utilizador").fill(user); pg.get_by_label("Palavra-passe").fill(password)
         pg.get_by_role("button", name="Entrar", exact=True).click(); pg.wait_for_load_state("networkidle")
         url = pg.url
-        if "erro=" in url: expect(pg.get_by_role("alert")).to_have_text("Credenciais inválidas ou acesso temporariamente bloqueado.")
+        if "erro=" in url: expect(pg.locator("main").get_by_role("alert")).to_have_text("Credenciais inválidas ou acesso temporariamente bloqueado.")
         ctx.close()
         return "ok" if url.rstrip("/").endswith("/gestao") and "erro" not in url else url.split("erro=")[-1]
 
@@ -48,7 +48,7 @@ with sync_playwright() as p:
         f.get_by_label("Utilizador").fill(user); f.get_by_label("Palavra-passe").fill(password)
         f.get_by_role("button", name="Entrar", exact=True).click(); pg.wait_for_load_state("networkidle")
         url = pg.url
-        if "erro=" in url: expect(pg.get_by_role("alert")).to_have_text("Credenciais inválidas ou acesso temporariamente bloqueado.")
+        if "erro=" in url: expect(pg.locator("main").get_by_role("alert")).to_have_text("Credenciais inválidas ou acesso temporariamente bloqueado.")
         ctx.close()
         return "ok" if "erro=" not in url else url.split("erro=")[-1]
 
