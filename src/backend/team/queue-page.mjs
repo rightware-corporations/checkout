@@ -26,3 +26,15 @@ export function attendanceRows(conn, { owner, username, page }) {
         WHEN e.state='needs_owner' THEN 2 WHEN e.state='claimed' THEN 2 ELSE 3 END,o.created,o.ref`;
   return queuePage(conn, sql, [owner?1:0, owner?1:0, username??''], page);
 }
+
+// Only the authorized stock workspace calls this helper. Balance and revision
+// refer to the same latest movement, within the same read snapshot as reservations.
+// Default projection is unchanged for existing callers.
+export function stockWorkspaceRows(conn, page, includeRevision = false) {
+  const revision = includeRevision === true ? ', COALESCE(m.id,0) AS revision' : '';
+  const sql = `SELECT p.id,p.name,m.balance AS physical,
+    (SELECT COALESCE(SUM(qty),0) FROM stock_reservations r WHERE r.product_id=p.id AND r.state IN ('reserved','in_transit')) AS reserved${revision}
+    FROM products p LEFT JOIN inventory_movements m ON m.id=(SELECT id FROM inventory_movements WHERE product_id=p.id ORDER BY id DESC LIMIT 1)
+    WHERE p.state='active' ORDER BY p.name,p.id`;
+  return queuePage(conn, sql, [], page);
+}

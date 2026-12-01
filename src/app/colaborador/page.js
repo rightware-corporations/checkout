@@ -6,7 +6,6 @@ import { randomUUID } from "node:crypto";
 import { attendancePage } from "@/backend/team/attendance.mjs";
 import { updateAttendance } from "@/backend/team/attendance-actions";
 import { stockRequestPage } from "@/backend/team/stock-requests.mjs";
-import { inventoryFor } from "@/backend/inventory/repository.mjs";
 import { proposeStock } from "@/backend/team/stock-actions";
 import { cookies } from "next/headers";
 import { db } from "@/backend/persistence/sqlite";
@@ -16,14 +15,14 @@ export const dynamic="force-dynamic";
 export default async function Page({searchParams}){
   const token=(await cookies()).get("orderx_team")?.value;
   const {erro,stock,attendance,finance,courier,page,consulta}=await searchParams;
-  const workspace=teamWorkspacePage(db(),token,{page:consulta});
+  const workspace=teamWorkspacePage(db(),token,{page:consulta,includeStockRevision:true});
   if(!workspace)return <main className="access"><aside><a href="/"><img src="/brand/negativo.svg" alt="ORDERX"/></a><h1>Área de colaboradores</h1></aside><section><h2>Entrar</h2>{erro&&<p role="alert">{publicLoginError}</p>}
   <form action={enterTeam.bind(null,"login")}><label>Utilizador<input name="username" autoComplete="username" required maxLength={120}/></label><label>Palavra-passe<input name="password" type="password" autoComplete="current-password" required maxLength={256}/></label><button>Entrar</button></form>
   <details><summary>Activar convite</summary><form action={enterTeam.bind(null,"activate")}><label>Utilizador<input name="username" autoComplete="username" required maxLength={120}/></label><label>Código de convite<input name="code" type="password" required minLength={64} maxLength={64}/></label><label>Nova palavra-passe<input name="password" type="password" autoComplete="new-password" required minLength={16} maxLength={256}/></label><button>Activar e entrar</button></form></details><a href="/gestao">Entrada do proprietário</a></section></main>;
   const {principal}=workspace;
   if(principal.role==="estafeta")return <CourierWorkspace token={token} result={courier} page={page}/>;
   if(principal.role==="financeiro")return <FinanceWorkspace token={token} principal={principal} result={finance} page={page}/>;
-  const rows=principal.role==="stock"?workspace.rows.map(row=>({...row,...inventoryFor(db(),row.id)})):workspace.rows;
+  const rows=workspace.rows;
   const requestPage=principal.role==="stock"?stockRequestPage(db(),token,{page}):null;
   const requests=requestPage?.rows;
   const triage=principal.role==="atendimento"?attendancePage(db(),token,{page}):null;

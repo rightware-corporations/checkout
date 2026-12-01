@@ -57,3 +57,17 @@ test("Authorization unchanged: owner token, forged token and revoked member get 
   assert.equal(teamWorkspacePage(db, tok["ana.pag"], { page: 1 }), null);
   assert.equal(db.isTransaction, false);
 });
+
+test("Stock revision opt-in is authorized, consistent and not exposed to attendance", t => {
+  const { db, tok, ownerToken } = setup(t);
+  db.prepare("INSERT INTO inventory_movements(product_id,balance) VALUES ('p0',9)").run();
+  const result = teamWorkspacePage(db, tok["caio.pag"], { page: 1, includeStockRevision: true });
+  assert.deepEqual({ ...result.rows[0] }, { id: "p0", name: "Produto 000", physical: 9, reserved: 2, revision: 2 });
+  assert.equal(result.rows[1].revision, 0);
+  assert.equal(result.rows[1].physical, null);
+  assert.ok(!Object.hasOwn(teamWorkspacePage(db, tok["caio.pag"]).rows[0], "revision"));
+  assert.deepEqual(Object.keys(teamWorkspacePage(db, tok["ana.pag"], { includeStockRevision: true }).rows[0]).sort(), ["qty", "ref", "state", "title"]);
+  for (const token of [ownerToken, undefined, "ab".repeat(32)]) assert.equal(teamWorkspacePage(db, token, { includeStockRevision: true }), null);
+  revokeMember(db, { ownerToken, username: "caio.pag" });
+  assert.equal(teamWorkspacePage(db, tok["caio.pag"], { includeStockRevision: true }), null);
+});
