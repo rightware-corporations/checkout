@@ -423,3 +423,7 @@ Entrada `abb08de` (168/168 Node 24.22.3). SHAs Claude: `a7a63df` (F3 + AS-05), `
 | `npm run build` (Node 24.22.3) | PASS |
 | Regressão Chromium/HTTP em bases novas (servidor `a7a63df`+) | team_security 15/15, login_throttle 6/6, finance on 9/9 + off 2/2, attendance 6/6, courier on 10/10 + off 1/1, instance 6/6, nav/activity 3/3, commercial PASS, checkout_lifecycle 10/10, receipt_privacy 5/5 |
 | Reexecução no HEAD final `41a9f9c` | commercial, checkout_lifecycle 10/10, nav/activity 3/3, identity_session 9/9 |
+
+---
+## RC01-SECURITY-OPS (WIP)
+Entrada `e7956a9`. Perímetro: `deploy/nginx-orderx.conf` + `deploy/nginx-orderx-proxy.inc` (limite por cliente 10/min burst 5; global 6/s burst 12; XFF só de `set_real_ip_from`); ensaio `tests/ops/perimeter_nginx_test.py` PASS com nginx 1.24 real à frente do servidor de produção (evidência `docs/evidence/rc01/perimeter-nginx.json`). Defeito corrigido no próprio ficheiro: `http2 on;` não existe em nginx < 1.25.1. Isolamento, backup/restauro e actualização/rollback NOT_RUN neste checkpoint.

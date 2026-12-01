@@ -1,0 +1,50 @@
+{
+ "nginx_t": "syntax ok (production config with test cert/ports)",
+ "T1_per_client": {
+  "sent": 20,
+  "admitted": 6,
+  "admitted_outcomes": [
+   "fail"
+  ],
+  "rejected_429": 14,
+  "admitted_ms_median": 619,
+  "rejected_ms_max": 2,
+  "login_failed_events_added": 6
+ },
+ "T2_get_while_limited": [
+  200
+ ],
+ "T2b_review_assets": [
+  404
+ ],
+ "T3_spoofed_xff": {
+  "sent": 10,
+  "admitted": 0
+ },
+ "T4_distributed_flood_trusted_proxy": {
+  "sent": 150,
+  "clients": 75,
+  "admitted": 13,
+  "rejected_429": 137,
+  "duration_s": 2.62,
+  "admitted_ms": [
+   621,
+   1611,
+   2611
+  ],
+  "max_concurrent_upstream_auth": 4,
+  "kdf_capacity_running_plus_queue": 66
+ },
+ "T5_legit_after_flood": "ok",
+ "CONTROL_direct_flood_no_perimeter": {
+  "sent": 150,
+  "concurrent_at_app": 150,
+  "exceeds_kdf_capacity": true,
+  "all_public_replies_identical": true,
+  "ms": [
+   644,
+   1135,
+   7785
+  ]
+ }
+}
