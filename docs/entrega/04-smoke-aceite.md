@@ -21,3 +21,6 @@ Falha de exposição, TLS, autenticação, valor, persistência ou recuperação
 - [ ] Registar proprietário de domínio, facturação, suporte e operador de recuperação; testar contacto de incidente.
 - [ ] Aprovar janela de manutenção, retenção, RPO/RTO medidos e tratamento da encomenda de smoke.
 - [ ] Anexar versão, resultados S1–S7 e pendências; recolher aceite datado da RIGHTWARE e cliente. Na ausência de ambiente validado, classificar entrega como demonstração controlada.
+
+## Smoke automatizado parcial e ensaio local dos scripts
+Em acesso controlado, com URL HTTPS autorizada, executar `deploy/smoke.sh https://DOMINIO`. O script verifica landing, entradas de proprietário/colaborador, redireccionamentos guest de nove áreas privadas, três CSV sem sessão (401, no-store, sem anexo), rotas de revisão, cabeçalhos de segurança e redireccionamento HTTP para o mesmo destino HTTPS. Cada pedido tem timeout; erro de transporte falha o smoke. Sem credenciais ou escrita na aplicação. Em HTTP local o script assinala TLS/HSTS/redireccionamento como NOT_RUN. A saída PARTIAL PASS nunca equivale ao aceite S1–S7. Executar `python3 tests/ops_gate_test.py` para regressão dos scripts com servidor HTTP simulado em loopback e SQLite descartável; não confundir com ensaio da aplicação, TLS ou recuperação cifrada no host.
