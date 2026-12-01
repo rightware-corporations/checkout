@@ -1,6 +1,6 @@
 import { sessionValid } from '../identity/repository.mjs';
 
-export const auditCategories=Object.freeze(['order','offer','state','custody','stock','policy','finance','approval','attendance']);
+export const auditCategories=Object.freeze(['order','offer','state','custody','stock','policy','finance','approval','attendance','finance_request','courier']);
 // One row per recorded fact. State, custody and physical movements remain distinct facts.
 // Do not expose payloads, free-text reasons, customer data, submission keys or credentials.
 const source=`WITH events AS (
@@ -14,6 +14,9 @@ const source=`WITH events AS (
   UNION ALL SELECT 'finance:'||id,'finance',ref,created,status,actor,NULL FROM collection_events
   UNION ALL SELECT 'proposal:'||id,'approval',product_id,created,'proposed','stock:'||username,CAST(delta AS TEXT) FROM stock_correction_requests
   UNION ALL SELECT 'decision:'||id,'approval',product_id,decided_at,state,'owner-unattributed',CAST(delta AS TEXT) FROM stock_correction_requests WHERE state IN ('approved','rejected')
+  UNION ALL SELECT 'finance-request:'||id,'finance_request',ref,created,'finance_proposed','financeiro:'||username,NULL FROM finance_requests
+  UNION ALL SELECT 'finance-decision:'||id,'finance_request',ref,decided_at,'finance_'||state,'owner-unattributed',NULL FROM finance_requests WHERE state IN ('approved','rejected')
+  UNION ALL SELECT 'courier:'||id,'courier',ref,created,'courier_'||action,actor,NULL FROM courier_events
   UNION ALL SELECT 'attendance:'||id,'attendance',ref,created,action,actor,state FROM attendance_events
 )`;
 const validDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v;

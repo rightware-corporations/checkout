@@ -10,7 +10,7 @@ export function CollectionPanel({refCode,position:p,history,result}){
   return <section id="collection"><h2>Cobrança</h2><p><a href="/gestao/cobrancas">Consultar cobranças</a></p>
   <p><strong>{labels[p.status]}</strong> · Esperado: {money(p.expected)}</p>
   <p>Declarado: {p.declared===null?"—":money(p.declared)} · Conferido: {p.counted===null?"—":money(p.counted)} · Recebido confirmado: {money(p.received)}</p>
-  <p>Por conciliar: {money(p.pending)}. Registo manual pela sessão do vendedor, sem validação bancária ou perfis financeiros independentes.</p>
+  <p>Por conciliar: {money(p.pending)}. Conferência manual pelo proprietário. As propostas da equipa financeira exigem aprovação.</p>
   {message&&<p role={result==="ok"||result==="replayed"?"status":"alert"}>{message}</p>}
   {enabled&&p.status!=="settled"&&<>{(p.declared===null?["declare"]:["declare","check"]).map(kind=><form key={kind} action={saveCollection.bind(null,refCode,kind,p.revision,randomUUID())}>
   <h3>{kind==="declare"?(p.declared===null?"Declarar numerário":"Corrigir declaração"):"Conferir numerário"}</h3>

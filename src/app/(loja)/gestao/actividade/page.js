@@ -7,8 +7,12 @@ import { CommandHeader,Empty } from "@/frontend/components/foundation-parts";
 import "../encomendas/fila.css";
 export const dynamic="force-dynamic";
 const root="/gestao/actividade";
-const labels={order:"Encomendas",offer:"Checkouts",state:"Estados de encomenda",custody:"Custódia",stock:"Inventário",policy:"Gestão de stock",finance:"Cobranças",approval:"Propostas e decisões",attendance:"Triagem"};
-const actions={received:"Pedido recebido",pause:"Pausa",resume:"Reactivação",edit:"Edição editorial",transition:"Mudança de estado",dispatch:"Expedição",return_confirmed:"Retorno confirmado",deliver:"Entrega confirmada",cancel:"Cancelamento",opening:"Saldo inicial",adjustment:"Movimento de stock",enabled:"Reservas activadas",declared:"Numerário declarado",divergence:"Divergência",settled:"Conferência integral",proposed:"Correcção proposta",approved:"Correcção aprovada",rejected:"Correcção rejeitada",claim:"Triagem assumida",release:"Triagem libertada",reviewed:"Triagem concluída",needs_owner:"Encaminhada ao proprietário",reopen:"Triagem reaberta"};
+const labels={order:"Encomendas",offer:"Checkouts",state:"Estados de encomenda",custody:"Custódia",stock:"Inventário",policy:"Gestão de stock",finance:"Cobranças",approval:"Propostas e decisões",attendance:"Triagem",finance_request:"Propostas financeiras",courier:"Operações de estafeta"};
+const actions={
+  finance_proposed:"Proposta financeira submetida",finance_approved:"Proposta financeira aprovada",finance_rejected:"Proposta financeira rejeitada",
+  courier_assign:"Entrega atribuída",courier_release:"Atribuição retirada",courier_deliver:"Entrega comunicada",courier_return_confirmed:"Retorno comunicado",
+  courier_approve:"Comunicação do estafeta aprovada",courier_reject:"Comunicação do estafeta rejeitada",
+  received:"Pedido recebido",pause:"Pausa",resume:"Reactivação",edit:"Edição editorial",transition:"Mudança de estado",dispatch:"Expedição",return_confirmed:"Retorno confirmado",deliver:"Entrega confirmada",cancel:"Cancelamento",opening:"Saldo inicial",adjustment:"Movimento de stock",enabled:"Reservas activadas",declared:"Numerário declarado",divergence:"Divergência",settled:"Conferência integral",proposed:"Correcção proposta",approved:"Correcção aprovada",rejected:"Correcção rejeitada",claim:"Triagem assumida",release:"Triagem libertada",reviewed:"Triagem concluída",needs_owner:"Encaminhada ao proprietário",reopen:"Triagem reaberta"};
 function actor(value){return value==="seller-session"?"Sessão de vendedor (sem identidade individual registada)":value==="buyer-unidentified"?"Comprador não identificado neste histórico":value==="owner-unattributed"?"Proprietário (sem identidade individual registada)":value;}
 function target(row){
   if(row.category==="offer")return "/gestao/checkouts/"+encodeURIComponent(row.target);

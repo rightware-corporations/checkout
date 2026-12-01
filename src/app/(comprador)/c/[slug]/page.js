@@ -1,8 +1,10 @@
+import { validProductImage } from "@/shared/product-image.mjs";
 import { notFound } from "next/navigation";
 import { randomUUID } from "node:crypto";
 import { db } from "@/backend/persistence/sqlite";
 import { money } from "@/shared/money";
 import { order } from "@/backend/orders/actions";
+import { ProductPhoto } from "@/frontend/components/product-photo";
 import Quantity from "@/frontend/components/quantity";
 import { offerFor } from "@/backend/catalog/offers.mjs";
 export const dynamic = "force-dynamic";
@@ -12,7 +14,7 @@ export default async function Page({ params, searchParams }) {
   const l = offerFor(db(), slug);
   if (!l) notFound();
   const header = <><a className="brand" href="/"><img src="/brand/positivo.svg" alt="ORDERX"/></a><p className="eyebrow">CHECKOUT · ENCOMENDAS</p>
-      {l.image && <img src={l.image} alt={l.title} />}
+      {l.image && <ProductPhoto key={l.image} image={validProductImage(l.image) ? l.image : ""} name={l.title} />}
       <h1>{l.headline || l.title}</h1>
       {l.headline && <p className="product-name">{l.title}</p>}</>;
   if (l.state === "paused") return (

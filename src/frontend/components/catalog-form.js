@@ -1,4 +1,5 @@
 "use client";
+import { validProductImage } from "../../shared/product-image.mjs";
 import { useActionState,useState } from "react";
 import { ProductPhoto } from "./product-photo";
 const initial={errors:{},message:""};
@@ -7,7 +8,7 @@ export function CatalogForm({action,product=null}) {
  const [values,setValues]=useState({name:product?.name||"",description:product?.description||"",price:product?(product.price/100).toFixed(2).replace(".",","):"",image:product?.image||""});
  function props(key){return {name:key,value:values[key],onChange:e=>setValues(v=>({...v,[key]:e.target.value})), "aria-invalid":Boolean(state.errors?.[key]),"aria-describedby":state.errors?.[key]?"error-"+key:undefined};}
  function error(key){return state.errors?.[key]&&<small id={"error-"+key} role="alert" className="ox-catalog-error">{state.errors[key]}</small>;}
- const safeImage=values.image.startsWith("https://")&&URL.canParse(values.image)&&!new URL(values.image).username&&!new URL(values.image).password?values.image:"";
+ const safeImage=validProductImage(values.image)?values.image:"";
  return <form action={submit} className="ox-catalog-form">
   {product&&<input type="hidden" name="revision" value={product.revision}/>}
   <fieldset disabled={pending}><legend className="ox-sr">Dados do produto</legend>

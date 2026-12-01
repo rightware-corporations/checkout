@@ -1,4 +1,5 @@
 "use server";
+import { validProductImage } from "../../shared/product-image.mjs";
 import { redirect } from "next/navigation";
 import { db } from "../persistence/sqlite";
 import { field } from "../forms/field";
@@ -16,9 +17,7 @@ export async function publish(form) {
     title.length > 100 ||
     !offer ||
     (image &&
-      (image.length > 1500 ||
-        !URL.canParse(image) ||
-        new URL(image).protocol !== "https:"))
+      !validProductImage(image))
   )
     redirect("/gestao/publicar?erro=produto");
   const slug = randomBytes(9).toString("hex");

@@ -1,3 +1,4 @@
+import { validProductImage } from "../../shared/product-image.mjs";
 import { randomUUID } from "node:crypto";
 import { parseCheckoutTerms } from "../../shared/checkout-terms.mjs";
 import { offerSchema, registerOffer } from "./offers.mjs";
@@ -12,7 +13,7 @@ export function validateProduct(values) {
   if (!name || name.length > 100) errors.name = "Indica um nome com 1 a 100 caracteres.";
   if (description.length > 2000) errors.description = "Usa até 2.000 caracteres.";
   if (!Number.isSafeInteger(price) || price <= 0) errors.price = "Indica um preço positivo em meticais.";
-  if (image && (image.length > 1500 || !URL.canParse(image) || new URL(image).protocol !== "https:" || new URL(image).username || new URL(image).password)) errors.image = "Usa um endereço HTTPS válido, sem credenciais.";
+  if (image && !validProductImage(image)) errors.image = "Usa um endereço HTTPS válido, sem credenciais.";
   return Object.keys(errors).length ? {errors} : {value:{name, description, image, price}};
 }
 
