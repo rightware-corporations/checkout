@@ -128,6 +128,11 @@ with sync_playwright() as p:
         assert resp.status == 200 and "no-store" in resp.headers["cache-control"] and resp.headers["content-type"].startswith("text/csv"), section
         assert "=CMD" not in resp.text()
     assert page.request.get(base + "/gestao/relatorios/exportar?secao=clientes").status == 400
+    for query in ("secao=resumo&secao=resumo", "secao=resumo&de=2026-12-01&de=2026-12-02", "secao=resumo&agrupar=dia&agrupar=mes", "secao=resumo&ate=2026-12-01&%61te=2026-12-02"):
+        resp = page.request.get(base + "/gestao/relatorios/exportar?" + query)
+        assert resp.status == 400 and "no-store" in resp.headers["cache-control"], query
+        assert "content-disposition" not in resp.headers, query
+    assert anon.get(base + "/gestao/relatorios/exportar?secao=resumo&secao=resumo", max_redirects=0).status == 401
     ok("authenticated CSV for 6 sections (no-store, CSV type, no customer PII column); unknown section 400")
 
     page.goto(base + "/gestao/relatorios"); page.wait_for_load_state("networkidle")

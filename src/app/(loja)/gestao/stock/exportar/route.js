@@ -1,5 +1,6 @@
 import { seller } from "@/backend/identity/session";
 import { db } from "@/backend/persistence/sqlite";
+import { uniqueExportParams } from "@/backend/reporting/export-params.mjs";
 import { parseStockFilters, stockBoard, productHistory, movementsLog } from "@/backend/inventory/board.mjs";
 import { csvCell } from "@/backend/reporting/csv.mjs";
 import { completeMovementRows, globalMovementExportLimit, productMovementExportLimit } from "@/backend/inventory/export-limit.mjs";
@@ -9,7 +10,8 @@ const csv = rows => "﻿" + rows.map(r => r.map(csvCell).join(";")).join("\r\n")
 export async function GET(request) {
   const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
   if (!(await seller())) return new Response(null, { status: 401, headers });
-  const params = Object.fromEntries(new URL(request.url).searchParams);
+  const { params, error: queryError } = uniqueExportParams(new URL(request.url).searchParams);
+  if (queryError) return new Response(queryError, { status: 400, headers });
   const { filters, error } = parseStockFilters(params);
   if (error || !["saldos", "movimentos"].includes(params.tipo)) return new Response(error || "Tipo inválido.", { status: 400, headers });
   const conn = db();

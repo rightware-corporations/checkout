@@ -145,6 +145,11 @@ with sync_playwright() as p:
     one = page.request.get(base + f"/gestao/stock/exportar?tipo=movimentos&produto={q('SELECT id FROM products WHERE name=?', 'Sabão Inventário')[0][0]}")
     assert "caio.stock" in one.text() and one.text().count("\r\n") == 3
     assert page.request.get(base + "/gestao/stock/exportar?tipo=outro").status == 400
+    for query in ("tipo=saldos&tipo=movimentos", "tipo=movimentos&produto=a&produto=b", "tipo=saldos&de=2026-12-01&de=2026-12-02", "tipo=saldos&modo=manual&modo=gerido"):
+        resp = page.request.get(base + "/gestao/stock/exportar?" + query)
+        assert resp.status == 400 and "no-store" in resp.headers["cache-control"], query
+        assert "content-disposition" not in resp.headers, query
+    assert anon.get(base + "/gestao/stock/exportar?tipo=saldos&tipo=movimentos", max_redirects=0).status == 401
     assert snapshot() == before
     ok("CSV: balances (filters applied), all movements, per-product history; no-store; invalid type 400; browsing wrote nothing")
 
