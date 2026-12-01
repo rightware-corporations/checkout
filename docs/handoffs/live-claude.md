@@ -342,5 +342,46 @@ Entrada `127048e`; tudo repetido no HEAD `eadc820` (inclui estafetas GPT `10a20a
 `tests/login_timing_probe.mjs`, `tests/finance_team_browser.py`, `tests/team_migration_seed.mjs`, `tests/team_migration_verify.py`, `tests/integration_nav_activity_browser.py`; ajuste de seletor em `tests/login_throttle_browser.py`.
 
 ---
-## FULL-QA-09.R1 (WIP)
-Entrada `e0c2ba9`. Node v24.22.3: **162/162**, build PASS. F3 após mínimo de 600 ms: sequencial uniforme, **concorrência ainda separa** (evidência em `docs/evidence/qa09-r1/login-timing-run{1,2}.json`). Estafetas e instância NOT_RUN neste checkpoint.
+## FULL-QA-09.R1 · F3/F4, estafetas e instância · F3 **NÃO resolvido**; restantes PASS
+Entrada `e0c2ba9` (inclui estafetas `10a20a5` e instância `39ab14a`); sem novos commits até ao fim. Node v24.22.3, `next start` (NODE_ENV=production), só bases descartáveis. Nenhum código de produção, permissão ou papel alterado.
+
+### Base
+`node --test tests/*.test.mjs` **162/162 PASS** (início e fim); build PASS; `commercial_browser.py` PASS.
+
+### F3 · tempo de autenticação após mínimo de 600 ms — `tests/login_timing_http_probe.py`
+Captura as server actions reais (login proprietário, login equipa, activação) e reenvia-as por HTTP cru, intercalado; duas execuções em bases novas (`docs/evidence/qa09-r1/login-timing-run1.json`, `run2.json`).
+
+| Cenário (ms, min/mediana/max) | Execução 1 | Execução 2 |
+|---|---|---|
+| Sequencial, buckets frescos: equipa desconhecido / conhecido errado; proprietário desconhecido / proprietário errado; activação desconhecido / pendente com código errado | todos 608–617, medianas 609–610 | todos 608–621, medianas 610–613 |
+| Sequencial, bucket desconhecido saturado / conta bloqueada / conhecido não bloqueado (equipa e proprietário) | 607–631, medianas 609–611 | 608–619, medianas 609–610 |
+| **Concorrência controlada, 4 pedidos paralelos ao mesmo nome:** desconhecido saturado vs existente (equipa) | **627–629 vs 923–1302** | **630 vs 1027–1374** |
+| idem proprietário | **624–625 vs 989–1272** | **628–629 vs 973–1283** |
+| **6 paralelos** equipa / proprietário | **635–636 vs 1430–1765** / **628–631 vs 1469–1846** | **634–642 vs 1510–1881** / **628–633 vs 1487–1832** |
+| Sucesso (não acolchoado) | 250–318 | 243–275 |
+
+**Conclusão:** o mínimo de 600 ms elimina o canal sequencial (diferença residual ≤ ~20 ms, nenhuma falha sequencial > 700 ms). **Mas o canal persiste sob concorrência controlada pelo atacante:** o scrypt é síncrono e serializa no event loop, por isso K tentativas paralelas a um username existente (e ainda não bloqueado) somam ~K×220 ms acima do mínimo, enquanto um desconhecido com bucket saturado (ou conta bloqueada) fica em ~630 ms. Separação total nas duas execuções; com 4 pedidos (abaixo do limite de 8) basta uma rajada por candidato. **F3 permanece aberto.** Mitigações possíveis (decisão GPT): mover o scrypt para fora do event loop (`crypto.scrypt` assíncrono / worker pool) e/ou serializar falhas por fila com duração fixa por tentativa; aplicar o mesmo custo no caminho bloqueado; limitação perimetral por origem. Reavaliar com esta sonda.
+
+### F4 · texto reflectido
+`/gestao/equipa/financeiro?result=<texto arbitrário | HTML | valor desconhecido>` mostra só "Não foi possível registar a decisão. Verifica a proposta."; valores conhecidos usam texto fixo (ex.: `inactive` → "O colaborador já não está activo."). **Resolvido.**
+
+### Estafetas (`10a20a5`) — `tests/courier_browser.py`, on 10/10 + off 1/1
+| Verificação | Resultado |
+|---|---|
+| Atribuição exclusiva (dois separadores do proprietário em simultâneo) | `ok` + `stale`, um único evento |
+| Isolamento | cada estafeta vê nome/telefone/morada só das suas atribuições correntes; não atribuídas, atendimento e página do proprietário fechados |
+| Server actions não autorizadas | comunicação reenviada por outro estafeta, atendimento, cookies do proprietário, nenhum → nada; atribuição reenviada por estafeta, estafeta-como-seller, atendimento, nenhum → nada |
+| Entrega comunicada | fica pendente; confirmação do proprietário: `consumed`, encomenda Entregue, **uma** baixa; reenvio da confirmação inerte; estafeta perde os dados |
+| Aprovação concorrente | `ok` + `unavailable`, uma baixa |
+| Retorno comunicado | volta à loja sem movimento de stock; após nova expedição a atribuição antiga não é corrente e os dados ficam ocultos |
+| Baixa duplicada | proprietário confirma entrega directamente com comunicação pendente → reenvio da aprovação capturada antes recusado; uma baixa |
+| Revogação e reatribuição | estafeta revogado perde acesso; a sua comunicação pendente → `inactive`; retirar e reatribuir a outro estafeta funciona |
+| Cache | `/colaborador`, `/gestao/equipa/estafetas`, ficha da encomenda: `private, no-store` |
+| `ORDERX_ENABLE_COURIER=0` | acções `disabled` sem efeito; estafeta "Área indisponível" sem dados; quadro do proprietário indisponível |
+Observação (não defeito): após confirmação directa pelo proprietário, a comunicação do estafeta fica registada como `pending` histórica (já não aplicável); as contagens da instância excluem-na correctamente.
+
+### Instância (`39ab14a`) — `tests/instance_admin_browser.py`, 6/6 em duas configurações (stock=1/cobranças=0/estafeta=1 e 0/1/0)
+Fechada a convidado, cookies de equipa, token de equipa como `seller` e cookie forjado; sessão legada (sem proprietário) não recebe dados. Configuração efectiva = flags do processo. Sessões, propostas de stock/financeiras, triagens sinalizadas, ocorrências de entrega e contagens por papel/estado = contagens SQLite independentes. Sem credenciais, tokens, hashes, caminho da base ou caminhos do sistema; `private, no-store`. Acessível a partir de Definições em desktop e mobile, sem overflow.
+
+### Ficheiros de teste novos
+`tests/login_timing_http_probe.py`, `tests/courier_browser.py`, `tests/instance_admin_browser.py`; evidência `docs/evidence/qa09-r1/`.
