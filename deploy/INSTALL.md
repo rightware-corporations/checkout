@@ -9,7 +9,8 @@ Pré-requisitos autorizados pelo operador: VM Linux (ex.: 2 GiB, disco local), d
 # Executar numa sessão Bash, como root, interrompendo qualquer falha.
 set -euo pipefail
 # 1. Sistema (Debian/Ubuntu, como root)
-apt-get update && apt-get install -y git python3 age caddy curl xz-utils
+apt-get update
+apt-get install -y git python3 sqlite3 age caddy curl xz-utils openssl sudo
 curl -fsSL https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-x64.tar.xz | tar xJ -C /opt
 ln -sf /opt/node-v24.22.3-linux-x64/bin/node /usr/bin/node; ln -sf /opt/node-v24.22.3-linux-x64/bin/npm /usr/bin/npm
 useradd --system --home-dir /var/lib/orderx --shell /usr/sbin/nologin orderx
@@ -65,22 +66,51 @@ systemctl start orderx
 curl -sf -o /dev/null http://127.0.0.1:3000/gestao
 # Confirmar no journal: preflight auth=owner. Validar entrada individual no smoke.
 
-# 5. HTTPS (Caddy obtém e renova o certificado; HTTP→HTTPS automático)
-sed "s/orderx.example.invalid/DOMINIO/" "$OPS/deploy/Caddyfile" > /etc/caddy/Caddyfile
-caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
-
-# 6. Backup horário cifrado
+# 5. Backup horário cifrado — manter o proxy sem encaminhamento público para a aplicação.
 install -m 0755 "$OPS/deploy/orderx-backup.sh" "$OPS/docs/entrega/snapshot.py" /opt/orderx-ops/
-printf 'CHECKOUT_DB=/var/lib/orderx/checkout.sqlite\nAGE_RECIPIENT=%s\nBACKUP_DIR=/mnt/orderx-backup\n' "age1...chave-publica" > /etc/orderx/backup.env; chmod 0600 /etc/orderx/backup.env
+mountpoint -q /mnt/orderx-backup
+read -r -p 'Chave pública age: ' AGE_RECIPIENT
+[[ "$AGE_RECIPIENT" == age1* ]] || { echo 'Chave pública inválida' >&2; exit 1; }
+printf 'CHECKOUT_DB=/var/lib/orderx/checkout.sqlite\nAGE_RECIPIENT=%s\nBACKUP_DIR=/mnt/orderx-backup\n' "$AGE_RECIPIENT" > /etc/orderx/backup.env
+chmod 0600 /etc/orderx/backup.env
 chown orderx:orderx /mnt/orderx-backup && chmod 0700 /mnt/orderx-backup
 install -m 0644 "$OPS/deploy/orderx-backup.service" "$OPS/deploy/orderx-backup.timer" /etc/systemd/system/
 systemctl daemon-reload && systemctl enable --now orderx-backup.timer && systemctl start orderx-backup && ls /mnt/orderx-backup
 
-# 7. Smoke não destrutivo, depois S3–S7 manuais de docs/entrega/04-smoke-aceite.md
+```
+
+## 6. Gate de recuperação e segurança — parar aqui antes de encaminhar tráfego público
+
+Numa máquina autorizada com a chave privada fora da VM, em directório privado 0700, conferir `sha256sum -c SHA256SUMS`, decifrar com `age -d -i key.txt -o restored.sqlite checkout.age` e executar `python3 snapshot.py restored.sqlite verified.sqlite` (valida integridade e FKs). Revogar sessões **apenas na cópia verificada**, com chaves estrangeiras activas (as sessões de equipa referenciam sessions com ON DELETE CASCADE):
+
+```bash
+set -euo pipefail
+sqlite3 -bail verified.sqlite 'PRAGMA foreign_keys=ON; BEGIN IMMEDIATE; DELETE FROM sessions; COMMIT;'
+FK_ERRORS=$(sqlite3 -bail verified.sqlite 'PRAGMA foreign_key_check;')
+test -z "$FK_ERRORS"
+test "$(sqlite3 -bail verified.sqlite 'SELECT COUNT(*) FROM sessions;')" = 0
+test "$(sqlite3 -bail verified.sqlite 'SELECT COUNT(*) FROM team_sessions;')" = 0
+```
+
+Arrancar o SHA correspondente em loopback contra a cópia, reconciliar os pedidos, medir recuperação e registar evidência. Não restaurar sobre a base operacional neste ensaio. Verificar também F3, limitação perimetral por origem confiável, autorização do host/domínio, flags aprovadas e os restantes gates de release. Se qualquer condição falhar, manter o acesso restrito.
+
+## 7. HTTPS e smoke em acesso controlado
+
+Só executar após os gates anteriores e aprovação explícita do operador. Preparar restrição de acesso/manutenção antes de encaminhar para a aplicação; o Caddyfile modelo **não** a implementa. Validar TLS e S1–S7 com acesso controlado, antes de admitir clientes. Adaptar o bloco ao proxy existente; não sobrescrever configuração de outros serviços.
+
+```bash
+set -euo pipefail
+: "${OPS:?directório da release aprovada}"
+read -r -p 'Confirma ensaio de restauro e gates de segurança (GATES_OK): ' GATE
+[[ "$GATE" == GATES_OK ]] || { echo 'Manter acesso restrito' >&2; exit 1; }
+# Em VM dedicada e com acesso controlado já configurado:
+sed "s/orderx.example.invalid/DOMINIO/" "$OPS/deploy/Caddyfile" > /etc/caddy/Caddyfile
+caddy validate --config /etc/caddy/Caddyfile
+systemctl reload caddy
 "$OPS/deploy/smoke.sh" https://DOMINIO
 ```
 
-Ensaio de restauro (obrigatório antes de abrir tráfego): numa máquina com a chave privada, `sha256sum -c SHA256SUMS`, `age -d -i key.txt -o restored.sqlite checkout.age`, `python3 snapshot.py restored.sqlite verified.sqlite` (valida integridade e FKs), apagar `sessions` e arrancar a release em loopback contra a cópia.
+Completar S3–S7 de docs/entrega/04-smoke-aceite.md, registar o SHA, resultados e aceite. Só retirar a restrição de acesso mediante autorização de go-live; o smoke parcial não basta.
 
 Alertas mínimos: `systemctl is-failed orderx orderx-backup`, idade de `/mnt/orderx-backup/LAST_OK` < 2 h, espaço livre, expiração TLS.
 Limitação de tentativas de login: o Caddy padrão não a inclui. O risco F3 sob concorrência e a saturação de recursos exigem validação da correcção no gate e rate limiting perimetral com origem confiável. Não basta uma senha forte. Este modelo Caddy isoladamente não fecha esse gate.
