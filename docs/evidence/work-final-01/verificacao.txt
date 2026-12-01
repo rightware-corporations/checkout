@@ -1,0 +1,391 @@
+## wunit
+✔ Queue excludes private fields and rejects other roles and forged tokens (2202.021953ms)
+✔ Claim is exclusive, revisions and replays protect the task (1955.907756ms)
+✔ Escalate to owner, reopen, and release without changing orders (2051.746016ms)
+✔ Revocation prevents writes; owner can recover abandoned claim (2127.181047ms)
+✔ Terminal order cannot be triaged; failed write rolls back (1883.959793ms)
+✔ Audit denies unauthenticated, forged, expired and team tokens; legacy seller can read (1573.562262ms)
+✔ All event categories use persisted facts without leaking private payloads (2344.23255ms)
+✔ Filters are strict, exact and parameterized, including UTC dates (7.927249ms)
+✔ Pagination is deterministic and reads do not mutate source data (46.015748ms)
+✔ Rolled back event is invisible and reads release the transaction (5.587576ms)
+✔ Owner async: same outcomes as the synchronous path; success clears the account bucket (2230.183588ms)
+✔ No SQLite transaction is open while the derivation is pending; the event loop keeps running (1168.111128ms)
+✔ Concurrent wrong attempts: counter stops at the limit, one lock event, then limited (3872.506166ms)
+✔ Locked and unknown attempts still pay one derivation (uniform cost) (4948.851704ms)
+✔ Owner rotation between the derivation and the settle makes the attempt fail safely (1563.137933ms)
+✔ KDF gate bounds concurrency and queue; overflow is rejected without counting a failure (13222.344202ms)
+✔ Team async: activation once per code under concurrency, login, revocation mid-flight (3168.653224ms)
+✔ Aditiva, preserva links, pedidos e não funde produtos iguais (8.802572ms)
+✔ Publicação legada atómica e rollback (3.375747ms)
+✔ Criar, pesquisar, editar e impedir escrita desactualizada (5.382493ms)
+✔ Arquivo protegido, reactivação, filtro e revisão (5.389536ms)
+✔ Validação de campos e limites (4.506719ms)
+✔ Migração em ficheiro, backup/restauro e revisão concorrente (16.774126ms)
+✔ Dois links independentes, uma ficha, snapshots e encomenda preservados (38.598357ms)
+✔ Produto ausente, arquivo, revisão desactualizada e valores inválidos não publicam (5.329253ms)
+✔ Colisão e falha de associação revertem publicação (6.138232ms)
+✔ Alias legado reutiliza ID interno sem duplicar produto (9.495172ms)
+✔ Validação partilhada do editor e servidor (6.720344ms)
+✔ Entrega e migração repetível não inventam recebimento (5.931263ms)
+✔ Declaração não é recebimento; conferência integral fecha uma vez (4.296014ms)
+✔ Diferenças não são conciliadas; correcção conserva histórico (4.673011ms)
+✔ Repetição exacta, conflito e formulário obsoleto (2.000485ms)
+✔ Pedidos não entregues ou cancelados recusados; estado protegido após registo (2.79154ms)
+✔ Validação exacta de centavos e valores inválidos (1.892443ms)
+✔ Falha SQLite reverte conferência sem falso recebimento (4.047086ms)
+✔ Disabled by default; assignment and contacts are role and order scoped (2232.192569ms)
+✔ Proposal does not alter custody; approval is atomic and idempotent (1914.249392ms)
+✔ Reject, release, reassign and revoke remove authority (2773.756185ms)
+✔ External custody change invalidates old assignment; return leaves physical stock unchanged (2533.252793ms)
+✔ Approval rollback restores stock and custody; obsolete form cannot write (2102.64946ms)
+✔ Migration from three-role schema preserves finance member and references (2.652379ms)
+✔ contacts retain distinct identities, ambiguous numbers and incomplete legacy orders (29.29632ms)
+✔ Etapas derivadas do motor de custódia; modo manual nunca aparece em trânsito (69.0672ms)
+✔ Fila prioriza trânsito e depois os pedidos mais antigos (16.776189ms)
+✔ Filtros: registo, província, pesquisa por ref, nome, produto, cidade e telefone; LIKE escapado (23.054814ms)
+✔ Histórico de expedições e retornos vem dos eventos persistidos, mais recentes primeiro (6.891034ms)
+✔ Consultas são só leitura e funcionam numa base anterior à custódia (22.2957ms)
+✔ Preserves unique export selectors, filters and empty values (2.863355ms)
+✔ Rejects repeated selectors even if the values are identical (0.748424ms)
+✔ Rejects duplicate dates and stock filters instead of silently selecting the last value (0.345459ms)
+✔ Recognizes URL-decoded duplicate keys and preserves literal plus characters (0.310572ms)
+✔ Handles arbitrary keys without mutating prototypes or reflecting input in errors (0.313569ms)
+✔ Finance role sees delivered pending amounts only; other roles denied (2140.095049ms)
+✔ Approval declares once, never settles; owner conference remains independent (2069.993867ms)
+✔ Stale declaration, revoked member and rejection cannot change collections (2260.270442ms)
+✔ Decision and collection event roll back together (2147.88438ms)
+✔ Old team schema migration preserves active member and dependent rows (791.371573ms)
+✔ FULL-05 checkpoint 01 exposes exactly the eight account destinations (2.853657ms)
+✔ FULL-05 checkpoint 01 keeps the simulation private and local (0.631425ms)
+✔ Additive migration preserves legacy login, expiry and logout (8.825706ms)
+✔ Eight failures limit attempts for fixed window, including correct password (3.805393ms)
+✔ Owner bootstrap stores salted hash, revokes legacy and disables fallback (1578.390821ms)
+✔ Rotation is explicit and revokes every owner session (3262.452487ms)
+✔ Invalid owner input and failed transaction do not alter access (391.612593ms)
+✔ Only a live individual owner may read instance status (1502.750247ms)
+✔ Only effective flag booleans are returned; no environment secrets or identities (764.882915ms)
+✔ Real team states and live sessions counted without modifying records (1567.912983ms)
+✔ Pendencies are counted from persisted facts and current custody only (3277.51535ms)
+✔ Migração repetível: saldo desconhecido não equivale a zero (6.749469ms)
+✔ Abertura, entradas e saídas conservam histórico e isolam produtos (2.361332ms)
+✔ Replay é idempotente e dados diferentes não substituem movimento (1.908502ms)
+✔ Revisão obsoleta, saldo negativo e excesso não escrevem (1.779952ms)
+✔ Validação, arquivo e produto inexistente recusam escrita (2.022636ms)
+✔ Falha de inserção reverte a operação (1.613087ms)
+✔ Saldo e movimentos persistem em ficheiro e segunda ligação observa revisão (2.459136ms)
+✔ Posições vêm do motor: físico, reservado e disponível; situações e contagens (1303.698187ms)
+✔ Filtros por situação, reservas, estado e nome; período usa os totais dos relatórios (1251.29158ms)
+✔ Histórico por produto: ordem, origem de proposta aprovada, período e produto inexistente (1229.004703ms)
+✔ Consultas só de leitura (1391.440977ms)
+✔ Every public failure uses the same destination and message (1.528399ms)
+✔ Owner unknown bucket and known invalid credentials produce identical public failure, distinct internal status (5183.380656ms)
+✔ Team login and activation do not reveal blocked versus invalid credentials publicly (5959.164835ms)
+✔ Unknown owner names share one bucket and cannot block the configured owner (5001.959458ms)
+✔ Known account throttles are isolated; success does not clear a different bucket (5936.379623ms)
+✔ Unknown team names are bounded and cannot block known member activation or login (4883.571292ms)
+✔ Targeted owner lock remains bounded; rotation clears owner buckets and revokes sessions (4743.462676ms)
+✔ Existing global team block expires without extension; revocation removes account bucket (1983.904212ms)
+✔ All failed outcomes target the same minimum duration regardless of work already done (16.233906ms)
+✔ Success is not delayed and failure above the floor does not wait again (1.38554ms)
+✔ Actual failure padding yields to the event loop and waits approximately the floor (602.263422ms)
+✔ Finance feedback uses fixed messages even for malicious or malformed parameters (1.941002ms)
+✔ Migration is repeatable, empty state and forged keys are safe (12.885154ms)
+✔ Real submissions, replay and manual history project exactly once (10.968848ms)
+✔ Custody events do not duplicate managed state history; rejected order leaves no event (9.572257ms)
+✔ Financial divergence and settlement use actual committed events (8.563472ms)
+✔ Pagination and unread counts preserve all events with tied timestamps (45.012121ms)
+✔ Read survives reopen; transaction rollback hides events and future events stay unread (9.338688ms)
+✔ Migração aditiva: links existentes ficam publicados, revisão 1; reexecução idempotente (5.371982ms)
+✔ Nova publicação regista a oferta publicada na mesma transacção (3.386797ms)
+✔ Pausa e reactivação persistem com revisão monotónica e histórico (14.006778ms)
+✔ Revisão obsoleta é recusada sem escrita em estado e texto (2.07275ms)
+✔ Edição editorial valida limites e nunca altera termos nem encomendas (2.965886ms)
+✔ Oferta pausada rejeita nova encomenda sem escrita; replay anterior preservado; reactivação aceita (4.001811ms)
+✔ Pausa concorrente por outra ligação: encomenda em curso termina antes; seguinte é recusada (6.383541ms)
+✔ Sem tabela de ofertas (base anterior), submissão continua a aceitar (1.068094ms)
+✔ Migração repetível não inventa histórico nem altera encomendas (5.826366ms)
+✔ Estado e histórico são gravados juntos sem alterar valores (1.928069ms)
+✔ Repetição, referência ausente e estado inválido não criam eventos (1.176578ms)
+✔ Falha de histórico reverte alteração da encomenda (1.84915ms)
+✔ Submissão fixa o total do servidor; replay devolve a referência original (7.616565ms)
+✔ Mesma chave com qualquer dado relevante diferente é conflito sem nova escrita (2.252317ms)
+✔ Oferta com bairro desactivado ignora o campo; chave é limitada ao slug (1.638115ms)
+✔ Dados inválidos, quantidade excessiva e oferta ausente não escrevem (1.285483ms)
+✔ Replay de pedido legado conserva snapshot e estado mesmo se oferta mudou (1.696605ms)
+✔ Falha SQLite faz rollback e permite retentar sem escrita parcial (2.239443ms)
+✔ Sem base ou sem proprietário: modo legado exige SELLER_PASSWORD forte (10.883327ms)
+✔ Proprietário configurado: SELLER_PASSWORD dispensado; se presente, aviso de que é ignorado (553.553272ms)
+✔ Leitura não altera a base e registo inválido ou ficheiro corrompido falham (512.764214ms)
+✔ Attendance prioritizes my claim and free work, and every open order remains reachable (25.784165ms)
+✔ Owner keeps historical tracked terminal orders and all active tasks (7.994155ms)
+✔ Pagination clamps invalid and out of range pages and preserves parameter filters (7.835908ms)
+✔ Reference alone, forged or malformed credential never reveals total (10.133049ms)
+✔ Only matching ref and original submission key authorize receipt; no PII returned (19.13764ms)
+✔ Exact replay regenerates the same receipt credential, conflicts do not authorize another order (8.390919ms)
+✔ Read snapshot stays consistent across a concurrent WAL write (5.698947ms)
+✔ Snapshot releases its own transaction on error and preserves enclosing transaction (1.162873ms)
+✔ Movement exports accept the exact limit and reject the sentinel or truncated history (23.644239ms)
+✔ Totais sem filtro coincidem com commercialTotals; conciliado vem da regra financeira (21.115793ms)
+✔ Período em dias de Maputo e agrupamentos dia/semana/mês (12.242017ms)
+✔ Produto e província somam ao resumo (19.630854ms)
+✔ Entregas reutilizam as etapas da central; inventário reflecte baixas (10.263864ms)
+✔ CSV por secção com cabeçalho, valores em MT e células perigosas neutralizadas; consultas só leitura (22.747867ms)
+✔ fila, contadores e exportação usam pedidos persistidos e o dia de Maputo (10.947217ms)
+✔ datas e parâmetros repetidos não alargam a selecção (2.843246ms)
+✔ CSV neutraliza fórmulas, isola delimitadores e conserva montantes (0.888648ms)
+✔ Reserva física e disponibilidade, replay, insuficiência (13.562155ms)
+✔ Saldo não registado não cria reservas (3.56946ms)
+✔ Entrega após expedição baixa uma vez e grava estado/histórico (7.312375ms)
+✔ Retorno confirmado permite nova tentativa sem segunda reserva (6.11143ms)
+✔ Cancelamento em custódia da loja liberta sem baixa (5.170624ms)
+✔ Falha no histórico reverte baixa e consumo da reserva (4.100276ms)
+✔ Reserva dentro da transacção do chamador pode ser revertida (3.350619ms)
+✔ Canonical order and scoped summary (5.632882ms)
+✔ Money and stock invariants (0.955584ms)
+✔ Context and filter isolation (0.74045ms)
+✔ Return filters and priority scope (2.261454ms)
+✔ Query truncation preserves well-formed UTF-16 (0.41527ms)
+✔ Legacy failures and lock onset are recorded, blocked attempts do not flood history (20.058298ms)
+✔ Owner events are attributed without recording arbitrary usernames or secrets (1904.873271ms)
+✔ Invitation, activation, authentication, logout and revocation are recorded without credentials (1808.488542ms)
+✔ Security feed authorizes seller only, filters and paginates without mutation (1062.555144ms)
+✔ Security events and business changes roll back together; retention is bounded (1577.394579ms)
+✔ Empty settings defaults, repeatable migration and no writes on reads (5.968232ms)
+✔ Settings normalized and preference applied with explicit filter override (2.086606ms)
+✔ Stale forms cannot overwrite the current configuration (1.502881ms)
+✔ Invalid or oversized fields and unapproved preferences do not persist (1.032026ms)
+✔ Failure rolls back and settings survive reopening a file DB (2.921433ms)
+✔ Checkout opt-in reserva e grava recibo atomicamente; replay não duplica (16.354316ms)
+✔ Stock partilhado por links e rejeição sem pedido órfão (3.549612ms)
+✔ Stock desconhecido recusa opt-in; modo anterior mantém compatibilidade (2.696982ms)
+✔ Movimento manual não invade reserva; alteração directa do estado não contorna custódia (5.230648ms)
+✔ Custódia idempotente após retorno: repetir despacho antigo não reexpede (5.128336ms)
+✔ Falha de registo de custódia reverte baixa e estado (3.473739ms)
+✔ Policy additive and off by default; zero is a known balance (2.854607ms)
+✔ Unknown stock and legacy open orders block enrolment (3.284014ms)
+✔ Enrolled product automatically reserves across its offers; replay safe (4.636472ms)
+✔ Custody revision blocks stale forms even with a fresh UUID (4.817722ms)
+✔ Enrolment never affects other products or retroactively creates reservations (14.586107ms)
+✔ Stock only may propose; owner only may decide; proposals are scoped (1924.210869ms)
+✔ Approval reuses inventory rules and commits one linked movement; exact retries are safe (1776.885364ms)
+✔ Approval rejects stale or reserved balance; rejection has no stock effect (1752.089821ms)
+✔ Revoked member cannot propose and outstanding proposal cannot be approved (1712.24204ms)
+✔ Approval rolls back inventory if request decision write fails (1743.812657ms)
+✔ Reject invalid and unknown counts; transaction helper cannot write outside transaction (1791.851941ms)
+✔ Legacy and unauthenticated sessions cannot create or list team; owner role cannot be assigned (864.381116ms)
+✔ Invite is one-time, expiring, hashed and creates non-owner session (1927.108689ms)
+✔ Role-specific data is read-only and excludes customer and price fields (1364.719862ms)
+✔ Revocation clears access and password; logout and expiry invalidate sessions (1882.853596ms)
+✔ Shared team throttle does not block owner and owner rotation revokes team sessions (5428.29492ms)
+✔ Activation and session issue roll back together on failure (1484.895038ms)
+✔ Atendimento: 250 orders over 3 pages of 100, newest first, same projection, no overlap (1637.626964ms)
+✔ Stock: 117 active products over 2 pages; archived excluded; physical/reserved projection kept (1442.842403ms)
+✔ Authorization unchanged: owner token, forged token and revoked member get nothing (1509.101403ms)
+ℹ tests 183
+ℹ suites 0
+ℹ pass 183
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 30747.791958
+
+## wtarget
+✔ Preserves unique export selectors, filters and empty values (2.101645ms)
+✔ Rejects repeated selectors even if the values are identical (0.438663ms)
+✔ Rejects duplicate dates and stock filters instead of silently selecting the last value (0.488817ms)
+✔ Recognizes URL-decoded duplicate keys and preserves literal plus characters (0.412274ms)
+✔ Handles arbitrary keys without mutating prototypes or reflecting input in errors (0.432442ms)
+✔ Attendance prioritizes my claim and free work, and every open order remains reachable (46.557029ms)
+✔ Owner keeps historical tracked terminal orders and all active tasks (10.299552ms)
+✔ Pagination clamps invalid and out of range pages and preserves parameter filters (11.281545ms)
+✔ Read snapshot stays consistent across a concurrent WAL write (14.39465ms)
+✔ Snapshot releases its own transaction on error and preserves enclosing transaction (1.822551ms)
+✔ Movement exports accept the exact limit and reject the sentinel or truncated history (49.896838ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 506.585952
+
+## wops
+test_expected_responses (__main__.SmokeTests.test_expected_responses) ... ok
+test_rejects_exposure_and_incorrect_headers (__main__.SmokeTests.test_rejects_exposure_and_incorrect_headers) ... ok
+test_refuses_overwrite (__main__.SnapshotTests.test_refuses_overwrite) ... ok
+test_rejects_orphan_and_removes_failed_snapshot (__main__.SnapshotTests.test_rejects_orphan_and_removes_failed_snapshot) ... ok
+test_snapshot_includes_committed_wal_and_excludes_uncommitted (__main__.SnapshotTests.test_snapshot_includes_committed_wal_and_excludes_uncommitted) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 8.587s
+
+OK
+
+## wbuild
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> build
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.mjs took 31ms
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 4.1s
+  Running TypeScript ...
+  Finished TypeScript in 14ms ...
+  Collecting page data using 8 workers ...
+  Generating static pages using 8 workers (0/6) ...
+  Generating static pages using 8 workers (1/6)
+  Generating static pages using 8 workers (2/6)
+  Generating static pages using 8 workers (4/6)
+✓ Generating static pages using 8 workers (6/6) in 297ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /c/[slug]
+├ ƒ /colaborador
+├ ƒ /gestao
+├ ƒ /gestao/actividade
+├ ƒ /gestao/actividade/seguranca
+├ ƒ /gestao/checkouts
+├ ƒ /gestao/checkouts/[slug]
+├ ƒ /gestao/checkouts/novo
+├ ƒ /gestao/clientes
+├ ƒ /gestao/clientes/[ref]
+├ ƒ /gestao/cobrancas
+├ ƒ /gestao/definicoes
+├ ƒ /gestao/encomendas
+├ ƒ /gestao/encomendas/[ref]
+├ ƒ /gestao/encomendas/exportar
+├ ƒ /gestao/entregas
+├ ƒ /gestao/equipa
+├ ƒ /gestao/equipa/atendimento
+├ ƒ /gestao/equipa/correccoes
+├ ƒ /gestao/equipa/estafetas
+├ ƒ /gestao/equipa/financeiro
+├ ƒ /gestao/instancia
+├ ƒ /gestao/notificacoes
+├ ƒ /gestao/produtos
+├ ƒ /gestao/produtos/[id]
+├ ƒ /gestao/produtos/[id]/editar
+├ ƒ /gestao/produtos/novo
+├ ƒ /gestao/publicar
+├ ƒ /gestao/relatorios
+├ ƒ /gestao/relatorios/exportar
+├ ƒ /gestao/revisao
+├ ƒ /gestao/revisao/[loja]/[papel]
+├ ƒ /gestao/revisao/[loja]/[papel]/conta/[vista]
+├ ƒ /gestao/revisao/[loja]/[papel]/encomendas/[ref]
+├ ƒ /gestao/revisao/[loja]/[papel]/operacao/[vista]
+├ ƒ /gestao/stock
+├ ƒ /gestao/stock/[id]
+├ ƒ /gestao/stock/exportar
+├ ○ /icon.svg
+├ ƒ /manus-routes.json
+├ ƒ /maqueta/[[...path]]
+└ ƒ /recebido
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+
+## inventory-write.log
+guest action replay status: 200
+PASS write: guest blocked, 10 +5 -2 = 13, three movements, -14 rejected, guest replay rejected
+
+## wfinal/inventory/test.log
+PASS verify: after restart balance 13 and three movements persisted
+
+## wfinal/commerce/test.log
+PASS: one product, two immutable links, preview without publication, 2098 MT purchase, same ref and persisted state
+
+## wfinal/activity/test.log
+  ok: guest redirected from activity, security history, stock and reports
+  ok: menu entries Stock, Relatórios, Actividade, Entregas open their pages and are marked active (desktop and mobile)
+  ok: activity: order/state/stock facts with links, category and exact-reference filters, invalid filters and impossible dates answered without errors; security history reachable
+PASS: 3 checks
+
+## wfinal/visualfixed/test.log
+  ok: list groups 3 formats of one phone+name, separates other name, flags shared phone
+  ok: record shows only the 3 orders of Ana Mussa, not Carlos on the shared phone
+  ok: record links to order detail
+  ok: unknown record 404
+  ok: guest cannot read customer list or record
+PASS: customer regressions, 24 screenshots without horizontal overflow or console errors
+
+## wfinal/extra4/test.log
+missing customer HTTP 404 location None
+PASS CSV encomendas valid 200, repeated 400, guest 401
+PASS CSV stock valid 200, repeated 400, guest 401
+PASS CSV relatorios valid 200, repeated 400, guest 401
+PASS individual owner, instance and activity at 390/1440
+
+## wfinal/reports/test.log
+  ok: guest and forged cookie: page redirects to login, CSV 401
+  ok: empty database shows empty states, no invented figures
+Traceback (most recent call last):
+  File "/workspace/scratch/97d2bcfd7f9f/orderx/tests/reports_browser.py", line 62, in <module>
+    creme, sabao = product("Creme Relatório", "999", "10"), product("Sabão Relatório", "200", "10")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/97d2bcfd7f9f/orderx/tests/reports_browser.py", line 55, in product
+    page.goto(url); page.get_by_label("Confirmo o saldo e autorizo a reserva automática").check(); page.get_by_role("button", name="Activar reservas").click()
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/sync_api/_generated.py", line 17773, in check
+    self._sync(
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_sync_base.py", line 115, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_locator.py", line 148, in check
+    return await self._frame.check(self._selector, strict=True, **params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 908, in check
+    await self._channel.send("check", self._timeout, locals_to_params(locals()))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 76, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 632, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.TimeoutError: Locator.check: Timeout 30000ms exceeded.
+Call log:
+  - waiting for get_by_label("Confirmo o saldo e autorizo a reserva automática")
+
+
+## wfinal/board/test.log
+  ok: guest: board and history redirect to login; CSV 401
+Traceback (most recent call last):
+  File "/workspace/scratch/97d2bcfd7f9f/orderx/tests/inventory_board_browser.py", line 69, in <module>
+    creme_url, creme, creme_slug = product("Creme Inventário", 5, enrol=True, checkout=True)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/97d2bcfd7f9f/orderx/tests/inventory_board_browser.py", line 54, in product
+    page.goto(url); page.get_by_label("Confirmo o saldo e autorizo a reserva automática").check(); page.get_by_role("button", name="Activar reservas").click()
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/sync_api/_generated.py", line 17773, in check
+    self._sync(
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_sync_base.py", line 115, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_locator.py", line 148, in check
+    return await self._frame.check(self._selector, strict=True, **params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 908, in check
+    await self._channel.send("check", self._timeout, locals_to_params(locals()))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 76, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 632, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.TimeoutError: Locator.check: Timeout 30000ms exceeded.
+Call log:
+  - waiting for get_by_label("Confirmo o saldo e autorizo a reserva automática")

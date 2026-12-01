@@ -102,7 +102,11 @@ with sync_playwright() as p:
     seller.get_by_role("link", name=r2, exact=True).click()
     expect(seller.get_by_role("heading", name="Ana Mussa", exact=True)).to_be_visible()
     print("  ok: record links to order detail")
-    assert seller.request.get(base + "/gestao/clientes/ENC-inexistente").status == 404
+    # Browser navigation uses the real Secure session cookie on loopback.
+    missing = seller.context.new_page()
+    response = missing.goto(base + "/gestao/clientes/ENC-inexistente")
+    assert response.status == 404, (response.status, missing.url)
+    missing.close()
     print("  ok: unknown record 404")
 
     anon = p.request.new_context()
