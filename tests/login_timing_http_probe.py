@@ -133,5 +133,35 @@ for k in (4, 6):
     C_[f"owner_known_x{k}"] = summary(burst(owner_req, owner_user, k)); post(owner_req, owner_user, owner_pass)
 results["phase_C_concurrency"] = C_
 
+# Phase D: repeated alternating bursts under controlled background load (unknown-name traffic at
+# ~4 req/s from another client). Compares per-burst medians: an oracle needs separable samples.
+import random
+stop = threading.Event()
+def background():
+    while not stop.is_set():
+        try: post(owner_req, unknown(), wrong())
+        except Exception: pass
+        time.sleep(0.25)
+bg = [threading.Thread(target=background) for _ in range(1)]
+for t in bg: t.start()
+rounds = int(os.environ.get("ORDERX_TIMING_ROUNDS", "10"))
+D = {"team_unknown_saturated": [], "team_known": [], "owner_unknown_saturated": [], "owner_known": []}
+for i in range(rounds):
+    order = list(D); random.shuffle(order)
+    for kind in order:
+        user = {"team_unknown_saturated": unknown(), "team_known": m[i % 4], "owner_unknown_saturated": unknown(), "owner_known": owner_user}[kind]
+        req = team_req if kind.startswith("team") else owner_req
+        D[kind].append(statistics.median(x for x, _ in burst(req, user, 4)))
+        if kind == "team_known": post(team_req, m[i % 4], members[m[i % 4]])
+        if kind == "owner_known": post(owner_req, owner_user, owner_pass)
+stop.set()
+for t in bg: t.join()
+def separable(a, b):
+    # Fraction of pairs where a < b (0.5 = indistinguishable; 0 or 1 = perfectly separable).
+    return round(sum((x < y) + 0.5 * (x == y) for x in a for y in b) / (len(a) * len(b)), 3)
+results["phase_D_bursts_under_load"] = {k: {"n": len(v), "min": round(min(v)), "median": round(statistics.median(v)), "max": round(max(v))} for k, v in D.items()}
+results["phase_D_separability"] = {"team_unknown_vs_known": separable(D["team_unknown_saturated"], D["team_known"]),
+                                   "owner_unknown_vs_known": separable(D["owner_unknown_saturated"], D["owner_known"])}
+
 json.dump(results, open(os.environ.get("ORDERX_TIMING_OUT", "timing.json"), "w"), indent=1)
 print(json.dumps(results, indent=1))
