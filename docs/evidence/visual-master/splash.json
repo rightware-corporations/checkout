@@ -1,0 +1,16 @@
+{
+ "owner_wrong_390": {
+  "splash_seen": true,
+  "alert": "Credenciais inválidas ou acesso temporariamente bloqueado.",
+  "url": "/gestao?erro=acesso"
+ },
+ "owner_ok_390": "/gestao",
+ "owner_wrong_1440": {
+  "splash_seen": true,
+  "alert": "Credenciais inválidas ou acesso temporariamente bloqueado.",
+  "url": "/gestao?erro=acesso"
+ },
+ "owner_ok_1440": "/gestao",
+ "nav_band": "seen",
+ "nav_after": 0
+}

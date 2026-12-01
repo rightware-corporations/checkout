@@ -28,19 +28,23 @@ OVERFLOW_JS = """() => { const w = document.documentElement.clientWidth; const b
     else if (!clip && r.right > w + 1) bad.push(name(el)); }
   return {scroll: document.documentElement.scrollWidth > w + 1, offenders: [...new Set(bad)].slice(0, 6), clipped: [...new Set(clipped)].slice(0, 6)}; }"""
 
-ref0 = demo["refs"][0]
-pid = demo["products"][0]["id"]
-slug = demo["products"][0]["slug"]
+EMPTY = not demo["products"]  # owner-only database: empty states of the static owner routes
+ref0 = demo["refs"][0] if demo["refs"] else "ENC-inexistente"
+pid = demo["products"][0]["id"] if demo["products"] else 0
+slug = demo["products"][0]["slug"] if demo["products"] else "naoexiste000000000"
 owner_routes = ["/gestao", "/gestao/actividade", "/gestao/actividade/seguranca", "/gestao/checkouts", f"/gestao/checkouts/{slug}",
                 "/gestao/checkouts/novo", "/gestao/clientes", "CUSTOMER", "/gestao/cobrancas", "/gestao/definicoes", "/gestao/encomendas",
                 f"/gestao/encomendas/{ref0}", "/gestao/entregas", "/gestao/equipa", "/gestao/equipa/atendimento", "/gestao/equipa/correccoes",
                 "/gestao/equipa/estafetas", "/gestao/equipa/financeiro", "/gestao/instancia", "/gestao/notificacoes", "/gestao/produtos",
                 f"/gestao/produtos/{pid}", f"/gestao/produtos/{pid}/editar", "/gestao/produtos/novo", "/gestao/publicar", "/gestao/relatorios",
                 "/gestao/stock", f"/gestao/stock/{pid}"]
-public_routes = [("anon", "/"), ("anon", "/gestao"), ("anon", "/colaborador"), ("anon", f"/c/{slug}"), ("anon", f"/c/{demo['paused_slug']}"),
+public_routes = [("anon", "/"), ("anon", "/gestao"), ("anon", "/colaborador"), ("anon", f"/c/{slug}"), ("anon", f"/c/{demo.get('paused_slug', slug)}"),
                  ("anon", "/c/naoexiste000000000"), ("anon", "/recebido"), ("anon", f"/c/{slug}?erro=stock"),
-                 ("anon", f"/c/{demo['paused_slug']}?erro=pausado")]
+                 ("anon", f"/c/{demo.get('paused_slug', slug)}?erro=pausado")]
 team = [(u, m) for u, m in demo["members"].items()]
+if EMPTY:
+    owner_routes = [r for r in owner_routes if r != "CUSTOMER" and not re.search(r"/(\d+|[0-9a-f]{18}|naoexiste0+|ENC-[^/]+)(/|$)", r)]
+    public_routes = [("anon", "/"), ("anon", "/gestao"), ("anon", "/colaborador")]
 
 
 def slugify(path):
@@ -87,7 +91,7 @@ with sync_playwright() as p:
         for w in WIDTHS:
             visit(m["role"], ("orderx_team", m["token"]), "/colaborador", w)
     # Buyer: real submission through the public form, then the receipt (creates fictitious orders).
-    for w in WIDTHS:
+    for w in ([] if EMPTY else WIDTHS):
         ctx = browser.new_context(viewport={"width": w, "height": HEIGHTS[w]}, device_scale_factor=1)
         page = ctx.new_page(); errors = []
         page.on("console", lambda m: errors.append(m.text[:200]) if m.type == "error" else None)

@@ -135,3 +135,7 @@ body{background:var(--ox-v1-canvas)}
 .ox-workspace .ox-desk button.ox-secondary{background:var(--ox-surface);color:var(--ox-action);border:1px solid var(--ox-border)}
 .ox-workspace .ox-desk button.ox-danger{background:var(--ox-surface);color:var(--ox-errorText);border:1px solid #E7B9C0}
 .ox-workspace .ox-desk button.ox-danger:hover{background:var(--ox-errorSurface)}
+/* CP06: compact product thumbnails keep the icon and move the caption to assistive text only. */
+.ox-workspace .ox-product-photo{container-type:inline-size}
+@container (max-width:88px){.ox-product-photo span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}}
+.ox-workspace input[type="date"]:focus-within,.ox-workspace input[type="date"]:focus{outline:3px solid var(--ox-action);outline-offset:2px}

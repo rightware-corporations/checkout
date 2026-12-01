@@ -1,7 +1,7 @@
 # 18 — OX-VISUAL-MASTER-01 (Claude)
 
 Branch autorizada: `feat/orderx-visual-v1`. RC01 (`feat/orderx-full-integration`) **não é modificada**.
-HEAD inicial: `3ad79e3827c4c124a7a6e17904110f89a171b841` (contém o tip RC01 `88f5fa8`). HEAD final: actualizado a cada checkpoint.
+HEAD inicial: `3ad79e3827c4c124a7a6e17904110f89a171b841` (contém o tip RC01 `88f5fa8`). Commits: CP00 `f468618`, CP01–CP05 `439494f`, CP06/CP07 = commit que contém esta linha (ver `git log`).
 
 ## Estado dos checkpoints
 
@@ -13,8 +13,8 @@ HEAD inicial: `3ad79e3827c4c124a7a6e17904110f89a171b841` (contém o tip RC01 `88
 | CP03 | Operações e administração | concluído (refinamento) |
 | CP04 | Colaboradores | concluído |
 | CP05 | Comprador | concluído |
-| CP06 | Auditoria visual e funcional integrada | pendente |
-| CP07 | Preview privado e entrega | pendente (sem infraestrutura autorizada) |
+| CP06 | Auditoria visual e funcional integrada | concluído |
+| CP07 | Preview privado e entrega | entrega no branch concluída; preview HTTPS **bloqueado: sem infraestrutura autorizada** |
 
 ## CP00 — reconciliação
 
@@ -82,7 +82,7 @@ O conceito 01 mostra um ecrã de marca. Um splash de página inteira na carga in
 | VB06 | Corrigido: harness faz a submissão real e captura o recibo nas 3 larguras |
 | VD01 | Novo, corrigido: formulário do estafeta a 390 cortado por `overflow:hidden` — detector do harness alargado para conteúdo cortado |
 
-### Verificações executadas (CP05, build final deste commit)
+### Verificações executadas (CP05, commit 439494f)
 
 | Verificação | Resultado |
 |---|---|
@@ -95,6 +95,57 @@ Falha encontrada e corrigida durante a regressão: `identity_session` localiza a
 
 Nota operacional: `checkout_lifecycle_browser.py` escreve `c03b-evidence/` na raiz por defeito; usar `ORDERX_C03B_EVIDENCE_DIR` fora do repositório (pasta removida, não publicada).
 
+## CP06 — auditoria integrada (build final)
+
+Correcções do CP06: miniatura “Sem fotografia” cortada a 390 px (legenda passa a texto acessível em miniaturas ≤88 px); foco dos campos de data. Seeder com modo `empty` e dados de stress (nome com 113 caracteres, 1 250 000,00 MT, total de 3 750 450,00 MT).
+
+| Verificação | Resultado |
+|---|---|
+| `next build` / unitários | OK / 183 de 183 |
+| Capturas flags ON (base descartável) | 126; 0 scroll; 0 corte; 0 hidratação; 0 erros |
+| Capturas flags OFF (configuração por defeito) | 126; 0 scroll; 0 corte; 0 hidratação; 0 erros |
+| Estados vazios (base só com proprietário) | 75; 0 scroll; 0 corte; 0 erros |
+| Foco por teclado (`focus_probe`, 11 ecrãs × 390/1440, 40 Tabs cada) | 22/22 sem elementos focados invisíveis |
+| Contraste (pares em uso) | mínimo 5,76:1 (secundário sobre fundo); todos ≥ AA |
+| Splash | visível só durante o pedido real; erro → alerta uniforme; sucesso → `/gestao`; banda de navegação removida após navegar |
+| Contratos HTTP | `/` `/gestao` `/colaborador` 200; `/gestao/encomendas` e `/gestao/equipa` sem sessão 307; `/c/<inexistente>`, `/recebido` sem cookie, `/gestao/revisao`, `/gestao/revisao/a/b`, `/maqueta`, `/%6Daqueta`, `/manus-routes.json` 404 |
+| Regressão (13 ensaios, base descartável cada) | todos PASS (ver CP05; repetidos neste build) |
+
+Evidências publicadas (dados fictícios, sem segredos): `docs/evidence/visual-master/` — matrizes ON/OFF/vazio, foco, splash e 47 capturas reais (13 ecrãs-chave + checkout × 390/820/1440, splash × 2). Conjunto integral (≈330 capturas) no scratchpad da sessão, não publicado.
+
+## Matriz de cobertura V01–V08
+
+| Grupo | Ecrãs | Estado |
+|---|---|---|
+| V01 Identidade/fundação | tokens, logótipo oficial, Manrope, estados, foco, selecção | coberto |
+| V02 Entrada | splash (pedido real), landing, login proprietário, login colaborador, activação de convite | coberto |
+| V03 Proprietário | resumo (com dados e vazio) | coberto |
+| V04 Comércio | catálogo, produto, edição, novo, publicar, checkouts, checkout, clientes, ficha de cliente, encomendas, encomenda | capturados e auditados; refinamento sistémico (filtros, confirmações, miniaturas) |
+| V05 Operações | stock, ficha de stock, entregas, cobranças, notificações, actividade, segurança, relatórios | capturados e auditados; sem defeitos de layout |
+| V06 Administração | equipa, atendimento, correcções, financeiro, estafetas, instância, definições | coberto (hierarquia de acções, estados legíveis) |
+| V07 Colaboradores | atendimento, stock, financeiro, estafeta | coberto (estrutura nova) |
+| V08 Comprador | checkout, checkout pausado, erro de stock, erro de pausa, 404, recibo | coberto |
+
+Módulos do quadro conceptual sem funcionalidade real (gráficos, métricas extra) **não** foram criados.
+
+## Matriz de qualidade (autoavaliação, 100 pontos)
+
+| Critério | Máx. | Pontos | Fundamento |
+|---|---|---|---|
+| Fidelidade ao conceito | 25 | 21 | Paleta, logótipo, rail navy, splash, colaboradores e comprador alinhados; mantidos eyebrows e composição existente das páginas de comércio (refinamento, não redesenho) |
+| Hierarquia | 15 | 13 | Acções primária/secundária/destrutiva distintas; fila principal primeiro; páginas de detalhe ainda densas |
+| Consistência | 15 | 12 | Tokens únicos; persistem três camadas CSS (`global` → `foundation` → `visual-v1`) |
+| Responsividade | 15 | 14 | 0 scroll/corte nas 3 larguras com textos longos e valores elevados; referências UUID quebram a 390 |
+| Usabilidade/acessibilidade | 15 | 14 | Foco visível 22/22; contraste AA; splash `role=status`; nomes acessíveis preservados |
+| Código | 15 | 11 | Sem dependências, só apresentação; dívida: `foundation.css` (26 KB de sobreposições) por consolidar |
+| **Total** | 100 | **85** | **Abaixo do alvo de 90.** Para atingir 90, é preciso consolidar as camadas CSS num único sistema e rever a densidade das páginas de detalhe, com regressão integral: trabalho dedicado, não executado nesta sessão |
+
+## CP07 — entrega
+
+- Código visual e build de produção no branch autorizado `feat/orderx-visual-v1`; RC01 `88f5fa8` contida e inalterada; sem merge, deploy ou force push.
+- **Preview HTTPS privado: não executado.** Não existe infraestrutura autorizada; exige autorização do operador (host, domínio, acesso restrito).
+- Acesso de demonstração (5 perfis + comprador): gerado pelo `seed_demo.mjs` numa base descartável; as credenciais ficam só num JSON 0600 fora do repositório e devem ser entregues ao operador por canal privado. Nenhuma credencial em Git ou nas evidências.
+
 ## Próxima acção
 
-CP06: auditoria integrada — capturas com as flags por defeito (OFF), percurso de teclado e foco visível nos ecrãs principais, textos longos e valores elevados, estados vazios (base nova), contraste medido; matriz de qualidade de 100 pontos. CP07: sem infraestrutura de preview privado autorizada — fica pendente de autorização do operador.
+Gate do operador: aprovar ou rever o visual (85/100, abaixo do alvo de 90), decidir a consolidação CSS (necessária para ≥90) e autorizar, se pretender, infraestrutura de preview privado.

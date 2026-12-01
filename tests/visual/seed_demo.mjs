@@ -8,7 +8,7 @@ import { pathToFileURL, fileURLToPath } from "node:url";
 import { randomUUID, randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 
-const [dbPath, outPath] = process.argv.slice(2);
+const [dbPath, outPath, mode] = process.argv.slice(2); // mode "empty": owner only (empty states)
 if (!dbPath || !outPath || existsSync(dbPath)) throw new Error("usage: seed_demo.mjs <NEW db path> <out json>");
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const backend = join(root, "src/backend");
@@ -43,6 +43,10 @@ out.owner.token = authenticate(conn, out.owner).token;
 const s = storeSettings(conn);
 ok(saveSettings(conn, { revision: s.revision, name: "Loja Demonstração Maputo", phone: "+258 84 000 0000", email: "loja@exemplo.invalid", notification_filter: s.notification_filter }), "settings");
 
+if (mode === "empty") {
+  conn.close(); writeFileSync(outPath, JSON.stringify({ ...out, refs: [], products: [], members: {} }, null, 1), { mode: 0o600 });
+  console.log("empty demo seeded: owner only"); process.exit(0);
+}
 const roles = { "ana.atendimento": "atendimento", "rui.stock": "stock", "eva.financeiro": "financeiro", "joao.estafeta": "estafeta" };
 for (const [username, role] of Object.entries(roles)) {
   const code = inviteMember(conn, { ownerToken: out.owner.token, username, role }).code;
@@ -58,6 +62,8 @@ const catalog = [
   ["Monitor 24\" IPS", 899000, "Full HD, 75 Hz.", null, false],
   ["Carregador USB-C 65 W", 129000, "", 30, false],
   ["Cabo HDMI 2 m", 25000, "", 0, false],
+  // Stress: long name and large value (layout coverage for long texts and big figures).
+  ["Conjunto Profissional de Ferramentas Eléctricas Sem Fios com Bateria de Lítio de Longa Duração e Maleta Reforçada", 125000000, "Descrição longa de demonstração para verificar quebras de linha em ecrãs estreitos e largos.", null, false],
 ];
 const products = [];
 for (const [name, price, description, stock, managed] of catalog) {
@@ -75,7 +81,7 @@ const buyers = [["Maria Dlamini", "Maputo", "Maputo"], ["Carlos Mavie", "Maputo"
   ["Luísa Nhantumbo", "Inhambane", "Maxixe"], ["Pedro Cossa", "Maputo", "Maputo"], ["Teresa Mondlane", "Nampula", "Nampula"], ["Rafael Sitoe", "Maputo", "Boane"]];
 const orders = [];
 const buy = (p, qty, b) => { const r = submitOrder(conn, { slug: p.slug, submission: randomUUID(), qty, name: b[0], phone: "84" + String(1000000 + orders.length * 7919).slice(-7), province: b[1], city: b[2], bairro: "Central", address: "Av. Exemplo, " + (100 + orders.length) }); ok(r, "order"); orders.push({ ref: r.ref, product: p }); return r.ref; };
-const plan = [[0, 1], [0, 2], [1, 1], [0, 1], [1, 2], [2, 1], [3, 1], [3, 1], [2, 2], [5, 3], [3, 1], [1, 1]];
+const plan = [[0, 1], [0, 2], [1, 1], [0, 1], [1, 2], [2, 1], [3, 1], [3, 1], [2, 2], [5, 3], [3, 1], [1, 1], [6, 3]];
 plan.forEach(([pi, q], i) => buy(products[pi], q, buyers[i % buyers.length]));
 const go = (ref, ev) => ok(transitionReservation(conn, ref, ev, randomUUID()), "custody " + ev);
 go(orders[0].ref, "dispatch"); go(orders[0].ref, "deliver");
