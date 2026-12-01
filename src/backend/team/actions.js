@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { db } from "../persistence/sqlite";
 import { closeSession } from "../identity/session";
 import { loginDestination } from "../identity/login-response.mjs";
+import { loginStarted, padLoginFailure } from "../identity/login-timing.mjs";
 import { inviteMember, revokeMember, activateMember, authenticateMember, closeTeamSession } from "./repository.mjs";
 
 const value=(form,key)=>typeof form.get(key)==="string"?form.get(key):"";
@@ -19,6 +20,7 @@ export async function removeMember(username,form){
   redirect("/gestao/equipa?result="+status);
 }
 export async function enterTeam(mode,form){
+  const started=loginStarted();
   let result;
   try{
     const args={username:value(form,"username"),password:value(form,"password")};
@@ -30,6 +32,7 @@ export async function enterTeam(mode,form){
       jar.set("orderx_team",result.token,{httpOnly:true,sameSite:"lax",secure:process.env.NODE_ENV==="production",path:"/",maxAge:28800});
     }
   }catch{result={status:"error"};}
+  await padLoginFailure(started,result?.status);
   redirect(loginDestination("team",result?.status));
 }
 export async function leaveTeam(){
