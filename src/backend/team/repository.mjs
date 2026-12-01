@@ -1,5 +1,6 @@
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-import { ownerConfigured, sessionValid } from '../identity/repository.mjs';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { ownerConfigured, sessionValid, kdfInput } from '../identity/repository.mjs';
+import { deriveKey, deriveKeySync, DUMMY_SALT, KdfBusyError } from '../identity/kdf.mjs';
 import { ensureLoginThrottle, throttleSubject, activeThrottle, failThrottle, clearThrottle, loginLimit } from '../identity/throttle.mjs';
 import { ensureSecurityEvents, recordSecurityEvent, recordSecurityFailure } from '../identity/security-events.mjs';
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -7,7 +8,7 @@ const digest=token=>hash('team:'+token);
 const normalize=value=>typeof value==='string'?value.trim().toLowerCase():'';
 const tokenValid=value=>typeof value==='string'&&/^[0-9a-f]{64}$/.test(value);
 const passwordValid=value=>typeof value==='string'&&Buffer.byteLength(value)>=16&&Buffer.byteLength(value)<=256;
-const derive=(value,salt)=>scryptSync(value,Buffer.from(salt,'hex'),64,{N:32768,r:8,p:3,maxmem:64*1024*1024}).toString('hex');
+const derive=deriveKeySync;
 const same=(a,b)=>timingSafeEqual(Buffer.from(a,'hex'),Buffer.from(b,'hex'));
 export const teamRoles=Object.freeze(['atendimento','stock','financeiro','estafeta']);
 const memberSchema=`CREATE TABLE IF NOT EXISTS team_members (
@@ -99,30 +100,59 @@ function issue(conn,username,now,action){
   conn.exec('DELETE FROM team_attempts');clearThrottle(conn,'team',throttleSubject(username));
   recordSecurityEvent(conn,'team',throttleSubject(username),action,now);return {status:'ok',token};
 }
-export function activateMember(conn,{username,code,password,now=Date.now()}){
-  if(!Number.isSafeInteger(now)||now<0)return {status:'invalid'};
+// Activation and login settle in one write transaction that re-reads the throttle and the
+// member record; the derivation is computed beforehand, outside any transaction.
+function settleActivation(conn,{username,code,password,now,salt,derived}){
   return atomic(conn,()=>{
     const {subject,active}=memberThrottle(conn,username,now);
     if(legacyBlocked(conn,now)||active?.failures>=loginLimit)return {status:'limited'};
     if(!ownerConfigured(conn)||!tokenValid(code)||!passwordValid(password))return failMember(conn,subject,active,now,'activation_failed');
     const row=conn.prepare("SELECT * FROM team_members WHERE username=? AND state='pending' AND invite_expires>?").get(normalize(username),now);
     if(!row||!same(hash(code),row.invite_digest))return failMember(conn,subject,active,now,'activation_failed');
-    const salt=randomBytes(16).toString('hex');
-    conn.prepare("UPDATE team_members SET state='active',invite_digest=NULL,invite_expires=NULL,salt=?,password_hash=? WHERE username=?").run(salt,derive(password,salt),row.username);
+    conn.prepare("UPDATE team_members SET state='active',invite_digest=NULL,invite_expires=NULL,salt=?,password_hash=? WHERE username=?").run(salt,derived,row.username);
     return issue(conn,row.username,now,'activation_ok');
   });
 }
-export function authenticateMember(conn,{username,password,now=Date.now()}){
-  if(!Number.isSafeInteger(now)||now<0)return {status:'invalid'};
+function settleLogin(conn,{username,password,now,salt,derived}){
   return atomic(conn,()=>{
     const {subject,active}=memberThrottle(conn,username,now);
     if(legacyBlocked(conn,now)||active?.failures>=loginLimit)return {status:'limited'};
     if(!ownerConfigured(conn)||typeof password!=='string'||Buffer.byteLength(password)>256)return failMember(conn,subject,active,now,'login_failed');
     const row=conn.prepare("SELECT * FROM team_members WHERE username=? AND state='active'").get(normalize(username));
-    const derived=derive(password,row?.salt??'00000000000000000000000000000000');
-    if(!row||!same(derived,row.password_hash))return failMember(conn,subject,active,now,'login_failed');
+    // Revocation or a credential change between the phases makes the salt differ: fail safely.
+    if(!row||row.salt!==salt||typeof derived!=='string'||!same(derived,row.password_hash))return failMember(conn,subject,active,now,'login_failed');
     return issue(conn,row.username,now,'login_ok');
   });
+}
+const memberSalt=(conn,username)=>conn.prepare("SELECT salt FROM team_members WHERE username=? AND state='active'").get(normalize(username))?.salt??null;
+// Synchronous variants for offline scripts and unit tests.
+export function activateMember(conn,{username,code,password,now=Date.now()}){
+  if(!Number.isSafeInteger(now)||now<0)return {status:'invalid'};
+  const salt=randomBytes(16).toString('hex');
+  return settleActivation(conn,{username,code,password,now,salt,derived:passwordValid(password)?derive(password,salt):null});
+}
+export function authenticateMember(conn,{username,password,now=Date.now()}){
+  if(!Number.isSafeInteger(now)||now<0)return {status:'invalid'};
+  const salt=memberSalt(conn,username);
+  return settleLogin(conn,{username,password,now,salt,derived:derive(kdfInput(password),salt??DUMMY_SALT)});
+}
+// Request paths: exactly one derivation per attempt through the bounded KDF gate, whatever
+// the username, invite or lockout state. Overload returns 'busy' without touching counters.
+export async function activateMemberAsync(conn,{username,code,password,now=Date.now()}){
+  if(!Number.isSafeInteger(now)||now<0)return {status:'invalid'};
+  const salt=randomBytes(16).toString('hex');
+  let derived;
+  try{derived=await deriveKey(kdfInput(password),salt);}
+  catch(error){if(error instanceof KdfBusyError)return {status:'busy'};throw error;}
+  return settleActivation(conn,{username,code,password,now,salt,derived:passwordValid(password)?derived:null});
+}
+export async function authenticateMemberAsync(conn,{username,password,now=Date.now()}){
+  if(!Number.isSafeInteger(now)||now<0)return {status:'invalid'};
+  const salt=memberSalt(conn,username);
+  let derived;
+  try{derived=await deriveKey(kdfInput(password),salt??DUMMY_SALT);}
+  catch(error){if(error instanceof KdfBusyError)return {status:'busy'};throw error;}
+  return settleLogin(conn,{username,password,now,salt,derived});
 }
 export function teamPrincipal(conn,token,now=Date.now()){
   if(!tokenValid(token)||!ownerConfigured(conn))return null;

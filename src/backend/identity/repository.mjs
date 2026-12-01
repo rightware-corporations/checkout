@@ -1,4 +1,5 @@
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { deriveKey, deriveKeySync, DUMMY_SALT, KdfBusyError } from './kdf.mjs';
 import { ensureLoginThrottle, throttleSubject, activeThrottle, failThrottle, clearThrottle, loginLimit } from './throttle.mjs';
 import { ensureSecurityEvents, recordSecurityEvent, recordSecurityFailure } from './security-events.mjs';
 const windowMs=5*60*1000, maxFailures=8, sessionMs=8*60*60*1000;
@@ -7,7 +8,9 @@ const equal=(a,b)=>timingSafeEqual(Buffer.from(a,'hex'),Buffer.from(b,'hex'));
 const validPassword=p=>typeof p==='string'&&Buffer.byteLength(p)>=16&&Buffer.byteLength(p)<=256;
 const normalize=u=>typeof u==='string'?u.trim().toLowerCase():'';
 const validUsername=u=>/^[a-z0-9][a-z0-9._@+-]{2,119}$/.test(u);
-const derive=(password,salt)=>scryptSync(password,Buffer.from(salt,'hex'),64,{N:32768,r:8,p:3,maxmem:64*1024*1024}).toString('hex');
+const derive=deriveKeySync;
+// Bounded input for derivations: invalid or oversized passwords still cost one derivation.
+export const kdfInput=p=>typeof p==='string'&&Buffer.byteLength(p)<=256?p:'';
 export function ensureIdentity(conn){
   conn.exec(`CREATE TABLE IF NOT EXISTS identity_owner (
     id INTEGER PRIMARY KEY CHECK(id=1),username TEXT NOT NULL UNIQUE,
@@ -40,9 +43,13 @@ export function configureOwner(conn,{username,password,rotate=false}){
 }
 const sessionDigest=(token,owner)=>hash(owner?'owner:'+token:token);
 // Legacy remains store-wide; configured owners have a separate unknown-account bucket.
-// Authentication, throttle and session issuance share the write transaction.
-export function authenticate(conn,{username='',password,legacyPassword,now=Date.now()}){
-  if(!Number.isSafeInteger(now)||now<0)return {status:'invalid'};
+// Three phases: a short read, the password derivation OUTSIDE any transaction, then one
+// write transaction that re-reads the throttle and the owner record before deciding, so
+// counters, lockouts, rotation and session issuance stay atomic and race-free.
+function ownerSnapshot(conn){
+  return conn.prepare('SELECT username,salt FROM identity_owner WHERE id=1').get()??null;
+}
+function settleOwnerAttempt(conn,{username,password,legacyPassword,now,salt,derived}){
   return atomic(conn,()=>{
     const a=conn.prepare('SELECT failures,until_ms FROM identity_attempts WHERE id=1').get();
     const active=a&&a.until_ms>now?a:null;
@@ -53,7 +60,8 @@ export function authenticate(conn,{username='',password,legacyPassword,now=Date.
     if(scoped&&scoped.failures>=loginLimit)return {status:'limited'};
     let ok=false;
     if(typeof password==='string'&&Buffer.byteLength(password)<=256){
-      if(owner){const derived=derive(password,owner.salt);ok=equal(derived,owner.password_hash)&&normalize(username)===owner.username;}
+      // A rotation between the phases changes the salt: the attempt then fails safely.
+      if(owner){ok=salt===owner.salt&&typeof derived==='string'&&equal(derived,owner.password_hash)&&normalize(username)===owner.username;}
       else if(typeof legacyPassword==='string'&&legacyPassword.length>=12){ok=equal(hash(password),hash(legacyPassword));}
     }
     if(!ok){
@@ -74,6 +82,27 @@ export function authenticate(conn,{username='',password,legacyPassword,now=Date.
     recordSecurityEvent(conn,owner?'owner':'legacy',owner?subject:'legacy','login_ok',now);
     return {status:'ok',token};
   });
+}
+// Synchronous variant for offline scripts and unit tests (blocks the caller during scrypt).
+export function authenticate(conn,{username='',password,legacyPassword,now=Date.now()}){
+  if(!Number.isSafeInteger(now)||now<0)return {status:'invalid'};
+  const owner=ownerSnapshot(conn);
+  const derived=owner?derive(kdfInput(password),owner.salt):null;
+  return settleOwnerAttempt(conn,{username,password,legacyPassword,now,salt:owner?.salt,derived});
+}
+// Request path: the derivation runs off the event loop behind the bounded KDF gate and is
+// performed for every owner-mode attempt, including unknown usernames and locked buckets.
+export async function authenticateAsync(conn,{username='',password,legacyPassword,now=Date.now()}){
+  if(!Number.isSafeInteger(now)||now<0)return {status:'invalid'};
+  const owner=ownerSnapshot(conn);
+  let derived=null,busy=false;
+  if(owner){
+    try{derived=await deriveKey(kdfInput(password),owner.salt??DUMMY_SALT);}
+    catch(error){if(!(error instanceof KdfBusyError))throw error;busy=true;}
+  }
+  // Overload is not evidence against the account: no counter, no session, same public reply.
+  if(busy)return {status:'busy'};
+  return settleOwnerAttempt(conn,{username,password,legacyPassword,now,salt:owner?.salt,derived});
 }
 export function sessionValid(conn,token,now=Date.now()){
   if(typeof token!=='string'||!/^[0-9a-f]{64}$/.test(token))return false;

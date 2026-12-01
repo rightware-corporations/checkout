@@ -385,3 +385,7 @@ Fechada a convidado, cookies de equipa, token de equipa como `seller` e cookie f
 
 ### Ficheiros de teste novos
 `tests/login_timing_http_probe.py`, `tests/courier_browser.py`, `tests/instance_admin_browser.py`; evidência `docs/evidence/qa09-r1/`.
+
+---
+## FULL-QA-10 · CLA-01..04 (WIP)
+Entrada `abb08de` (168/168 Node 24). CLA-01: `src/backend/identity/kdf.mjs` (scrypt assíncrono, semáforo 2 + fila 64), autenticação em 3 fases (leitura → derivação fora de transacção → escrita atómica que revalida throttle/salt/estado) para proprietário, login e activação de equipa; derivação em todos os caminhos (desconhecido/bloqueado); sobrecarga → `busy` sem contar falha. CLA-02: uma identidade por navegador (`replaceBrowserIdentity`) só após sucesso; logout fecha ambos. `tests/auth_async.test.mjs` 7/7. HTTP/Chromium e CLA-03 NOT_RUN neste checkpoint.

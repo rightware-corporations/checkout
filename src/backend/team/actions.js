@@ -2,10 +2,10 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "../persistence/sqlite";
-import { closeSession } from "../identity/session";
+import { replaceBrowserIdentity } from "../identity/session";
 import { loginDestination } from "../identity/login-response.mjs";
 import { loginStarted, padLoginFailure } from "../identity/login-timing.mjs";
-import { inviteMember, revokeMember, activateMember, authenticateMember, closeTeamSession } from "./repository.mjs";
+import { inviteMember, revokeMember, activateMemberAsync, authenticateMemberAsync } from "./repository.mjs";
 
 const value=(form,key)=>typeof form.get(key)==="string"?form.get(key):"";
 export async function createInvite(_previous,form){
@@ -24,11 +24,11 @@ export async function enterTeam(mode,form){
   let result;
   try{
     const args={username:value(form,"username"),password:value(form,"password")};
-    result=mode==="activate"?activateMember(db(),{...args,code:value(form,"code")}):authenticateMember(db(),args);
+    result=mode==="activate"?await activateMemberAsync(db(),{...args,code:value(form,"code")}):await authenticateMemberAsync(db(),args);
     if(result.status==="ok"){
-      await closeSession();
+      // One identity per browser: revoke whatever this browser held (owner or team) only now.
       const jar=await cookies();
-      closeTeamSession(db(),jar.get("orderx_team")?.value);
+      await replaceBrowserIdentity(jar);
       jar.set("orderx_team",result.token,{httpOnly:true,sameSite:"lax",secure:process.env.NODE_ENV==="production",path:"/",maxAge:28800});
     }
   }catch{result={status:"error"};}
@@ -36,5 +36,5 @@ export async function enterTeam(mode,form){
   redirect(loginDestination("team",result?.status));
 }
 export async function leaveTeam(){
-  const jar=await cookies();closeTeamSession(db(),jar.get("orderx_team")?.value);jar.delete("orderx_team");redirect("/colaborador");
+  await replaceBrowserIdentity(await cookies());redirect("/colaborador");
 }
