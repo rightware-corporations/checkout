@@ -9,8 +9,8 @@ export default async function Page({ searchParams }) {
   const o=receiptFor(db(),ref,(await cookies()).get(receiptCookie)?.value);
   if (!o) notFound();
   return (
-    <main className="narrow"><a className="brand" href="/"><img src="/brand/positivo.svg" alt="ORDERX"/></a><p className="eyebrow">CHECKOUT · ENCOMENDAS</p>
-      <h1>Encomenda recebida</h1>
+    <main className="narrow ox-v1-checkout ox-v1-receipt"><a className="brand" href="/"><img src="/brand/positivo.svg" alt="ORDERX"/></a><p className="eyebrow">CHECKOUT · ENCOMENDAS</p>
+      <span className="ox-v1-confirmation" aria-hidden="true">✓</span><h1>Encomenda recebida</h1>
       <p>
         Total encomendado <strong>{money(o.total)}</strong>
       </p>

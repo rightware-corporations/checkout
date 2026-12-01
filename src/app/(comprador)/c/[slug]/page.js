@@ -18,7 +18,7 @@ export default async function Page({ params, searchParams }) {
       <h1>{l.headline || l.title}</h1>
       {l.headline && <p className="product-name">{l.title}</p>}</>;
   if (l.state === "paused") return (
-    <main className="narrow">{header}
+    <main className="narrow ox-v1-checkout">{header}
       <section role="status" aria-live="polite">
         <h2>Checkout temporariamente pausado</h2>
         {erro === "pausado" && <p role="alert">A loja pausou este checkout antes de a encomenda ser registada. Nenhum pedido foi criado.</p>}
@@ -28,7 +28,7 @@ export default async function Page({ params, searchParams }) {
     </main>
   );
   return (
-    <main className="narrow">{header}
+    <main className="narrow ox-v1-checkout">{header}
       <p className="price">{money(l.price)} por unidade</p>
       {l.description && <p className="offer-description" style={{ whiteSpace: "pre-line" }}>{l.description}</p>}
       <section>

@@ -1,6 +1,7 @@
 import "@/frontend/styles/global.css";
+import "@/frontend/styles/visual-v1.css";
 export const metadata = {
-  title: "Encomendas",
+  title: "ORDERX — Gestão de encomendas",
   robots: { index: false, follow: false },
 };
 export default function Layout({ children }) {
