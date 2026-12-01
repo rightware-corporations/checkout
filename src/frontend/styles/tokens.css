@@ -8,6 +8,7 @@
   --ox-text: #142A40;
   --ox-secondaryText: #506279;
   --ox-border: #CFD9E6;
+  --ox-fieldBorder: #718399; /* form control boundary: 3.9:1 on white, 3.6:1 on canvas (WCAG 1.4.11) */
   --ox-successText: #155538;
   --ox-successSurface: #DFF3E8;
   --ox-pendingText: #754400;

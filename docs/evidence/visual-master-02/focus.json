@@ -1,0 +1,112 @@
+{
+ "anon /gestao 390": {
+  "focused": 35,
+  "first": "A",
+  "no_ring": []
+ },
+ "anon /colaborador 390": {
+  "focused": 35,
+  "first": "A",
+  "no_ring": []
+ },
+ "anon / 390": {
+  "focused": 35,
+  "first": "A ORDERX",
+  "no_ring": []
+ },
+ "anon /c/17393bc7b090694bd2 390": {
+  "focused": 36,
+  "first": "A",
+  "no_ring": []
+ },
+ "owner /gestao 390": {
+  "focused": 38,
+  "first": "A Saltar para conteúdo",
+  "no_ring": []
+ },
+ "owner /gestao/encomendas 390": {
+  "focused": 39,
+  "first": "A Saltar para conteúdo",
+  "no_ring": []
+ },
+ "owner /gestao/equipa 390": {
+  "focused": 39,
+  "first": "A Saltar para conteúdo",
+  "no_ring": []
+ },
+ "atendimento /colaborador 390": {
+  "focused": 39,
+  "first": "BUTTON Sair",
+  "no_ring": []
+ },
+ "stock /colaborador 390": {
+  "focused": 39,
+  "first": "BUTTON Sair",
+  "no_ring": []
+ },
+ "financeiro /colaborador 390": {
+  "focused": 21,
+  "first": "BUTTON Sair",
+  "no_ring": []
+ },
+ "estafeta /colaborador 390": {
+  "focused": 21,
+  "first": "BUTTON Sair",
+  "no_ring": []
+ },
+ "anon /gestao 1440": {
+  "focused": 35,
+  "first": "A",
+  "no_ring": []
+ },
+ "anon /colaborador 1440": {
+  "focused": 35,
+  "first": "A",
+  "no_ring": []
+ },
+ "anon / 1440": {
+  "focused": 36,
+  "first": "A ORDERX",
+  "no_ring": []
+ },
+ "anon /c/17393bc7b090694bd2 1440": {
+  "focused": 36,
+  "first": "A",
+  "no_ring": []
+ },
+ "owner /gestao 1440": {
+  "focused": 39,
+  "first": "A Saltar para conteúdo",
+  "no_ring": []
+ },
+ "owner /gestao/encomendas 1440": {
+  "focused": 40,
+  "first": "A Saltar para conteúdo",
+  "no_ring": []
+ },
+ "owner /gestao/equipa 1440": {
+  "focused": 39,
+  "first": "A Saltar para conteúdo",
+  "no_ring": []
+ },
+ "atendimento /colaborador 1440": {
+  "focused": 39,
+  "first": "BUTTON Sair",
+  "no_ring": []
+ },
+ "stock /colaborador 1440": {
+  "focused": 39,
+  "first": "BUTTON Sair",
+  "no_ring": []
+ },
+ "financeiro /colaborador 1440": {
+  "focused": 21,
+  "first": "BUTTON Sair",
+  "no_ring": []
+ },
+ "estafeta /colaborador 1440": {
+  "focused": 21,
+  "first": "BUTTON Sair",
+  "no_ring": []
+ }
+}

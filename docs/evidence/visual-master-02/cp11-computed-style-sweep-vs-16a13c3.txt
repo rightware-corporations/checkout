@@ -1,0 +1,6 @@
+distinct changes: 5
+('A', 'border-radius', '6px', '8px') 81 ['/gestao/actividade/seguranca@1440', '/gestao/actividade/seguranca@390', '/gestao/actividade/seguranca@820']
+('ARTICLE.ox-order-row', 'border-top-color', 'rgb(206, 217, 226)', 'rgb(207, 217, 230)') 6 ['/gestao/clientes@1440', '/gestao/clientes@390', '/gestao/clientes@820']
+('FORM.ox-offer-form', 'max-width', '620px', '640px') 3 ['/gestao/checkouts/db30d2158ef691d3fc@1440', '/gestao/checkouts/db30d2158ef691d3fc@390', '/gestao/checkouts/db30d2158ef691d3fc@820']
+('FORM.ox-team-form', 'max-width', '620px', '100%') 3 ['/colaborador@1440', '/colaborador@390', '/colaborador@820']
+('FORM.ox-team-form.ox-team-form-inline', 'max-width', '620px', '100%') 3 ['/colaborador@1440', '/colaborador@390', '/colaborador@820']

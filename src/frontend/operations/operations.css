@@ -5,7 +5,7 @@
     display: grid;
     gap: 1rem;
     min-width: 0;
-    color: var(--ox-ink,#142a40);
+    color: var(--ox-ink,var(--ox-text));
   }
   .ops04 nav,
   .ops04 .ops-actions {
@@ -16,7 +16,7 @@
   .ops04 nav a {
     border: 1px solid #becbdc;
     border-radius: 8px;
-    background: white;
+    background: var(--ox-surface);
     padding: .5rem .8rem;
     color: #173b80;
   }
@@ -25,7 +25,7 @@
     margin: .5rem 0;
   }
   .ops04 section {
-    background: white;
+    background: var(--ox-surface);
     border: 1px solid #ccd7e4;
     border-radius: 14px;
     padding: clamp(.8rem,2vw,1.5rem);
@@ -38,7 +38,7 @@
     gap: .55rem;
   }
   .ops04 form {
-    background: white;
+    background: var(--ox-surface);
     border: 1px solid #ccd7e4;
     border-radius: 14px;
     padding: clamp(.8rem,2vw,1.5rem);
@@ -48,7 +48,7 @@
   .ops04 input,
   .ops04 select {
     min-height: 44px;
-    border: 1px solid #718399;
+    border: 1px solid var(--ox-fieldBorder);
     border-radius: 6px;
     padding: .5rem;
     max-width: 100%;
@@ -73,7 +73,7 @@
     min-height: 44px;
   }
   .ops04 :focus-visible {
-    outline: 3px solid #2155d6;
+    outline: 3px solid var(--ox-action);
     outline-offset: 2px;
   }
   @media(max-width:700px) {

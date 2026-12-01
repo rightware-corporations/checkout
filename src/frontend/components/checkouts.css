@@ -3,7 +3,7 @@
 @layer ox-components {
   /* FULL-C03.B: checkout management. Secondary action keeps readable contrast inside the desk. */
   .ox-desk button.secondary {
-    background: #fff;
+    background: var(--ox-surface);
     color: var(--ox-action);
     border: 1px solid var(--ox-action);
   }
@@ -18,7 +18,7 @@
   .ox-offer-form input:not([type=checkbox]) {
     width: 100%;
     font: inherit;
-    border: 1px solid #718399;
+    border: 1px solid var(--ox-fieldBorder);
     border-radius: 8px;
     padding: 11px;
     min-height: 44px;
@@ -27,7 +27,7 @@
   .ox-offer-form textarea {
     width: 100%;
     font: inherit;
-    border: 1px solid #718399;
+    border: 1px solid var(--ox-fieldBorder);
     border-radius: 8px;
     padding: 11px;
     min-height: 44px;

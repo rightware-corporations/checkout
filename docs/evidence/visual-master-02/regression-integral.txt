@@ -1,0 +1,26 @@
+team_security exit=0 :: PASS: 15 checks
+login_throttle exit=0 :: PASS: 6 checks
+finance_on exit=0 :: PASS on: 9 checks
+finance_off exit=0 :: PASS off: 2 checks
+attendance exit=0 :: PASS: 6 checks
+courier_on exit=0 :: PASS on: 10 checks
+courier_off exit=0 :: PASS off: 1 checks
+instance exit=0 :: PASS: 6 checks
+nav_activity exit=0 :: PASS: 3 checks
+commercial exit=0 :: PASS: one product, two immutable links, preview without publication, 2098 MT purchase, same ref and persisted 
+checkout_lifecycle exit=0 :: PASS: 10 checks
+identity_session exit=0 :: PASS: 9 checks
+receipt_privacy exit=0 :: PASS: 5 checks
+inventory_write exit=0 :: PASS write: guest blocked, 10 +5 -2 = 13, three movements, -14 rejected, guest replay rejected
+inventory_persist exit=0 :: PASS verify: after restart balance 13 and three movements persisted
+reservations_on exit=0 :: PASS flag-on: 22 checks
+reservations_off exit=0 :: PASS flag-off: 2 checks
+deliveries exit=0 :: PASS: 9 checks
+inventory_board exit=0 :: PASS: 7 checks
+reports exit=0 :: PASS: 8 checks
+release_customers exit=0 :: PASS: customer regressions, 24 screenshots without horizontal overflow or console errors
+checkout exit=0 :: PASS: guest checkout, 390x844, 2098 MT, confirmation, seller reload, state update, private panel.
+catalog exit=0 :: PASS: catálogo, persistência, validação, arquivo/reactivação, pesquisa e sessão em 390/820/1440
+review_foundation exit=0 :: PASS: review routes, guest gate, same reference, store/role scope, 390/820/1440
+maqueta exit=0 :: PASS 1440px
+primeiro_link exit=0 :: PASS Casa Nala 1440

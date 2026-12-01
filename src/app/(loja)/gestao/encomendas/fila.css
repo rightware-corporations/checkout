@@ -45,7 +45,12 @@
   }
   @media(max-width:700px) {
     .ox-report-order {
-      grid-template-columns: minmax(0,1fr) auto;
+      /* The side column may wrap but never takes more than half: long references keep a readable measure. */
+      grid-template-columns: minmax(0,1fr) fit-content(50%);
+    }
+    .ox-report-order>div:last-child {
+      text-align: right;
+      overflow-wrap: anywhere;
     }
     .ox-report-order>div:nth-child(2) {
       grid-column: 1/-1;

@@ -89,10 +89,17 @@
     border-radius: 8px;
   }
   .ox-desk input,
-  .ox-desk select {
-    border: 1px solid var(--ox-border);
+  .ox-desk select,
+  .ox-desk textarea {
+    border: 1px solid var(--ox-fieldBorder);
     border-radius: 8px;
     min-height: 44px;
+    font-weight: 500;
+    color: var(--ox-text);
+  }
+  .ox-desk :is(input, select, textarea):user-invalid {
+    border-color: var(--ox-errorText);
+    box-shadow: 0 0 0 1px var(--ox-errorText);
   }
   .ox-desk :focus-visible {
     outline: 3px solid var(--ox-action);
@@ -119,7 +126,7 @@
     left: 12px;
     top: 12px;
     z-index: 10;
-    background: white;
+    background: var(--ox-surface);
     padding: 12px;
   }
   .ox-sr {
@@ -273,7 +280,7 @@
     border-radius: 6px;
     padding: 6px 10px;
     border: 1px solid var(--ox-border);
-    background: white;
+    background: var(--ox-surface);
     font-size: 12px;
     font-weight: 600;
     min-height: 34px;
@@ -299,7 +306,7 @@
     right: 0;
     top: calc(100% + 6px);
     width: min(370px,calc(100vw - 36px));
-    background: #fff;
+    background: var(--ox-surface);
     border: 1px solid var(--ox-border);
     border-radius: 12px;
     padding: 16px;
@@ -329,7 +336,7 @@
     height: 8px;
     border-radius: 50%;
     display: inline-block;
-    background: #77a7ff;
+    background: var(--ox-onDarkAccent);
     flex: none;
   }
   @media (max-width:1024px) and (min-width:761px) {
@@ -471,17 +478,17 @@
   }
   .ox-desk .ox-filter input,
   .ox-desk .ox-filter select {
-    border-color: #718399;
+    border-color: var(--ox-fieldBorder);
   }
   .ox-context-menu summary {
     gap: 8px;
     border: 1px solid var(--ox-border);
-    background: #fff;
+    background: var(--ox-surface);
     border-radius: 8px;
     padding: 10px 12px;
     min-height: 44px;
     cursor: pointer;
-    border-color: #718399;
+    border-color: var(--ox-fieldBorder);
   }
   .ox-context-links a {
     padding: 10px 12px;
@@ -489,8 +496,8 @@
     border: 1px solid var(--ox-border);
     border-radius: 8px;
     text-decoration: none;
-    background: white;
-    border-color: #718399;
+    background: var(--ox-surface);
+    border-color: var(--ox-fieldBorder);
   }
   .ox-desk .ox-filter label {
     font-size: 14px;
@@ -573,12 +580,12 @@
   .ox-rail nav a[aria-current] {
     font-weight: 700;
     border-left: 0;
-    background: #2155d6;
-    color: #fff;
+    background: var(--ox-action);
+    color: var(--ox-onDarkText);
     box-shadow: none;
   }
   .ox-rail nav a[aria-current] svg {
-    color: #fff;
+    color: var(--ox-onDarkText);
   }
   .ox-desk {
     min-width: 0;
@@ -627,7 +634,7 @@
     margin-bottom: 24px;
   }
   .ox-command-heading .ox-kicker {
-    color: #2155d6;
+    color: var(--ox-action);
     font-size: 11px;
     letter-spacing: .13em;
     font-weight: 800;
@@ -654,7 +661,8 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
+    min-height: 24px;
+    font-size: 13px;
     font-weight: 700;
     white-space: nowrap;
   }
@@ -724,7 +732,7 @@
     gap: 10px;
     min-height: 44px;
     border-radius: 8px;
-    background: #fff;
+    background: var(--ox-surface);
     color: #163c70;
     padding: 10px 15px;
     font-size: 13px;
@@ -793,8 +801,8 @@
     background: var(--ox-pendingSurface);
   }
   .ox-priority-icon.settle {
-    color: #155538;
-    background: #dff3e8;
+    color: var(--ox-successText);
+    background: var(--ox-successSurface);
   }
   .ox-priority-item .ox-priority-count {
     font-size: 17px;
@@ -863,7 +871,7 @@
     align-items: center;
     margin-bottom: 24px;
     min-height: 190px;
-    color: #fff;
+    color: var(--ox-onDarkText);
     border: 0;
     box-shadow: 0 8px 20px #10263e14;
     position: relative;
@@ -911,7 +919,7 @@
     height: 36px;
     border-radius: 10px;
     background: #eef3ff;
-    color: #2155d6;
+    color: var(--ox-action);
     flex: none;
   }
   @media (max-width:1150px) {
@@ -1077,7 +1085,7 @@
     height: 36px;
     border-radius: 10px;
     background: #eef3ff;
-    color: #2155d6;
+    color: var(--ox-action);
     flex: none;
   }
   .ox-order-id {
@@ -1130,7 +1138,7 @@
     top: 48px;
     height: 31px;
     width: 1px;
-    background: #cfd9e6;
+    background: var(--ox-border);
   }
   .ox-step-number {
     display: grid;
@@ -1139,16 +1147,16 @@
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: #f3f6fa;
-    color: #506279;
-    border: 1px solid #cfd9e6;
+    background: var(--ox-canvas);
+    color: var(--ox-secondaryText);
+    border: 1px solid var(--ox-border);
     font-size: 13px;
     font-weight: 800;
   }
   .ox-step-number.active {
-    background: #2155d6;
-    color: #fff;
-    border-color: #2155d6;
+    background: var(--ox-action);
+    color: var(--ox-onDarkText);
+    border-color: var(--ox-action);
   }
   .ox-progress strong {
     display: block;
@@ -1201,10 +1209,10 @@
     margin: 18px 0;
   }
   .ox-distribution-bar span {
-    background: #2155d6;
+    background: var(--ox-action);
   }
   .ox-distribution-bar .ox-distribution-1 {
-    background: #77a7ff;
+    background: var(--ox-onDarkAccent);
   }
   .ox-distribution-bar .ox-distribution-2 {
     background: #e0a447;
@@ -1293,7 +1301,7 @@
     height: 58px;
     border-radius: 14px;
     background: #eaf0ff;
-    color: #2155d6;
+    color: var(--ox-action);
     flex: none;
   }
   .ox-identity-main>div {
@@ -1371,7 +1379,7 @@
     color: var(--ox-secondaryText);
     font-weight: 700;
     padding: 10px 8px;
-    background: #f3f6fa;
+    background: var(--ox-canvas);
     white-space: normal;
     font-size: 12px;
   }
@@ -1452,7 +1460,7 @@
     gap: 10px;
   }
   .ox-stock-values>div {
-    background: #f3f6fa;
+    background: var(--ox-canvas);
     padding: 12px;
     border-radius: 8px;
   }
@@ -1471,7 +1479,7 @@
     background: #d6a13c;
   }
   .ox-stock-bar span:last-child {
-    background: #2155d6;
+    background: var(--ox-action);
   }
   @media (max-width:760px) {
     .ox-stock-values>div {
@@ -1590,7 +1598,7 @@
     border: 1px dashed #a4b9dc;
     background: #f1f5ff;
     border-radius: 14px;
-    color: #2155d6;
+    color: var(--ox-action);
   }
   .ox-empty h3 {
     font-size: 16px;
@@ -1623,5 +1631,36 @@
   input[type="date"]:focus {
     outline: 3px solid var(--ox-action);
     outline-offset: 2px;
+  }
+
+  /* Shared text primitives (OX-VISUAL-MASTER-02) */
+  .ox-label {
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--ox-secondaryText);
+  }
+  .ox-ref {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    color: var(--ox-text);
+  }
+  .ox-muted {
+    color: var(--ox-secondaryText);
+  }
+  /* Owner decisions (approve / reject): two separated forms side by side, stacked when narrow. */
+  .ox-decision-forms {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .ox-desk section .ox-decision-forms form {
+    max-width: none;
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--ox-line);
+    border-radius: var(--ox-radius-s);
+    display: grid;
+    gap: 8px;
   }
 }

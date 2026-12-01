@@ -1,0 +1,688 @@
+{
+ "compared": 136,
+ "identical": 74,
+ "differences": [
+  {
+   "shot": "buyer-recebido-1440.png",
+   "status": "pixels",
+   "changed": 0.00298,
+   "bbox": [
+    515,
+    432,
+    925,
+    447
+   ]
+  },
+  {
+   "shot": "buyer-recebido-390.png",
+   "status": "pixels",
+   "changed": 0.01257,
+   "bbox": [
+    50,
+    466,
+    340,
+    509
+   ]
+  },
+  {
+   "shot": "buyer-recebido-820.png",
+   "status": "pixels",
+   "changed": 0.00388,
+   "bbox": [
+    202,
+    431,
+    618,
+    446
+   ]
+  },
+  {
+   "shot": "estafeta-colaborador-1440.png",
+   "status": "pixels",
+   "changed": 0.00287,
+   "bbox": [
+    353,
+    503,
+    788,
+    548
+   ]
+  },
+  {
+   "shot": "estafeta-colaborador-820.png",
+   "status": "pixels",
+   "changed": 0.00389,
+   "bbox": [
+    245,
+    493,
+    680,
+    539
+   ]
+  },
+  {
+   "shot": "owner-gestao-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "owner-gestao-820.png",
+   "status": "pixels",
+   "changed": 4e-05,
+   "bbox": [
+    8,
+    98,
+    76,
+    142
+   ]
+  },
+  {
+   "shot": "owner-gestao-actividade-1440.png",
+   "status": "pixels",
+   "changed": 1e-05,
+   "bbox": [
+    14,
+    674,
+    242,
+    718
+   ]
+  },
+  {
+   "shot": "owner-gestao-actividade-820.png",
+   "status": "pixels",
+   "changed": 1e-05,
+   "bbox": [
+    8,
+    604,
+    76,
+    648
+   ]
+  },
+  {
+   "shot": "owner-gestao-actividade-seguranca-1440.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    14,
+    674,
+    242,
+    718
+   ]
+  },
+  {
+   "shot": "owner-gestao-actividade-seguranca-820.png",
+   "status": "pixels",
+   "changed": 4e-05,
+   "bbox": [
+    8,
+    604,
+    76,
+    648
+   ]
+  },
+  {
+   "shot": "owner-gestao-checkouts-1440.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    14,
+    305,
+    242,
+    349
+   ]
+  },
+  {
+   "shot": "owner-gestao-checkouts-820.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    8,
+    257,
+    76,
+    301
+   ]
+  },
+  {
+   "shot": "owner-gestao-checkouts-db30d2158ef691d3fc-1440.png",
+   "status": "pixels",
+   "changed": 0.00246,
+   "bbox": [
+    14,
+    305,
+    949,
+    1190
+   ]
+  },
+  {
+   "shot": "owner-gestao-checkouts-db30d2158ef691d3fc-820.png",
+   "status": "pixels",
+   "changed": 0.00445,
+   "bbox": [
+    8,
+    257,
+    769,
+    1172
+   ]
+  },
+  {
+   "shot": "owner-gestao-checkouts-novo-1440.png",
+   "status": "pixels",
+   "changed": 4e-05,
+   "bbox": [
+    14,
+    305,
+    242,
+    349
+   ]
+  },
+  {
+   "shot": "owner-gestao-checkouts-novo-820.png",
+   "status": "pixels",
+   "changed": 5e-05,
+   "bbox": [
+    8,
+    257,
+    76,
+    301
+   ]
+  },
+  {
+   "shot": "owner-gestao-clientes-1440.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    14,
+    399,
+    242,
+    443
+   ]
+  },
+  {
+   "shot": "owner-gestao-clientes-820.png",
+   "status": "pixels",
+   "changed": 4e-05,
+   "bbox": [
+    8,
+    351,
+    76,
+    395
+   ]
+  },
+  {
+   "shot": "owner-gestao-clientes-enc-e78d27ab-1b51-40e9-9650-a289af9515ef-1440.png",
+   "status": "pixels",
+   "changed": 4e-05,
+   "bbox": [
+    14,
+    399,
+    242,
+    443
+   ]
+  },
+  {
+   "shot": "owner-gestao-clientes-enc-e78d27ab-1b51-40e9-9650-a289af9515ef-820.png",
+   "status": "pixels",
+   "changed": 5e-05,
+   "bbox": [
+    8,
+    351,
+    76,
+    395
+   ]
+  },
+  {
+   "shot": "owner-gestao-cobrancas-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    580,
+    242,
+    624
+   ]
+  },
+  {
+   "shot": "owner-gestao-cobrancas-820.png",
+   "status": "pixels",
+   "changed": 5e-05,
+   "bbox": [
+    8,
+    510,
+    76,
+    554
+   ]
+  },
+  {
+   "shot": "owner-gestao-definicoes-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    855,
+    242,
+    899
+   ]
+  },
+  {
+   "shot": "owner-gestao-definicoes-820.png",
+   "status": "pixels",
+   "changed": 5e-05,
+   "bbox": [
+    8,
+    763,
+    76,
+    807
+   ]
+  },
+  {
+   "shot": "owner-gestao-encomendas-1440.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    14,
+    352,
+    242,
+    396
+   ]
+  },
+  {
+   "shot": "owner-gestao-encomendas-820.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    8,
+    304,
+    76,
+    348
+   ]
+  },
+  {
+   "shot": "owner-gestao-encomendas-enc-52fe6205-54a1-426a-a486-af730afff86a-1440.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    14,
+    352,
+    242,
+    396
+   ]
+  },
+  {
+   "shot": "owner-gestao-encomendas-enc-52fe6205-54a1-426a-a486-af730afff86a-820.png",
+   "status": "pixels",
+   "changed": 4e-05,
+   "bbox": [
+    8,
+    304,
+    76,
+    348
+   ]
+  },
+  {
+   "shot": "owner-gestao-encomendas-menu-390.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    16,
+    354,
+    374,
+    398
+   ]
+  },
+  {
+   "shot": "owner-gestao-entregas-1440.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    14,
+    533,
+    242,
+    577
+   ]
+  },
+  {
+   "shot": "owner-gestao-entregas-820.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    8,
+    463,
+    76,
+    507
+   ]
+  },
+  {
+   "shot": "owner-gestao-equipa-1440.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    14,
+    808,
+    242,
+    852
+   ]
+  },
+  {
+   "shot": "owner-gestao-equipa-820.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    8,
+    716,
+    76,
+    760
+   ]
+  },
+  {
+   "shot": "owner-gestao-equipa-atendimento-1440.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    14,
+    808,
+    242,
+    852
+   ]
+  },
+  {
+   "shot": "owner-gestao-equipa-atendimento-820.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    8,
+    716,
+    76,
+    760
+   ]
+  },
+  {
+   "shot": "owner-gestao-equipa-correccoes-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    808,
+    242,
+    852
+   ]
+  },
+  {
+   "shot": "owner-gestao-equipa-correccoes-820.png",
+   "status": "pixels",
+   "changed": 5e-05,
+   "bbox": [
+    8,
+    716,
+    76,
+    760
+   ]
+  },
+  {
+   "shot": "owner-gestao-equipa-estafetas-1440.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    14,
+    808,
+    242,
+    852
+   ]
+  },
+  {
+   "shot": "owner-gestao-equipa-estafetas-820.png",
+   "status": "pixels",
+   "changed": 4e-05,
+   "bbox": [
+    8,
+    716,
+    76,
+    760
+   ]
+  },
+  {
+   "shot": "owner-gestao-equipa-financeiro-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    808,
+    242,
+    852
+   ]
+  },
+  {
+   "shot": "owner-gestao-equipa-financeiro-820.png",
+   "status": "pixels",
+   "changed": 5e-05,
+   "bbox": [
+    8,
+    716,
+    76,
+    760
+   ]
+  },
+  {
+   "shot": "owner-gestao-instancia-1440.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    14,
+    855,
+    242,
+    899
+   ]
+  },
+  {
+   "shot": "owner-gestao-instancia-820.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    8,
+    763,
+    76,
+    807
+   ]
+  },
+  {
+   "shot": "owner-gestao-notificacoes-1440.png",
+   "status": "pixels",
+   "changed": 1e-05,
+   "bbox": [
+    14,
+    627,
+    242,
+    671
+   ]
+  },
+  {
+   "shot": "owner-gestao-notificacoes-820.png",
+   "status": "pixels",
+   "changed": 1e-05,
+   "bbox": [
+    8,
+    557,
+    76,
+    601
+   ]
+  },
+  {
+   "shot": "owner-gestao-produtos-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    211,
+    242,
+    255
+   ]
+  },
+  {
+   "shot": "owner-gestao-produtos-5e60b9e5-d8c3-40ca-bcc8-235dbe7f6936-1440.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    14,
+    211,
+    242,
+    255
+   ]
+  },
+  {
+   "shot": "owner-gestao-produtos-5e60b9e5-d8c3-40ca-bcc8-235dbe7f6936-820.png",
+   "status": "pixels",
+   "changed": 4e-05,
+   "bbox": [
+    8,
+    163,
+    76,
+    207
+   ]
+  },
+  {
+   "shot": "owner-gestao-produtos-5e60b9e5-d8c3-40ca-bcc8-235dbe7f6936-editar-1440.png",
+   "status": "pixels",
+   "changed": 4e-05,
+   "bbox": [
+    14,
+    211,
+    242,
+    255
+   ]
+  },
+  {
+   "shot": "owner-gestao-produtos-5e60b9e5-d8c3-40ca-bcc8-235dbe7f6936-editar-820.png",
+   "status": "pixels",
+   "changed": 5e-05,
+   "bbox": [
+    8,
+    163,
+    76,
+    207
+   ]
+  },
+  {
+   "shot": "owner-gestao-produtos-820.png",
+   "status": "pixels",
+   "changed": 5e-05,
+   "bbox": [
+    8,
+    163,
+    76,
+    207
+   ]
+  },
+  {
+   "shot": "owner-gestao-produtos-novo-1440.png",
+   "status": "pixels",
+   "changed": 4e-05,
+   "bbox": [
+    14,
+    211,
+    242,
+    255
+   ]
+  },
+  {
+   "shot": "owner-gestao-produtos-novo-820.png",
+   "status": "pixels",
+   "changed": 5e-05,
+   "bbox": [
+    8,
+    163,
+    76,
+    207
+   ]
+  },
+  {
+   "shot": "owner-gestao-publicar-1440.png",
+   "status": "pixels",
+   "changed": 4e-05,
+   "bbox": [
+    14,
+    258,
+    242,
+    302
+   ]
+  },
+  {
+   "shot": "owner-gestao-publicar-820.png",
+   "status": "pixels",
+   "changed": 5e-05,
+   "bbox": [
+    8,
+    210,
+    76,
+    254
+   ]
+  },
+  {
+   "shot": "owner-gestao-relatorios-1440.png",
+   "status": "pixels",
+   "changed": 1e-05,
+   "bbox": [
+    14,
+    721,
+    242,
+    765
+   ]
+  },
+  {
+   "shot": "owner-gestao-relatorios-820.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    8,
+    651,
+    76,
+    695
+   ]
+  },
+  {
+   "shot": "owner-gestao-stock-1440.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    14,
+    486,
+    242,
+    530
+   ]
+  },
+  {
+   "shot": "owner-gestao-stock-5e60b9e5-d8c3-40ca-bcc8-235dbe7f6936-1440.png",
+   "status": "pixels",
+   "changed": 4e-05,
+   "bbox": [
+    14,
+    486,
+    242,
+    530
+   ]
+  },
+  {
+   "shot": "owner-gestao-stock-5e60b9e5-d8c3-40ca-bcc8-235dbe7f6936-820.png",
+   "status": "pixels",
+   "changed": 5e-05,
+   "bbox": [
+    8,
+    416,
+    76,
+    460
+   ]
+  },
+  {
+   "shot": "owner-gestao-stock-820.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    8,
+    416,
+    76,
+    460
+   ]
+  }
+ ]
+}

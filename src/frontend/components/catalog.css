@@ -10,7 +10,7 @@
   }
   .ox-catalog-counts>div {
     border: 1px solid var(--ox-border);
-    background: white;
+    background: var(--ox-surface);
     border-radius: 12px;
     padding: 16px;
     display: grid;
@@ -135,7 +135,7 @@
   .ox-catalog-form input {
     width: 100%;
     font: inherit;
-    border: 1px solid #718399;
+    border: 1px solid var(--ox-fieldBorder);
     border-radius: 8px;
     padding: 11px;
     min-height: 44px;
@@ -149,7 +149,7 @@
   }
   .ox-catalog-form textarea {
     width: 100%;
-    border: 1px solid #718399;
+    border: 1px solid var(--ox-fieldBorder);
     border-radius: 8px;
     padding: 11px;
     min-height: 44px;
@@ -259,6 +259,30 @@
       max-width: 280px;
       width: 100%;
       justify-self: center;
+    }
+  }
+  /* Stock movement on the product record: one row on wide screens, spaced from the history. */
+  .ox-desk section form.ox-stock-movement {
+    display: grid;
+    grid-template-columns: minmax(240px, 330px) minmax(0, 1fr) auto;
+    gap: 12px 14px;
+    align-items: end;
+    max-width: none;
+    margin: 16px 0 28px;
+  }
+  .ox-stock-movement label {
+    margin: 0;
+  }
+  .ox-stock-movement button {
+    width: auto;
+    padding: 0 20px;
+  }
+  @media (max-width: 760px) {
+    .ox-desk section form.ox-stock-movement {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ox-stock-movement button {
+      width: 100%;
     }
   }
 }

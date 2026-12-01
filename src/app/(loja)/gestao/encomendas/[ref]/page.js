@@ -13,6 +13,8 @@ const labels={dispatch:"Confirmar expedição",return_confirmed:"Confirmar retor
 const states={reserved:"Reservado na loja",in_transit:"Em trânsito",consumed:"Entregue · baixa registada",released:"Cancelado · reserva libertada"};
 const messages={financial:"Encomenda com registos financeiros: alteração de estado bloqueada.",ok:"Evento guardado.",replayed:"Evento já registado.",stale:"O percurso mudou. Confere o histórico antes de continuar.",managed:"Usa os controlos de custódia; o estado não pode ser alterado directamente.",conflict:"Operação incompatível com o histórico.",invalid_transition:"Transição indisponível.",insufficient:"Saldo inconsistente. Confere o inventário.",invalid:"Confirma a operação.",error:"Não foi possível guardar. Confere o histórico.",missing:"Reserva não encontrada."};
 import { Frame } from "@/frontend/components/store-frame";
+import { Status, CommandHeader } from "@/frontend/components/foundation-parts";
+import "@/frontend/components/dossier.css";
 import { money } from "@/shared/money";
 
 export default async function OrderDetail({ params,searchParams }) {
@@ -27,21 +29,7 @@ export default async function OrderDetail({ params,searchParams }) {
   const message=typeof result==="string"&&Object.hasOwn(messages,result)?messages[result]:null;
   const events=custody?custodyHistory(db(),o.ref):[];
   const allowed=custody?.state==="reserved"?["dispatch","cancel"]:custody?.state==="in_transit"?["return_confirmed","deliver"]:[];
-  return <Frame active="Encomendas">
-    <a href="/gestao/encomendas">← Encomendas</a>
-    <p className="eyebrow">FICHA DA ENCOMENDA</p>
-    <h1>{o.name}</h1>
-    <section><small>{o.ref}</small><h2>{o.title}</h2>
-      <p>{o.qty} × {money(o.price)} · Entrega {money(o.delivery)}</p>
-      <strong>Total {money(o.total)}</strong></section>
-    <section><h2>Contacto e entrega</h2>
-      <p>{o.phone}</p><p>{[o.address,o.bairro,o.city,o.province].filter(Boolean).join(", ")}</p>
-    </section>
-    <section><h2>Acompanhamento</h2>
-      {message&&<p role={result==="ok"||result==="replayed"?"status":"alert"}>{message}</p>}
-      {custody?<><p>{states[custody.state]} · {custody.qty} unidades</p>
-        {allowed.map(event=><form key={event} action={changeCustody.bind(null,o.ref,event,randomUUID(),custody.revision)}><label><input type="checkbox" name="confirm" value="yes" required/> {labels[event]} — confirmo a custódia física</label><button>{labels[event]}</button></form>)}
-        <h3>Histórico de custódia</h3>{events.length?<ol>{events.map(e=><li key={e.operation}>{labels[e.event]} · {e.created} UTC</li>)}</ol>:<p>Sem eventos de custódia.</p>}</>:financial?.revision>0?<p>Encomenda com registos financeiros. Estado protegido.</p>:managed?<p>Encomenda anterior à activação do stock. Estado histórico preservado; sem alterações automáticas.</p>:<form action={changeState} className="inline">
+  const stateForm=<form action={changeState} className="inline">
               <input type="hidden" name="ref" value={o.ref} />
               <label>
                 Estado
@@ -57,11 +45,35 @@ export default async function OrderDetail({ params,searchParams }) {
                 </select>
               </label>
               <button>Guardar estado</button>
-            </form>}
+            </form>;
+  return <Frame active="Encomendas">
+    <a className="ox-back" href="/gestao/encomendas">← Voltar às encomendas</a>
+    <CommandHeader eyebrow="FICHA DA ENCOMENDA" title={o.name}
+      description={<><span className="ox-label">Referência</span> <span className="ox-ref">{o.ref}</span></>}
+      action={<div className="ox-dossier-state"><Status value={o.state}/><strong>{money(o.total)}</strong></div>}/>
+    <div className="ox-dossier">
+    <section className="ox-dossier-summary"><h2>{o.title}</h2>
+      <dl className="ox-facts">
+        <div><dt>Quantidade</dt><dd>{o.qty} × {money(o.price)}</dd></div>
+        <div><dt>Entrega</dt><dd>{money(o.delivery)}</dd></div>
+      </dl>
+      <p className="ox-dossier-total"><strong>Total {money(o.total)}</strong></p></section>
+    <section className="ox-dossier-contact"><h2>Contacto e entrega</h2>
+      <dl className="ox-facts ox-facts-stack">
+        <div><dt>Telefone</dt><dd>{o.phone}</dd></div>
+        <div><dt>Morada</dt><dd>{[o.address,o.bairro,o.city,o.province].filter(Boolean).join(", ")}</dd></div>
+      </dl>
     </section>
-    <section><h2>Histórico de estados</h2>
-      {history.length?<ol>{history.map(event=><li key={event.id}><p>{event.previous_state} → {event.next_state}</p><small>{event.created} UTC · Sessão do vendedor</small></li>)}</ol>:<p>Sem alterações registadas desde a activação do histórico.</p>}
+    <section className="ox-dossier-tracking"><h2>Acompanhamento</h2>
+      {message&&<p role={result==="ok"||result==="replayed"?"status":"alert"}>{message}</p>}
+      {custody?<><p className="ox-dossier-custody"><Status value={states[custody.state]}/> <span>{custody.qty} {custody.qty===1?"unidade":"unidades"}</span></p>
+        {allowed.length>0&&<div className="ox-dossier-actions">{allowed.map(event=><form key={event} action={changeCustody.bind(null,o.ref,event,randomUUID(),custody.revision)}><label><input type="checkbox" name="confirm" value="yes" required/> {labels[event]} — confirmo a custódia física</label><button className={event==="cancel"?"ox-danger":undefined}>{labels[event]}</button></form>)}</div>}
+        <h3>Histórico de custódia</h3>{events.length?<ol className="ox-timeline">{events.map(e=><li key={e.operation}><span className="ox-timeline-title">{labels[e.event]}</span><small>{e.created} UTC</small></li>)}</ol>:<p className="ox-muted">Sem eventos de custódia.</p>}</>:financial?.revision>0?<p className="ox-muted">Encomenda com registos financeiros. Estado protegido.</p>:managed?<p className="ox-muted">Encomenda anterior à activação do stock. Estado histórico preservado; sem alterações automáticas.</p>:stateForm}
+    </section>
+    <section className="ox-dossier-history"><h2>Histórico de estados</h2>
+      {history.length?<ol className="ox-timeline">{history.map(event=><li key={event.id}><span className="ox-timeline-title">{event.previous_state} → {event.next_state}</span><small>{event.created} UTC · Sessão do vendedor</small></li>)}</ol>:<p className="ox-muted">Sem alterações registadas desde a activação do histórico.</p>}
     </section>
     {financial&&<CollectionPanel refCode={o.ref} position={financial} history={collectionHistory(db(),o.ref)} result={collection}/>}
+    </div>
   </Frame>;
 }

@@ -9,7 +9,7 @@
   body {
     margin: 0;
     font: 16px/1.55 var(--ox-font);
-    color: #10263e;
+    color: var(--ox-navigation);
     background: var(--ox-canvas);
   }
   h1,
@@ -40,7 +40,7 @@
     padding: 12px 20px;
     border-radius: 8px;
     background: #194dcc;
-    color: white;
+    color: var(--ox-onDarkText);
     text-decoration: none;
     border: none;
     font: inherit;
@@ -52,13 +52,14 @@
     background: #113eaa;
   }
   input,
-  select {
+  select,
+  textarea {
     font: inherit;
     padding: 11px;
-    border: 1px solid #a4b4c5;
+    border: 1px solid var(--ox-fieldBorder);
     border-radius: 6px;
     width: 100%;
-    background: white;
+    background: var(--ox-surface);
   }
   label {
     gap: 8px;
@@ -168,18 +169,18 @@
     margin: 8vh auto;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    background: white;
+    background: var(--ox-surface);
     border-radius: 18px;
     overflow: hidden;
   }
   .access aside {
-    color: white;
+    color: var(--ox-onDarkText);
     padding: 40px;
     display: grid;
     gap: 90px;
   }
   .access aside .eyebrow {
-    color: white;
+    color: var(--ox-onDarkText);
   }
   .access section {
     padding: 48px;
@@ -191,8 +192,8 @@
     min-height: 100vh;
   }
   .rail {
-    color: white;
-    background: #10263e;
+    color: var(--ox-onDarkText);
+    background: var(--ox-navigation);
     padding: 30px 16px;
   }
   .rail nav {
@@ -201,7 +202,7 @@
     margin: 42px 0;
   }
   .rail a {
-    color: white;
+    color: var(--ox-onDarkText);
     text-decoration: none;
     padding: 8px;
     display: block;
@@ -224,7 +225,7 @@
   .stats>div,
   .desk section,
   .narrow section {
-    background: white;
+    background: var(--ox-surface);
     border: 1px solid #d2dce8;
     border-radius: 12px;
     padding: 22px;
@@ -334,10 +335,10 @@
     }
   }
   .access aside {
-    background: radial-gradient(ellipse at top right,#254b91,transparent 65%),#10263e;
+    background: radial-gradient(ellipse at top right,#254b91,transparent 65%),var(--ox-navigation);
   }
   .access section>p:not(.eyebrow) {
-    color: #506279;
+    color: var(--ox-secondaryText);
   }
   .login-return {
     margin-top: 24px;
@@ -397,12 +398,12 @@
   }
   .ox-v1-access-tabs a[aria-current] {
     background: var(--ox-action);
-    color: white;
+    color: var(--ox-onDarkText);
     border-color: var(--ox-action);
   }
   .ox-v1-access input {
     min-height: 44px;
-    border: 1px solid #bfcde0;
+    border: 1px solid var(--ox-fieldBorder);
     border-radius: 8px;
   }
   .ox-v1-access button {

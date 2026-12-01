@@ -14,6 +14,7 @@ HEAD inicial: `3ad79e3827c4c124a7a6e17904110f89a171b841` (contém o tip RC01 `88
 | CP04 | Colaboradores | concluído |
 | CP05 | Comprador | concluído |
 | CP06 | Auditoria visual e funcional integrada | concluído |
+| CP10–CP13 | OX-VISUAL-MASTER-02: baseline, consolidação CSS, páginas de detalhe, regressão integral | concluído (ver abaixo) |
 | CP07 | Preview privado e entrega | entrega no branch concluída; preview HTTPS **bloqueado: sem infraestrutura autorizada** |
 
 ## CP00 — reconciliação
@@ -170,6 +171,54 @@ Falhas encontradas e corrigidas durante o CP11 (pela comparação, não pelos en
 
 Alterações visuais aceites (varredura de estilos computados, 33 ecrãs × 390/820/1440, contra a baseline — lista exaustiva): raio do item activo do menu 6 → 8 px (token `--ox-radius-s`, antes imposto por regra genérica); borda das linhas de encomenda `#CED9E2` → `#CFD9E6` (token); largura máxima dos formulários de checkout 620 → 640 px e dos formulários de colaborador 620 px → 100 % (o botão “Comunicar retorno à loja” deixa de quebrar); na revisão, linhas de membros 16 → 15 px e borda `#E0E7EF` (valor do próprio componente). Em todos os casos vence o valor declarado pelo componente em vez de uma regra genérica de `global.css`.
 
+Regressão do CP11 (commit `1f0d359`): unitários 183/183; 13 ensaios de navegador PASS.
+
+## CP12 — páginas de detalhe, referências longas, formulários, acessibilidade
+
+| Área | Alteração (apresentação; dados, formulários, acções e mensagens mantidos) |
+|---|---|
+| Ficha de encomenda | Reutiliza `.ox-back` + `CommandHeader` (padrão das outras fichas); referência identificada e legível; estado + total no cabeçalho; resumo e contacto em listas de definição; históricos de estados e custódia como linha temporal; grelha 2 colunas ≥1100 px (DOM = ordem de leitura); “Cancelar na loja” como acção destrutiva; “1 unidade/unidades” |
+| Ficha de cliente | Regresso no topo (padrão comum) em vez de ligação solta à direita; telefone identificado; contagem de encomendas |
+| Ficha de produto | Movimento de stock numa linha (quantidade · motivo · botão) e separado do histórico (o botão encostava ao título) |
+| Decisões do proprietário (correcções, financeiro) | Aprovar e rejeitar lado a lado em caixas separadas (antes empilhados sem separação); título de secção `h2` (havia salto `h1`→`h3`) |
+| Referências longas | Linhas de actividade/encomendas/entregas/stock: coluna lateral limitada a metade (`fit-content(50%)`); a 390 px a referência deixava de ter largura (letra a letra, actividade com 46 279 px de altura → 13 123 px) |
+| Formulários | Token `--ox-fieldBorder` (#718399, 3,9:1 sobre branco, 3,6:1 sobre o fundo — WCAG 1.4.11) em todos os campos, substituindo 4 valores (3 abaixo de 3:1); `textarea` incluído na regra base (tinha borda do browser); peso de letra dos campos uniforme; estado `:user-invalid` visível só após interacção (validação inalterada) |
+| Tokens | `tests/visual/css/tokenize.mjs`: literais exactamente iguais a tokens substituídos (73), branco por papel (texto sobre escuro / superfície) |
+| Alvos | “Ver todas” com ≥24 px de altura |
+
+Falhas encontradas e corrigidas no CP12: (1) a primeira versão da ficha de encomenda quebrou o ensaio comercial (`main section strong` = “Total 2098,00 MT”, contrato anterior) — o total voltou a `<strong>Total …</strong>` no resumo e as linhas temporais usam `span`; (2) a sonda de acessibilidade detectou o esmagamento das referências na actividade, que o detector de overflow não via — acrescentado detector de texto esmagado à sonda.
+
+## CP13 — validação final (build do commit CP12)
+
+| Verificação | Resultado |
+|---|---|
+| `next build` / unitários | OK / 183 de 183 |
+| Capturas flags ON / OFF / base vazia | 136 / 136 / 84; 0 scroll, 0 cortes, 0 hidratação, 0 erros de consola; 404 só nos contratos |
+| Revisão privada (dev, local) | 140 capturas, 70 páginas 200 |
+| Acessibilidade (`a11y_probe.py`, 36 ecrãs × 390/1440, flags ON e OFF) | 0 problemas (etiquetas, nomes, alt, ids, hierarquia de títulos, alvos ≥24 px, texto esmagado) |
+| Foco por teclado | 22/22 ecrãs com anel visível |
+| Contratos HTTP | iguais à baseline (200/307/404, incluindo `/%6Daqueta` e `/manus-routes.json`) |
+| Regressão integral (`full.sh`: todos os `tests/*_browser.py`, base descartável por ensaio, flags ON/OFF, reinícios) | 26 execuções, todas PASS — equipa, throttle, financeiro ON/OFF, atendimento, estafeta ON/OFF, instância, navegação, comercial, ciclo de checkout, identidade, privacidade do recibo, inventário escrita/persistência, reservas ON/OFF, entregas, quadro de stock, relatórios, clientes, checkout, catálogo (dev), fundação da revisão (dev), maqueta, primeiro link |
+| CSS entregue (build) | 63,7 KB → 66,1 KB bruto; 12,29 KB → 12,12 KB gzip; `visual-v1.css` (14,6 KB) deixa de ser carregado em todas as rotas |
+
+Nota de cobertura: até ao CP11 a regressão usava o executor herdado com 13 ensaios; o CP13 passa a correr todos os ensaios de navegador do repositório.
+
+Evidências: `docs/evidence/visual-master-02/` — antes/depois (9 pares, baseline `16a13c3` vs final), comparação pixel e varredura de estilos do CP11, matrizes ON/OFF/vazio, acessibilidade, foco, resultado da regressão. Dados fictícios, sem segredos.
+
+## Matriz de qualidade OX-VISUAL-MASTER-02 (autoavaliação, 100 pontos)
+
+| Critério | Máx. | Antes | Agora | Fundamento |
+|---|---|---|---|---|
+| Fidelidade ao conceito | 25 | 21 | 22 | Fichas de detalhe mais próximas do painel de encomendas do conceito (estado, total, factos, histórico); mantêm-se eyebrows e a composição das páginas de lista |
+| Hierarquia | 15 | 13 | 14 | Encomenda, cliente, produto e decisões corrigidos; páginas de lista não redesenhadas (fora do âmbito) |
+| Consistência | 15 | 12 | 14 | Tokens únicos (incl. campos), camadas, padrão de regresso e de cabeçalho comuns; restam 15 sobreposições `@media` dependentes de ordem e literais hex em CSS legado (`account.css`, só revisão) |
+| Responsividade | 15 | 14 | 15 | 0 scroll, 0 cortes e 0 texto esmagado nas 3 larguras, com textos longos e valores elevados |
+| Usabilidade/acessibilidade | 15 | 14 | 14 | Foco 22/22, sonda 0/72, limites de campo ≥3:1, `:user-invalid`; sem ensaio com leitor de ecrã real; campos de data no formato do locale do navegador de teste |
+| Código | 15 | 11 | 13 | `visual-v1.css` dissolvido, camadas, ficheiros por dono, 36 selectores mortos removidos, ferramentas reprodutíveis; `foundation.css` continua o maior ficheiro (≈950 declarações) |
+| **Total** | 100 | 85 | **92** | Meta interna ≥90 atingida, sustentada pelas evidências acima |
+
+Riscos e limites: (1) `src/app/colaborador/page.js` não foi alterado nesta passagem (ficheiro comum com `feat/orderx-perf-01`); `team.css` é importado por `team-shell.js`; (2) as 5 alterações aceites do CP11 e a borda dos campos são mudanças visíveis intencionais; (3) a pontuação é autoavaliação, a aprovação final é do operador.
+
 ## Próxima acção
 
-Gate do operador: aprovar ou rever o visual (85/100, abaixo do alvo de 90), decidir a consolidação CSS (necessária para ≥90) e autorizar, se pretender, infraestrutura de preview privado.
+Gate do operador sobre a versão visual (92/100). Integração com `feat/orderx-perf-01` a coordenar: único ficheiro comum identificado é `src/app/colaborador/page.js`, não alterado no OX-VISUAL-MASTER-02.

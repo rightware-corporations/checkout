@@ -224,7 +224,7 @@
     padding: 0 16px;
     border: 1px solid var(--ox-action);
     background: var(--ox-action);
-    color: #fff;
+    color: var(--ox-onDarkText);
     border-radius: var(--ox-radius-s);
     font-weight: 700;
     font-size: 14px;
@@ -330,7 +330,7 @@
   }
   .ox-v1-team input {
     min-height: 44px;
-    border: 1px solid #bfcde0;
+    border: 1px solid var(--ox-fieldBorder);
     border-radius: 8px;
   }
   .ox-v1-team [role="alert"] {

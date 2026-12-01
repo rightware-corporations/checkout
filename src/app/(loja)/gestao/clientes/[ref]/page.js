@@ -13,8 +13,9 @@ export default async function Customer({params}) {
   if (!orders.length) notFound();
   const contact = orders[0];
   return <Frame active="Clientes">
+    <a className="ox-back" href="/gestao/clientes">← Voltar aos clientes</a>
     <CommandHeader eyebrow="FICHA DE CONTACTO" title={contact.name || "Nome em falta"}
-      description={contact.phone || "Telefone em falta"} action={<a href="/gestao/clientes">Voltar aos clientes</a>}/>
+      description={<><span className="ox-label">Telefone</span> {contact.phone || "Telefone em falta"} · {orders.length} {orders.length===1?"encomenda":"encomendas"}</>}/>
     <section><h2>Histórico de encomendas</h2>
       <p>{contact.incomplete ? "Contacto incompleto. A ficha mostra apenas este pedido." :
         "Pedidos com o mesmo telefone e nome declarado."}</p>

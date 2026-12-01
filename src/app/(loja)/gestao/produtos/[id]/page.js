@@ -35,7 +35,7 @@ export default async function Page({params,searchParams}){
  <p>Activação permanente por produto. Novas encomendas reservam unidades; baixa apenas após entrega confirmada. Encomendas antigas abertas impedem a activação.</p>
  <label><input type="checkbox" name="confirm" value="yes" required/> Confirmo o saldo e autorizo a reserva automática</label><button>Activar reservas</button></form>}
  {message&&<p role={result==="ok"||result==="replayed"?"status":"alert"}>{message}</p>}
- {p.state==="active"&&<form action={saveInventory.bind(null,p.id,stock.revision,randomUUID())}>
+ {p.state==="active"&&<form className="ox-stock-movement" action={saveInventory.bind(null,p.id,stock.revision,randomUUID())}>
  <label>{stock.revision===0?"Saldo inicial (unidades)":"Variação em unidades (+ entrada, − saída)"}<input name="quantity" type="number" min={stock.revision===0?0:-1000000000} max={1000000000} step={1} required/></label>
  <label>Motivo<input name="reason" required maxLength={240}/></label><button>{stock.revision===0?"Registar saldo inicial":"Registar movimento"}</button></form>}
  <SectionHeading title="Últimos movimentos (até 100)"/>

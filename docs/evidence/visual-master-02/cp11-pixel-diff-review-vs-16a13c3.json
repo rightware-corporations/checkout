@@ -1,0 +1,472 @@
+{
+ "compared": 140,
+ "identical": 98,
+ "differences": [
+  {
+   "shot": "gestao-revisao-1440.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-atendimento-1440.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-atendimento-conta-convite-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-atendimento-conta-minha-conta-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-atendimento-conta-recuperar-1440.png",
+   "status": "pixels",
+   "changed": 4e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-atendimento-encomendas-enc-1001-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-atendimento-encomendas-enc-1002-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-atendimento-encomendas-enc-1004-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-atendimento-encomendas-enc-1006-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-estafeta-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-financeiro-1440.png",
+   "status": "pixels",
+   "changed": 4e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-gestora-1440.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-gestora-conta-acompanhamento-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-gestora-conta-adesao-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-gestora-conta-convite-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-gestora-conta-definicoes-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-gestora-conta-equipa-1440.png",
+   "status": "size",
+   "before": [
+    1440,
+    1051
+   ],
+   "after": [
+    1440,
+    1045
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-gestora-conta-equipa-390.png",
+   "status": "size",
+   "before": [
+    390,
+    1874
+   ],
+   "after": [
+    390,
+    1868
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-gestora-conta-minha-conta-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-gestora-conta-primeiro-uso-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-gestora-conta-recuperar-1440.png",
+   "status": "pixels",
+   "changed": 4e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-gestora-encomendas-enc-1001-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-gestora-encomendas-enc-1002-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-gestora-encomendas-enc-1003-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-gestora-encomendas-enc-1004-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-gestora-encomendas-enc-1005-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-gestora-encomendas-enc-1006-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-amora-stock-1440.png",
+   "status": "pixels",
+   "changed": 4e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-casa-nala-atendimento-1440.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-casa-nala-estafeta-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-casa-nala-financeiro-1440.png",
+   "status": "pixels",
+   "changed": 4e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-casa-nala-gestora-1440.png",
+   "status": "pixels",
+   "changed": 2e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-casa-nala-gestora-conta-acompanhamento-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-casa-nala-gestora-conta-adesao-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-casa-nala-gestora-conta-convite-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-casa-nala-gestora-conta-definicoes-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-casa-nala-gestora-conta-equipa-1440.png",
+   "status": "size",
+   "before": [
+    1440,
+    1051
+   ],
+   "after": [
+    1440,
+    1045
+   ]
+  },
+  {
+   "shot": "gestao-revisao-casa-nala-gestora-conta-equipa-390.png",
+   "status": "size",
+   "before": [
+    390,
+    1874
+   ],
+   "after": [
+    390,
+    1868
+   ]
+  },
+  {
+   "shot": "gestao-revisao-casa-nala-gestora-conta-minha-conta-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-casa-nala-gestora-conta-primeiro-uso-1440.png",
+   "status": "pixels",
+   "changed": 3e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-casa-nala-gestora-conta-recuperar-1440.png",
+   "status": "pixels",
+   "changed": 4e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  },
+  {
+   "shot": "gestao-revisao-casa-nala-stock-1440.png",
+   "status": "pixels",
+   "changed": 4e-05,
+   "bbox": [
+    14,
+    124,
+    242,
+    168
+   ]
+  }
+ ]
+}
