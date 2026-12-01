@@ -1,0 +1,127 @@
+@layer ox-base, ox-components, ox-pages;
+
+@layer ox-components {
+  /* Buyer checkout and receipt. */
+  .ox-v1-checkout {
+    max-width: 640px;
+    padding: 24px clamp(16px,4vw,32px) 48px;
+  }
+  .ox-v1-checkout .brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 0 24px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--ox-line);
+  }
+  .ox-v1-checkout .brand img {
+    width: 150px;
+  }
+  .ox-v1-checkout h1 {
+    font-size: clamp(28px,5vw,42px);
+    line-height: 1.15;
+  }
+  .ox-v1-checkout .ox-product-photo {
+    height: auto;
+    aspect-ratio: 4/3;
+    border: 1px solid var(--ox-line);
+    border-radius: 16px;
+    overflow: hidden;
+    background: #fff;
+    margin-bottom: 22px;
+    display: grid;
+    place-items: center;
+  }
+  .ox-v1-checkout .ox-product-photo img {
+    width: 100%;
+    height: 100%;
+    max-height: 320px;
+    object-fit: contain;
+  }
+  .ox-v1-checkout .price {
+    color: var(--ox-action);
+    font-size: 23px;
+  }
+  .ox-v1-checkout section {
+    border: 1px solid var(--ox-line);
+    padding: clamp(16px,4vw,26px);
+  }
+  .ox-v1-checkout .summary {
+    flex-wrap: wrap;
+    background: #eaf1ff;
+    border-radius: 10px;
+    gap: 8px;
+  }
+  .ox-v1-checkout h2 {
+    font-size: 22px;
+  }
+  .ox-v1-receipt {
+    text-align: center;
+  }
+  .ox-v1-confirmation {
+    width: 64px;
+    height: 64px;
+    display: grid;
+    place-items: center;
+    background: #dff3e8;
+    color: #155538;
+    font-size: 36px;
+    font-weight: 800;
+    border-radius: 50%;
+    margin: 32px auto 20px;
+  }
+  .ox-v1-receipt small {
+    display: block;
+    background: #fff;
+    border: 1px solid var(--ox-line);
+    border-radius: 12px;
+    padding: 20px;
+    font-size: 18px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+  .ox-v1-checkout input,
+  .ox-v1-checkout select {
+    min-height: 44px;
+    border: 1px solid #bfcde0;
+    border-radius: 8px;
+  }
+  .ox-v1-checkout button {
+    min-height: 48px;
+    background: var(--ox-action);
+    border-radius: 9px;
+  }
+  .ox-v1-checkout [role="alert"] {
+    background: var(--ox-errorSurface);
+    color: var(--ox-errorText);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .ox-v1-checkout :focus-visible {
+    outline: 3px solid var(--ox-action);
+    outline-offset: 2px;
+  }
+  @media(max-width:760px) {
+    .ox-v1-checkout .summary {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+  }
+  .ox-v1-checkout section {
+    box-shadow: var(--ox-shadow-1);
+    position: relative;
+  }
+  .ox-v1-checkout .product-name {
+    color: var(--ox-secondaryText);
+    margin-top: -4px;
+  }
+  .ox-v1-receipt .ox-receipt-label {
+    margin: 24px 0 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ox-secondaryText);
+  }
+  .ox-v1-receipt .ox-v1-confirmation svg {
+    stroke-width: 2.5;
+  }
+}

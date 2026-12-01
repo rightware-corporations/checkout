@@ -1,8 +1,48 @@
-/* FULL-C03.B: checkout management. Secondary action keeps readable contrast inside the desk. */
-.ox-desk button.secondary{background:#fff;color:var(--ox-action);border:1px solid var(--ox-action)}
-.ox-desk button.secondary:hover{background:#eaf0ff}
-.ox-offer-form{display:grid;gap:16px;max-width:640px}
-.ox-offer-form input:not([type=checkbox]),.ox-offer-form textarea{width:100%;font:inherit;border:1px solid #718399;border-radius:8px;padding:11px;min-height:44px;min-width:0}
-.ox-offer-form textarea{resize:vertical}
-.ox-offer-form .check{display:flex;gap:10px;align-items:flex-start}
-.ox-offer-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+@layer ox-base, ox-components, ox-pages;
+
+@layer ox-components {
+  /* FULL-C03.B: checkout management. Secondary action keeps readable contrast inside the desk. */
+  .ox-desk button.secondary {
+    background: #fff;
+    color: var(--ox-action);
+    border: 1px solid var(--ox-action);
+  }
+  .ox-desk button.secondary:hover {
+    background: #eaf0ff;
+  }
+  .ox-offer-form {
+    display: grid;
+    gap: 16px;
+    max-width: 640px;
+  }
+  .ox-offer-form input:not([type=checkbox]) {
+    width: 100%;
+    font: inherit;
+    border: 1px solid #718399;
+    border-radius: 8px;
+    padding: 11px;
+    min-height: 44px;
+    min-width: 0;
+  }
+  .ox-offer-form textarea {
+    width: 100%;
+    font: inherit;
+    border: 1px solid #718399;
+    border-radius: 8px;
+    padding: 11px;
+    min-height: 44px;
+    min-width: 0;
+    resize: vertical;
+  }
+  .ox-offer-form .check {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .ox-offer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+}

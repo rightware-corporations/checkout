@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 import { receiptCookie, receiptFor } from "@/backend/orders/receipt.mjs";
 import { Glyph } from "@/frontend/components/orderx-glyph";
+import "../comprador.css";
 export const dynamic="force-dynamic";
 export default async function Page({ searchParams }) {
   const { ref } = await searchParams;

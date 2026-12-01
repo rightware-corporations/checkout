@@ -55,7 +55,7 @@ results = []
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"), args=["--no-sandbox"])
 
-    def visit(profile, cookie, path, width):
+    def visit(profile, cookie, path, width, opener=None, tag=None):
         ctx = browser.new_context(viewport={"width": width, "height": HEIGHTS[width]}, device_scale_factor=1)
         if cookie:
             ctx.add_cookies([{"name": cookie[0], "value": cookie[1], "url": base}])
@@ -64,9 +64,11 @@ with sync_playwright() as p:
         page.on("console", lambda m: errors.append(m.text[:200]) if m.type == "error" else None)
         page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)[:200]))
         resp = page.goto(base + path, wait_until="networkidle")
+        if opener:  # interactive state: open a disclosure before capturing
+            page.locator("summary").filter(has_text=opener).first.click()
         page.evaluate("document.fonts.ready")
         ov = page.evaluate(OVERFLOW_JS)
-        shot = f"{out}/{label}-{profile}-{slugify(path)}-{width}.png"
+        shot = f"{out}/{label}-{profile}-{slugify(path)}{'-' + tag if tag else ''}-{width}.png"
         page.screenshot(path=shot, full_page=True)
         row = {"profile": profile, "path": path, "width": width, "status": resp.status if resp else None, "final_url": page.url.replace(base, ""),
                "h_scroll": ov["scroll"], "overflow": ov["offenders"], "clipped": ov["clipped"], "errors": errors,
@@ -84,6 +86,15 @@ with sync_playwright() as p:
             path = customer = href
         for w in WIDTHS:
             visit("owner", ("seller", demo["owner"]["token"]), path, w)
+    # Interactive and error states (disclosures open, uniform login errors).
+    states = [("anon", None, "/colaborador", "Activar convite", "activar"), ("anon", None, "/gestao?erro=acesso", None, None),
+              ("anon", None, "/colaborador?erro=acesso", None, None)]
+    if not EMPTY:
+        states.append(("owner", ("seller", demo["owner"]["token"]), "/gestao/encomendas", "Menu de navegação", "menu"))
+    for profile, cookie, path, opener, tag in states:
+        for w in WIDTHS:
+            if opener == "Menu de navegação" and w != 390: continue
+            visit(profile, cookie, path, w, opener, tag)
     for profile, path in public_routes:
         for w in WIDTHS:
             visit(profile, None, path, w)

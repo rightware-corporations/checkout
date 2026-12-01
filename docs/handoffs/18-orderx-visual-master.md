@@ -146,6 +146,30 @@ Módulos do quadro conceptual sem funcionalidade real (gráficos, métricas extr
 - **Preview HTTPS privado: não executado.** Não existe infraestrutura autorizada; exige autorização do operador (host, domínio, acesso restrito).
 - Acesso de demonstração (5 perfis + comprador): gerado pelo `seed_demo.mjs` numa base descartável; as credenciais ficam só num JSON 0600 fora do repositório e devem ser entregues ao operador por canal privado. Nenhuma credencial em Git ou nas evidências.
 
+# OX-VISUAL-MASTER-02 — consolidação e meta 90
+
+Baseline: `16a13c323dd0b6cb6c4c3d6230ee70a671662120`. Branch `feat/orderx-visual-v1`. Sem alterações a backend, RBAC, autenticação, persistência, regras comerciais ou contratos HTTP; `feat/orderx-perf-01` e `feat/orderx-full-integration` intocadas.
+
+## CP10 — baseline e auditoria
+
+- Capturas da baseline: 136 ecrãs de produção (flags ON, base de demonstração determinística, inclui estados interactivos: menu móvel, activação de convite, erro de login) + 140 da revisão privada (70 páginas × 390/1440, servidor dev com `ORDERX_REVIEW=1`, só local).
+- Ferramentas novas: `tests/visual/pixel_diff.py` (antes/depois por pixel), `tests/visual/capture_review.py`, `tests/visual/style_diff.py` (estilos computados elemento a elemento entre dois servidores), `tests/visual/css/{audit,merge,organize}.mjs` (análise e consolidação conservadora; `postcss` é dependência transitiva fixada do Next, sem alterar dependências).
+- Auditoria inicial: `foundation.css` 336 regras / 70 selectores repetidos / 10 classes sem uso; `global.css` 15 repetidos / 5 sem uso; `visual-v1.css` 14,6 KB global a sobrepor ambos por especificidade.
+
+## CP11 — consolidação CSS
+
+| Passo | Resultado | Verificação |
+|---|---|---|
+| m1 fusão conservadora (`merge.mjs`) em `foundation`/`global` | 96 declarações sempre sobrepostas removidas | pixel: 133/136 + 140/140 idênticos (3 = referência aleatória do recibo) |
+| m2 desmontagem de `visual-v1.css` (removido) | login → `global.css`; landing → `vitrine.css`; shell → `foundation.css`; colaboradores → `team.css` (importado por `team-shell.js`); comprador → `(comprador)/comprador.css`; splash → `pending-splash.css`; aliases `--ox-v1-*` substituídos por tokens | pixel: idêntico |
+| m3–m4 camadas `@layer ox-base, ox-components, ox-pages` em todos os ficheiros; overrides `.ox-workspace …` dobrados nas regras base; formato legível uniforme | precedência entre ficheiros deixa de depender de especificidade/ordem de chunks | ver alterações aceites abaixo |
+| m5 selectores mortos (verificados: sem uso em JS/HTML/testes, sem geração dinâmica) | 36 selectores removidos (`ox-dashboard-grid`, `ox-disabled`, `ox-logo-full`, `ox-nav-mark`, `ox-nav-soon`, `ox-review-context`, `.hero`, `.ctas`, `.paper`, `.receiptHead/Foot`, `.sample*`, `.s1/.s2`). **Mantido** `ox-distribution-1..4` (gerado por `"ox-distribution-"+index`) | pixel |
+| m6 reorganização de `foundation.css` por componente (ordenação topológica que só preserva pares dependentes; aninhamento JSX verificado) | 11 secções contínuas (shell, títulos, prioridade, métricas, estados, encomendas, stock/produtos, filtros, acções, vazios, elementos); selectores repetidos 70 → 15 (todos sobreposições `@media` com ordem relevante) | pixel + varredura de estilos |
+
+Falhas encontradas e corrigidas durante o CP11 (pela comparação, não pelos ensaios): (1) override dos filtros na camada errada → movido para o dono `fila.css` como variante `.ox-report-filters .ox-report-links` (o mesmo nome é usado no cabeçalho da lista, onde o espaçamento entre extremos é intencional); (2) `max-width` do filtro necessário após a remoção do override; (3) alinhamento de `label.check` no detalhe de checkout; (4) bug da ferramenta de reorganização com selectores agrupados (especificidade calculada sobre a lista) que alterava o ícone das métricas a 390 px — corrigido antes do commit.
+
+Alterações visuais aceites (varredura de estilos computados, 33 ecrãs × 390/820/1440, contra a baseline — lista exaustiva): raio do item activo do menu 6 → 8 px (token `--ox-radius-s`, antes imposto por regra genérica); borda das linhas de encomenda `#CED9E2` → `#CFD9E6` (token); largura máxima dos formulários de checkout 620 → 640 px e dos formulários de colaborador 620 px → 100 % (o botão “Comunicar retorno à loja” deixa de quebrar); na revisão, linhas de membros 16 → 15 px e borda `#E0E7EF` (valor do próprio componente). Em todos os casos vence o valor declarado pelo componente em vez de uma regra genérica de `global.css`.
+
 ## Próxima acção
 
 Gate do operador: aprovar ou rever o visual (85/100, abaixo do alvo de 90), decidir a consolidação CSS (necessária para ≥90) e autorizar, se pretender, infraestrutura de preview privado.

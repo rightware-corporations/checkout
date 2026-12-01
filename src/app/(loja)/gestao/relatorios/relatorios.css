@@ -1,17 +1,114 @@
-.ox-report-table{overflow-x:auto;max-width:100%}
-.ox-report-table table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
-.ox-report-table th,.ox-report-table td{padding:10px 8px;border-bottom:1px solid var(--ox-border,#d8e1e8);text-align:right;white-space:nowrap}
-.ox-report-table th[scope=row],.ox-report-table thead th:first-child{text-align:left;white-space:normal;min-width:120px}
-.ox-report-table th[scope=row]{position:relative;font-weight:600}
-.ox-report-bar{display:block;height:4px;margin-top:6px;border-radius:2px;background:var(--ox-action,#194dcc);opacity:.55}
-.ox-report-pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:0}
-.ox-report-pairs div{border:1px solid var(--ox-border,#d8e1e8);border-radius:8px;padding:12px;background:#fff}
-.ox-report-pairs dt{font-size:13px;color:var(--ox-secondaryText,#4b5d70)}
-.ox-report-pairs dd{margin:4px 0 0;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
-.ox-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.ox-report-log{display:grid;gap:8px;padding-left:20px;overflow-wrap:anywhere}.ox-report-log small{display:block;color:var(--ox-secondaryText,#4b5d70)}
-.ox-inv-meta{display:block;font-size:12px;font-weight:400;color:var(--ox-secondaryText,#4b5d70);white-space:normal}
-.ox-delivery-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
-.ox-delivery-tabs a{display:flex;gap:10px;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--ox-border,#cdd7df);border-radius:8px;background:#fff;color:inherit;text-decoration:none}
-.ox-delivery-tabs a[aria-current=page]{border-color:var(--ox-action,#194dcc);background:#eaf0ff;color:var(--ox-action,#194dcc)}
-.ox-delivery-tabs strong{font-variant-numeric:tabular-nums}
+@layer ox-base, ox-components, ox-pages;
+
+@layer ox-pages {
+  .ox-report-table {
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .ox-report-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+  }
+  .ox-report-table th,
+  .ox-report-table td {
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--ox-border,#d8e1e8);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .ox-report-table thead th:first-child {
+    text-align: left;
+    white-space: normal;
+    min-width: 120px;
+  }
+  .ox-report-table th[scope=row] {
+    text-align: left;
+    white-space: normal;
+    min-width: 120px;
+    position: relative;
+    font-weight: 600;
+  }
+  .ox-report-bar {
+    display: block;
+    height: 4px;
+    margin-top: 6px;
+    border-radius: 2px;
+    background: var(--ox-action,#194dcc);
+    opacity: .55;
+  }
+  .ox-report-pairs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill,minmax(180px,1fr));
+    gap: 12px;
+    margin: 0;
+  }
+  .ox-report-pairs div {
+    border: 1px solid var(--ox-border,#d8e1e8);
+    border-radius: 8px;
+    padding: 12px;
+    background: #fff;
+  }
+  .ox-report-pairs dt {
+    font-size: 13px;
+    color: var(--ox-secondaryText,#4b5d70);
+  }
+  .ox-report-pairs dd {
+    margin: 4px 0 0;
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .ox-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .ox-report-log {
+    display: grid;
+    gap: 8px;
+    padding-left: 20px;
+    overflow-wrap: anywhere;
+  }
+  .ox-report-log small {
+    display: block;
+    color: var(--ox-secondaryText,#4b5d70);
+  }
+  .ox-inv-meta {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--ox-secondaryText,#4b5d70);
+    white-space: normal;
+  }
+  .ox-delivery-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0 4px;
+  }
+  .ox-delivery-tabs a {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid var(--ox-border,#cdd7df);
+    border-radius: 8px;
+    background: #fff;
+    color: inherit;
+    text-decoration: none;
+  }
+  .ox-delivery-tabs a[aria-current=page] {
+    border-color: var(--ox-action,#194dcc);
+    background: #eaf0ff;
+    color: var(--ox-action,#194dcc);
+  }
+  .ox-delivery-tabs strong {
+    font-variant-numeric: tabular-nums;
+  }
+}

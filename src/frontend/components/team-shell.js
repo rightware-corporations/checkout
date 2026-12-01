@@ -1,4 +1,5 @@
 import { leaveTeam } from "@/backend/team/actions";
+import "./team.css";
 
 // Collaborator shell: brand, role and session in one bar; exit is a secondary action.
 export function TeamHeader({ role, username, title, description }) {

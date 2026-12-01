@@ -1,7 +1,59 @@
-.ox-report-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;align-items:end}
-.ox-report-filters label,.ox-report-order>div{display:grid;gap:.35rem;min-width:0}
-.ox-report-filters :is(input,select){width:100%;min-height:44px;min-width:0}
-.ox-report-links{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem}
-.ox-report-order{display:grid;grid-template-columns:2fr 1.4fr 1fr;align-items:center;gap:1rem;padding:1rem 0;border-bottom:1px solid var(--ox-border,#cdd7e1);overflow-wrap:anywhere}
-.ox-report-order>div:last-child{justify-items:end}
-@media(max-width:700px){.ox-report-order{grid-template-columns:minmax(0,1fr) auto}.ox-report-order>div:nth-child(2){grid-column:1/-1;grid-row:2}.ox-report-order>div:last-child{grid-row:1;grid-column:2}}
+@layer ox-base, ox-components, ox-pages;
+
+@layer ox-pages {
+  .ox-report-filters {
+    display: grid;
+    max-width: none;
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr));
+    gap: 1rem;
+    align-items: end;
+  }
+  .ox-report-filters label,
+  .ox-report-order>div {
+    display: grid;
+    gap: .35rem;
+    min-width: 0;
+  }
+  .ox-report-filters :is(input,select) {
+    width: 100%;
+    min-height: 44px;
+    min-width: 0;
+  }
+  .ox-report-links {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .75rem;
+  }
+  .ox-report-filters .ox-report-links {
+    justify-content: flex-start;
+    gap: 16px;
+    min-height: 44px;
+  }
+  .ox-report-order {
+    display: grid;
+    grid-template-columns: 2fr 1.4fr 1fr;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--ox-border,#cdd7e1);
+    overflow-wrap: anywhere;
+  }
+  .ox-report-order>div:last-child {
+    justify-items: end;
+  }
+  @media(max-width:700px) {
+    .ox-report-order {
+      grid-template-columns: minmax(0,1fr) auto;
+    }
+    .ox-report-order>div:nth-child(2) {
+      grid-column: 1/-1;
+      grid-row: 2;
+    }
+    .ox-report-order>div:last-child {
+      grid-row: 1;
+      grid-column: 2;
+    }
+  }
+}

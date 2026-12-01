@@ -1,0 +1,73 @@
+@layer ox-base, ox-components, ox-pages;
+
+@layer ox-components {
+  /* Splash and navigation band shown only while a real request is pending. */
+  .ox-splash {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 10px;
+    background: var(--ox-navigation);
+    color: var(--ox-onDarkText);
+    border-radius: inherit;
+    text-align: center;
+    padding: 24px;
+  }
+  .ox-splash img {
+    width: min(200px,60%);
+    height: auto;
+  }
+  .ox-splash span {
+    color: var(--ox-onDarkMuted);
+    font-size: 15px;
+  }
+  .ox-splash-bar {
+    display: block;
+    height: 3px;
+    overflow: hidden;
+    background: #77A7FF33;
+    position: relative;
+    width: 160px;
+    border-radius: 3px;
+    margin-top: 8px;
+  }
+  .ox-nav-pending {
+    display: block;
+    height: 3px;
+    overflow: hidden;
+    background: #77A7FF33;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+  }
+  .ox-splash-bar:after,
+  .ox-nav-pending:after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 40%;
+    background: var(--ox-onDarkAccent);
+    animation: ox-indeterminate 1.1s cubic-bezier(.16,1,.3,1) infinite;
+  }
+  @keyframes ox-indeterminate {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
+  @media(prefers-reduced-motion:reduce) {
+    .ox-splash-bar:after,
+    .ox-nav-pending:after {
+      animation: none;
+      width: 100%;
+      opacity: .7;
+    }
+  }
+}

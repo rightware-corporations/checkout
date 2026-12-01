@@ -1,6 +1,7 @@
 "use client";
 import { useFormStatus } from "react-dom";
 import { useLinkStatus } from "next/link";
+import "./pending-splash.css";
 
 // Splash shown only while the enclosing form's real request is in flight (no timer, no delay):
 // it disappears as soon as the server answers, so redirects, errors and 404s are untouched.

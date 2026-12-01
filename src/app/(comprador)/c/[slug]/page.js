@@ -8,6 +8,7 @@ import { ProductPhoto } from "@/frontend/components/product-photo";
 import Quantity from "@/frontend/components/quantity";
 import { offerFor } from "@/backend/catalog/offers.mjs";
 import { SubmitSplash } from "@/frontend/components/pending-splash";
+import "../../comprador.css";
 export const dynamic = "force-dynamic";
 export default async function Page({ params, searchParams }) {
   const { slug } = await params,

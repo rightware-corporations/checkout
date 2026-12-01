@@ -1,0 +1,346 @@
+@layer ox-base, ox-components, ox-pages;
+
+@layer ox-components {
+  /* Collaborator workspaces: shell, panels, rows, actions. */
+  .ox-v1-team {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 20px clamp(16px,4vw,40px) 48px;
+  }
+  .ox-v1-team-brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    flex-wrap: wrap;
+    background: var(--ox-navigation);
+    color: var(--ox-onDarkText);
+    padding: 14px 20px;
+    border-radius: var(--ox-radius-m);
+    margin-bottom: 28px;
+  }
+  .ox-v1-team-brand img {
+    width: min(176px,55%);
+    height: auto;
+    display: block;
+  }
+  .ox-team-session {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .ox-team-role {
+    border: 1px solid #77A7FF66;
+    color: var(--ox-onDarkText);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .ox-team-user {
+    color: var(--ox-onDarkMuted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .ox-team-session form {
+    margin: 0;
+  }
+  .ox-v1-team .ox-team-exit {
+    background: transparent;
+    border: 1px solid #FFFFFF4D;
+    color: var(--ox-onDarkText);
+    min-height: 40px;
+  }
+  .ox-v1-team .ox-team-exit:hover {
+    background: #FFFFFF14;
+  }
+  .ox-v1-team .ox-team-exit:focus-visible {
+    outline-color: var(--ox-onDarkAccent);
+  }
+  .ox-team-heading {
+    margin: 0 0 24px;
+    max-width: 72ch;
+  }
+  .ox-team-heading h1 {
+    font-size: clamp(26px,3.4vw,36px);
+    line-height: 1.15;
+    letter-spacing: -.03em;
+    margin: 0 0 6px;
+  }
+  .ox-team-heading p {
+    color: var(--ox-secondaryText);
+    margin: 0;
+  }
+  .ox-team-layout {
+    display: grid;
+    gap: 20px;
+    align-items: start;
+  }
+  .ox-team-layout-split {
+    grid-template-columns: minmax(0,1.4fr) minmax(0,1fr);
+  }
+  .ox-v1-team .ox-team-panel {
+    background: var(--ox-surface);
+    border: 1px solid var(--ox-line);
+    border-radius: var(--ox-radius-m);
+    padding: 0;
+    margin: 0 0 20px;
+    box-shadow: var(--ox-shadow-1);
+  }
+  .ox-team-panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--ox-line);
+  }
+  .ox-team-panel-head h2 {
+    font-size: 18px;
+    margin: 0;
+  }
+  .ox-team-meta {
+    font-size: 13px;
+    color: var(--ox-secondaryText);
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .ox-v1-team .ox-team-row {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 10px 16px;
+    align-items: start;
+    margin: 0;
+    padding: 14px 20px;
+    border: 0;
+    border-top: 1px solid var(--ox-line);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .ox-v1-team .ox-team-panel-head+.ox-team-row,
+  .ox-v1-team .ox-team-note+.ox-team-row {
+    border-top: 0;
+  }
+  .ox-team-row>:not(.ox-team-row-main):not(.ox-status) {
+    grid-column: 1/-1;
+  }
+  .ox-team-row-main h2,
+  .ox-team-row-main h3 {
+    font-size: 15px;
+    font-weight: 750;
+    line-height: 1.35;
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  .ox-team-row-main p {
+    margin: 3px 0 0;
+    color: var(--ox-secondaryText);
+    font-size: 14px;
+  }
+  .ox-team-row-inline {
+    align-items: center;
+  }
+  .ox-team-note {
+    margin: 0;
+    padding: 12px 20px;
+    font-size: 13px;
+    color: var(--ox-secondaryText);
+    background: var(--ox-canvas);
+  }
+  .ox-team-row .ox-team-note {
+    padding: 8px 12px;
+    border-radius: var(--ox-radius-s);
+  }
+  .ox-team-empty {
+    margin: 0;
+    padding: 24px 20px;
+    color: var(--ox-secondaryText);
+  }
+  .ox-team-pending {
+    margin: 0;
+    background: var(--ox-pendingSurface);
+    color: var(--ox-pendingText);
+    border-radius: var(--ox-radius-s);
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .ox-team-heading+.ox-team-pending {
+    margin-bottom: 20px;
+  }
+  .ox-team-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: stretch;
+    min-width: 0;
+  }
+  .ox-team-actions>form {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .ox-v1-team .ox-team-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,170px),1fr));
+    gap: 10px 12px;
+    align-items: end;
+    margin: 0;
+  }
+  .ox-v1-team .ox-team-form-inline {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid var(--ox-line);
+    border-radius: var(--ox-radius-s);
+    padding: 4px 4px 4px 12px;
+  }
+  .ox-team-form label {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 650;
+    margin: 0;
+  }
+  .ox-v1-team .ox-team-confirm {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    font-weight: 600;
+  }
+  .ox-v1-team input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    min-height: 18px;
+    flex: none;
+    margin: 0;
+  }
+  .ox-v1-team button {
+    width: auto;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--ox-action);
+    background: var(--ox-action);
+    color: #fff;
+    border-radius: var(--ox-radius-s);
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .ox-v1-team button.ox-secondary {
+    background: var(--ox-surface);
+    color: var(--ox-action);
+    border-color: var(--ox-border);
+  }
+  .ox-v1-team button:hover {
+    filter: brightness(.94);
+  }
+  .ox-team-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr));
+    gap: 8px 16px;
+    margin: 0;
+  }
+  .ox-team-facts dt {
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--ox-secondaryText);
+  }
+  .ox-team-facts dd {
+    margin: 2px 0 0;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .ox-v1-team .ox-team-panel nav {
+    padding: 12px 20px;
+    border-top: 1px solid var(--ox-line);
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--ox-secondaryText);
+  }
+  .ox-v1-team .ox-team-panel nav p {
+    margin: 0 auto 0 0;
+  }
+  .ox-v1-team .ox-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    border-radius: 999px;
+    padding: 4px 10px;
+    background: var(--ox-canvas);
+    border: 1px solid var(--ox-border);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .ox-v1-team .ox-state-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .ox-v1-team .ox-status.pending {
+    color: var(--ox-pendingText);
+    background: var(--ox-pendingSurface);
+    border-color: transparent;
+  }
+  .ox-v1-team .ox-status.good {
+    color: var(--ox-successText);
+    background: var(--ox-successSurface);
+    border-color: transparent;
+  }
+  .ox-v1-team .ox-status.bad {
+    color: var(--ox-errorText);
+    background: var(--ox-errorSurface);
+    border-color: transparent;
+  }
+  .ox-v1-team [role="status"] {
+    background: var(--ox-successSurface);
+    color: var(--ox-successText);
+    border-radius: var(--ox-radius-s);
+    padding: 12px;
+  }
+  @media(max-width:900px) {
+    .ox-team-layout-split {
+      grid-template-columns: minmax(0,1fr);
+    }
+  }
+  @media(max-width:560px) {
+    .ox-v1-team .ox-team-form-inline {
+      flex-wrap: wrap;
+      padding: 8px;
+    }
+    .ox-v1-team .ox-team-form-inline button,
+    .ox-team-actions>form {
+      flex: 1 1 100%;
+    }
+    .ox-v1-team .ox-team-form button {
+      width: 100%;
+    }
+    .ox-team-session {
+      width: 100%;
+      justify-content: space-between;
+    }
+  }
+  .ox-v1-team input {
+    min-height: 44px;
+    border: 1px solid #bfcde0;
+    border-radius: 8px;
+  }
+  .ox-v1-team [role="alert"] {
+    background: var(--ox-errorSurface);
+    color: var(--ox-errorText);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .ox-v1-team :focus-visible {
+    outline: 3px solid var(--ox-action);
+    outline-offset: 2px;
+  }
+}
