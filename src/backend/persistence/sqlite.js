@@ -1,5 +1,5 @@
 import "server-only";
-import { DatabaseSync } from "node:sqlite";
+import { openInitializedDatabase } from "./open-initialized.mjs";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { ensureCatalog } from "../catalog/repository.mjs";
@@ -21,8 +21,8 @@ export function db() {
   if (database) return database;
   const path = process.env.CHECKOUT_DB || "data/checkout.sqlite";
   mkdirSync(dirname(path), { recursive: true });
-  const conn = new DatabaseSync(path);
-  conn.exec(`
+  const conn = openInitializedDatabase(path, conn => {
+    conn.exec(`
     PRAGMA journal_mode=WAL;
     PRAGMA foreign_keys=ON;
     PRAGMA busy_timeout=5000;
@@ -38,8 +38,22 @@ export function db() {
       created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(slug,submission)
     );
     CREATE TABLE IF NOT EXISTS sessions (digest TEXT PRIMARY KEY, expires INTEGER NOT NULL);
-  `);
-  try { ensureCatalog(conn); ensureOrderHistory(conn); ensureInventory(conn); ensureReservations(conn); ensureStockPolicy(conn); ensureCollections(conn); ensureNotifications(conn); ensureSettings(conn); ensureIdentity(conn); ensureTeam(conn); ensureStockRequests(conn); ensureAttendance(conn); ensureFinanceRequests(conn); ensureCourier(conn); } catch (error) { conn.close(); throw error; }
+    `);
+    ensureCatalog(conn);
+    ensureOrderHistory(conn);
+    ensureInventory(conn);
+    ensureReservations(conn);
+    ensureStockPolicy(conn);
+    ensureCollections(conn);
+    ensureNotifications(conn);
+    ensureSettings(conn);
+    ensureIdentity(conn);
+    ensureTeam(conn);
+    ensureStockRequests(conn);
+    ensureAttendance(conn);
+    ensureFinanceRequests(conn);
+    ensureCourier(conn);
+  });
   database = conn;
   return conn;
 }

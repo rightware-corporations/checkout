@@ -2,11 +2,10 @@ import { seller } from "@/backend/identity/session";
 import { db } from "@/backend/persistence/sqlite";
 import { uniqueExportParams } from "@/backend/reporting/export-params.mjs";
 import { parseStockFilters, stockBoard, productHistory, movementsLog } from "@/backend/inventory/board.mjs";
-import { csvCell } from "@/backend/reporting/csv.mjs";
+import { serializeCsv } from "@/backend/reporting/csv.mjs";
 import { completeMovementRows, globalMovementExportLimit, productMovementExportLimit } from "@/backend/inventory/export-limit.mjs";
 
 export const dynamic = "force-dynamic";
-const csv = rows => "﻿" + rows.map(r => r.map(csvCell).join(";")).join("\r\n") + "\r\n";
 export async function GET(request) {
   const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
   if (!(await seller())) return new Response(null, { status: 401, headers });
@@ -32,5 +31,5 @@ export async function GET(request) {
     rows = [["Data (Maputo)", "Produto", "Tipo", "Variação", "Saldo", "Motivo"], ...complete.map(m => [m.localTime, m.name, m.kind === "opening" ? "Saldo inicial" : m.delta > 0 ? "Entrada" : "Saída", m.delta, m.balance, m.reason])];
   }
   for (const k of ["de", "ate"]) if (filters[k]) name += "-" + filters[k];
-  return new Response(csv(rows), { headers: { ...headers, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}.csv"` } });
+  return new Response(serializeCsv(rows), { headers: { ...headers, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}.csv"` } });
 }

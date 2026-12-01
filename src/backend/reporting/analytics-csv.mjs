@@ -1,4 +1,4 @@
-import { csvCell } from "./csv.mjs";
+import { serializeCsv } from "./csv.mjs";
 import { salesSummary, salesTimeline, salesByProduct, salesByProvince, deliveryIndicators, inventoryMovements } from "./analytics.mjs";
 import { readSnapshot } from "../persistence/read-snapshot.mjs";
 
@@ -10,7 +10,7 @@ export const CSV_SECTIONS = Object.freeze(["resumo", "periodo", "produtos", "pro
 export function reportCsv(conn, filters, agrupar, section) {
   if (!CSV_SECTIONS.includes(section)) throw new RangeError("Invalid report CSV section");
   const rows = readSnapshot(conn, () => sectionRows(conn, filters, agrupar, section));
-  return "\uFEFF" + rows.map(line => line.map(csvCell).join(";")).join("\r\n") + "\r\n";
+  return serializeCsv(rows);
 }
 
 function sectionRows(conn, filters, agrupar, section) {
