@@ -21,7 +21,29 @@ ProtectHome=true
 ProtectSystem=strict
 ProtectKernelTunables=true
 ProtectControlGroups=true
-RestrictSUIDSGID=true
 ReadWritePaths=/var/lib/orderx /srv/orderx/current/.next/cache
+# RC01 hardening. The app makes no outbound connections and listens on loopback only.
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectClock=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectHostname=true
+ProtectProc=invisible
+LockPersonality=true
+RestrictRealtime=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+RemoveIPC=true
+DevicePolicy=closed
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# Only the local reverse proxy may connect (same host). Remove if the proxy is on another host.
+IPAddressDeny=any
+IPAddressAllow=localhost
+# Not set on purpose: MemoryDenyWriteExecute (V8 JIT needs W+X pages) and ProcSubset=pid
+# (libuv reads /proc/cpuinfo and /proc/stat for os.cpus()).
 [Install]
 WantedBy=multi-user.target

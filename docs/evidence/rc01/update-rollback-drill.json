@@ -1,0 +1,37 @@
+{
+ "old_release": "e0c2ba93bca4ae7704a057605eb9246efcd7138b",
+ "new_release": "75f0b45034011f3471f00419d33267aeaaee19e0",
+ "update_downtime_seconds": 3.18,
+ "tables_added_by_new": [],
+ "tables_removed": [],
+ "smoke_after_update": {
+  "owner_login": true,
+  "orders_present": [
+   true,
+   true,
+   true
+  ]
+ },
+ "order_created_after_update": true,
+ "R1_binary_only_rollback": {
+  "owner_login": true,
+  "orders_present": [
+   true,
+   true,
+   true,
+   true
+  ],
+  "fk_violations": 0
+ },
+ "R2_old_release_plus_pre_update_snapshot": {
+  "owner_login": true,
+  "orders_present": [
+   true,
+   true,
+   true,
+   false
+  ],
+  "restore_to_serving_seconds": 1.15,
+  "note": "last entry is the order created after the update: expected absent, to reconcile from the preserved live DB"
+ }
+}

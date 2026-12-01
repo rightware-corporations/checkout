@@ -1,0 +1,35 @@
+{
+ "service_user": "orderx (system, nologin)",
+ "file_modes": "700 orderx D/lib;600 orderx D/lib/checkout.sqlite;600 orderx D/lib/checkout.sqlite-wal;600 orderx D/lib/checkout.sqlite-shm;",
+ "listening_tcp_hex": [
+  "0100007F:0C1C"
+ ],
+ "preflight": "PREFLIGHT PASS node=24.22.3 db=<redacted> auth=owner",
+ "backup_running_app_ro_dir": "backup ok D/backup/orderx-20261201T155953Z-cUAl",
+ "backup_stopped_app_ro_dir": "backup ok D/backup/orderx-20261201T155955Z-6Adk",
+ "backup_seconds": 0.07,
+ "backup_file_mode": "600 orderx",
+ "plaintext_hits_in_encrypted_file": 0,
+ "source": {
+  "orders": 3,
+  "active_members": 1,
+  "sessions": 2
+ },
+ "recovered": {
+  "orders": 3,
+  "active_members": 1,
+  "sessions_after_revocation": 0,
+  "team_sessions_after_revocation": 0,
+  "fk_errors": 0
+ },
+ "old_owner_token_on_copy": 0,
+ "old_team_token_on_copy": 0,
+ "owner_token_still_valid_on_source": 1,
+ "after_recovery": {
+  "owner_relogin": true,
+  "orders_visible": true,
+  "team_relogin": true
+ },
+ "restore_to_serving_seconds": 1.17,
+ "total_seconds": 10.35
+}

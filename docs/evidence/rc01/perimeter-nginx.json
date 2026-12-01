@@ -28,23 +28,27 @@
   "rejected_429": 137,
   "duration_s": 2.62,
   "admitted_ms": [
-   621,
-   1611,
-   2611
+   637,
+   1610,
+   2610
   ],
   "max_concurrent_upstream_auth": 4,
   "kdf_capacity_running_plus_queue": 66
  },
  "T5_legit_after_flood": "ok",
+ "T6_pre_golive_restriction": {
+  "operator_127.0.0.1": 200,
+  "other_client_10.200.0.9": 403
+ },
  "CONTROL_direct_flood_no_perimeter": {
   "sent": 150,
   "concurrent_at_app": 150,
   "exceeds_kdf_capacity": true,
   "all_public_replies_identical": true,
   "ms": [
-   644,
-   1135,
-   7785
+   633,
+   1058,
+   8206
   ]
  }
 }

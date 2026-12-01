@@ -425,5 +425,23 @@ Entrada `abb08de` (168/168 Node 24.22.3). SHAs Claude: `a7a63df` (F3 + AS-05), `
 | Reexecução no HEAD final `41a9f9c` | commercial, checkout_lifecycle 10/10, nav/activity 3/3, identity_session 9/9 |
 
 ---
-## RC01-SECURITY-OPS (WIP)
-Entrada `e7956a9`. Perímetro: `deploy/nginx-orderx.conf` + `deploy/nginx-orderx-proxy.inc` (limite por cliente 10/min burst 5; global 6/s burst 12; XFF só de `set_real_ip_from`); ensaio `tests/ops/perimeter_nginx_test.py` PASS com nginx 1.24 real à frente do servidor de produção (evidência `docs/evidence/rc01/perimeter-nginx.json`). Defeito corrigido no próprio ficheiro: `http2 on;` não existe em nginx < 1.25.1. Isolamento, backup/restauro e actualização/rollback NOT_RUN neste checkpoint.
+## RC01-SECURITY-OPS · preparação final de segurança operacional · PASS (validação systemd no host pendente)
+Entrada `e7956a9`. Só ambientes descartáveis neste contentor (nginx 1.24, sqlite3 3.45, age, systemd 255 offline; sem systemd PID 1). Nenhum servidor real tocado, nenhum tráfego público, nenhum código de aplicação alterado. 183/183 unitários inalterados.
+
+### Auditoria e correcções
+| Item | Achado | Acção |
+|---|---|---|
+| Caddyfile | sem rate limiting (o Caddy 2.6 do pacote não tem módulo) | marcado "NOT FOR PUBLIC TRAFFIC"; perímetro substituído por nginx |
+| Perímetro | inexistente | `deploy/nginx-orderx.conf` + `nginx-orderx-proxy.inc` + `nginx-orderx-access.inc`: POST `/gestao` e `/colaborador` limitados por cliente (10/min, burst 5, 429) e no total (6/s, burst 12); XFF só de `set_real_ip_from` declarado; cabeçalhos de reencaminhamento sobrescritos; corpo 256k; restrição ao operador até go-live |
+| nginx | `http2 on;` inválido em nginx < 1.25.1 (Ubuntu/Debian estáveis) — apanhado pelo ensaio | removido (HTTP/2 opcional documentado) |
+| `orderx.service` | exposição 7.1 MEDIUM | sem capacidades, Protect*/Restrict*, `SystemCallFilter=@system-service`, famílias INET/UNIX, **só rede localhost** (a app não faz pedidos de saída: verificado), sem `MemoryDenyWriteExecute`/`ProcSubset` (V8 JIT / `os.cpus()`) → **1.3 OK** |
+| `orderx-backup.service` | 8.3 EXPOSED | `PrivateNetwork`, sem capacidades, `MemoryDenyWriteExecute`, etc. → **0.6 SAFE** |
+| INSTALL | passo 7 dependia do Caddy; sem validação do endurecimento | nginx+certbot (webroot em dois tempos), restrição ao operador, go-live explícito; verificação `systemd-analyze security`, ausência de SIGSYS e escuta só em 127.0.0.1; os 3 blocos bash passam `bash -n`; bloco ACME passa `nginx -t` |
+
+### Ensaios (evidência em `docs/evidence/rc01/`)
+- **Perímetro** `tests/ops/perimeter_nginx_test.py` (`perimeter-nginx.json`), nginx real à frente do build de produção: por cliente 6 admitidas (autenticação real, ~620 ms) e 14×429 em ≤ 2 ms; GET não limitado; review 404; **XFF falsificado sem proxy confiável: 0 admitidas**; com proxy confiável, 150 tentativas de 75 clientes em simultâneo → 13 admitidas, **máx. 4 autenticações simultâneas na app** (fila KDF satura a 66); proprietário entra a seguir; acesso pré-go-live: operador 200, outro cliente 403. Controlo sem perímetro: 150 em simultâneo na app (acima da capacidade), latência até 7,8 s.
+- **Recuperação** `tests/ops/recovery_drill.sh` (`recovery-drill.json`): app como utilizador `orderx` com umask 077 → directório 700, base/WAL/SHM 600; preflight `auth=owner`; **só escuta em 127.0.0.1**; backup cifrado com `/var/lib/orderx` **montado só de leitura** (emulação de `ReadOnlyPaths`) com a app a correr (WAL) e parada; ficheiro 600 sem texto legível; restauro literal do INSTALL §6 (sha256, age, snapshot, `DELETE FROM sessions` com FK ON) → 0 sessões/0 team_sessions/0 erros FK; contagens iguais; **tokens antigos inválidos na cópia e válidos na origem**; proprietário e colaborador voltam a entrar; restauro→serviço 1,2 s.
+- **Actualização/rollback** `tests/ops/update_rollback_drill.sh` (`update-rollback-drill.json`): `e0c2ba9` → HEAD lado a lado, backup final antes da troca, symlink atómico, paragem 3,2 s, smoke PASS; R1 rollback só de binário sobre a base aberta pela nova: login e 4/4 encomendas (incl. a pós-actualização), 0 violações FK — esquema compatível para este par (sem tabelas novas/removidas); R2 release antiga + snapshot pré-actualização: login e 3/3 anteriores, a encomenda pós-actualização falta como esperado → reconciliar a partir da base viva preservada.
+
+### Pendente no host (não verificável aqui)
+Arranque real das unidades endurecidas (systemd + seccomp/IPAddress*), certbot/DNS/TLS, `smoke.sh` HTTPS, montagem e custódia da chave age fora do host, CIDR do balanceador se existir, alertas. Risco residual aceite: inundação distribuída pode esgotar o orçamento global e atrasar/recusar logins legítimos (disponibilidade), sem enumeração nem saturação da fila KDF.

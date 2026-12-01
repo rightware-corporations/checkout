@@ -10,7 +10,7 @@ Pré-requisitos autorizados pelo operador: VM Linux (ex.: 2 GiB, disco local), d
 set -euo pipefail
 # 1. Sistema (Debian/Ubuntu, como root)
 apt-get update
-apt-get install -y git python3 sqlite3 age caddy curl xz-utils openssl sudo
+apt-get install -y git python3 sqlite3 age nginx certbot curl xz-utils openssl sudo
 curl -fsSL https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-x64.tar.xz | tar xJ -C /opt
 ln -sf /opt/node-v24.22.3-linux-x64/bin/node /usr/bin/node; ln -sf /opt/node-v24.22.3-linux-x64/bin/npm /usr/bin/npm
 useradd --system --home-dir /var/lib/orderx --shell /usr/sbin/nologin orderx
@@ -45,6 +45,11 @@ sed -i "s|^SELLER_PASSWORD=.*|SELLER_PASSWORD=$(openssl rand -base64 32)|" /etc/
 install -m 0644 "$OPS/deploy/orderx.service" /etc/systemd/system/orderx.service
 systemd-analyze verify /etc/systemd/system/orderx.service && systemctl daemon-reload && systemctl enable --now orderx
 curl -sf -o /dev/null http://127.0.0.1:3000/gestao && echo app-ok   # first request creates the database
+# Unidade endurecida (RC01): exposição offline 1.3 OK; validar no host (o ensaio não tinha systemd):
+systemd-analyze security orderx | tail -1
+systemctl is-active orderx && ! journalctl -u orderx -b --no-pager | grep -qE 'SIGSYS|Bad system call|status=31'
+# Se o arranque falhar com SIGSYS, retirar as linhas SystemCallFilter da unidade, registar e escalar.
+ss -ltnp | grep -E ':3000\b' | grep -q '127.0.0.1:3000'   # só loopback
 
 # 4b. Conta individual (obrigatória para este candidato; revoga sessões)
 #     Executar antes de abrir o proxy. A senha é lida directamente pelo processo
@@ -94,24 +99,34 @@ test "$(sqlite3 -bail verified.sqlite 'SELECT COUNT(*) FROM team_sessions;')" = 
 
 Arrancar o SHA correspondente em loopback contra a cópia, reconciliar os pedidos, medir recuperação e registar evidência. Não restaurar sobre a base operacional neste ensaio. Verificar também F3, limitação perimetral por origem confiável, autorização do host/domínio, flags aprovadas e os restantes gates de release. Se qualquer condição falhar, manter o acesso restrito.
 
-## 7. HTTPS e smoke em acesso controlado
+## 7. HTTPS, limitação perimetral e smoke em acesso controlado
 
-Só executar após os gates anteriores e aprovação explícita do operador. Preparar restrição de acesso/manutenção antes de encaminhar para a aplicação; o Caddyfile modelo **não** a implementa. Validar TLS e S1–S7 com acesso controlado, antes de admitir clientes. Adaptar o bloco ao proxy existente; não sobrescrever configuração de outros serviços.
+Só executar após os gates anteriores e aprovação explícita do operador. Perímetro testado: `deploy/nginx-orderx.conf` (+ `nginx-orderx-proxy.inc`, `nginx-orderx-access.inc`), ensaio `tests/ops/perimeter_nginx_test.py` com nginx 1.24 contra o build de produção — evidência `docs/evidence/rc01/perimeter-nginx.json`. Limites: 10 POST de autenticação/min por cliente (burst 5, 429) e 6/s no total (burst 12) — mantém a fila KDF abaixo da saturação. O `Caddyfile` modelo **não** limita pedidos (o pacote Caddy não inclui módulo rate-limit) e não deve ser usado para tráfego público.
 
 ```bash
 set -euo pipefail
 : "${OPS:?directório da release aprovada}"
 read -r -p 'Confirma ensaio de restauro e gates de segurança (GATES_OK): ' GATE
 [[ "$GATE" == GATES_OK ]] || { echo 'Manter acesso restrito' >&2; exit 1; }
-# Em VM dedicada e com acesso controlado já configurado:
-sed "s/orderx.example.invalid/DOMINIO/" "$OPS/deploy/Caddyfile" > /etc/caddy/Caddyfile
-caddy validate --config /etc/caddy/Caddyfile
-systemctl reload caddy
-"$OPS/deploy/smoke.sh" https://DOMINIO
+read -r -p 'Domínio: ' DOMINIO; read -r -p 'IP do operador para o smoke: ' OPIP
+install -d -m 0755 /var/www/letsencrypt
+# 7a. Só HTTP (ACME) para emitir o certificado.
+sed -n '/^server {/,/^}/p' "$OPS/deploy/nginx-orderx.conf" | head -n 7 | sed "s/DOMINIO/$DOMINIO/" > /etc/nginx/conf.d/orderx.conf
+rm -f /etc/nginx/sites-enabled/default; nginx -t && systemctl reload nginx
+certbot certonly --webroot -w /var/www/letsencrypt -d "$DOMINIO" --deploy-hook 'systemctl reload nginx'
+# 7b. Configuração completa, com acesso restrito ao operador.
+install -m 0644 "$OPS/deploy/nginx-orderx-proxy.inc" /etc/nginx/orderx-proxy.inc
+sed "s/# allow 198.51.100.10;   # operator/allow $OPIP;/" "$OPS/deploy/nginx-orderx-access.inc" > /etc/nginx/orderx-access.inc
+sed "s/DOMINIO/$DOMINIO/g" "$OPS/deploy/nginx-orderx.conf" > /etc/nginx/conf.d/orderx.conf
+# Atrás de balanceador/CDN: descomentar set_real_ip_from com os CIDR exactos desse proxy; nunca redes de clientes.
+nginx -t && systemctl reload nginx
+"$OPS/deploy/smoke.sh" "https://$DOMINIO"
 ```
+
+Go-live (só com autorização): substituir o conteúdo de `/etc/nginx/orderx-access.inc` por `allow all;`, `nginx -t`, `systemctl reload nginx`.
 
 Completar S3–S7 de docs/entrega/04-smoke-aceite.md, registar o SHA, resultados e aceite. Só retirar a restrição de acesso mediante autorização de go-live; o smoke parcial não basta.
 
 Alertas mínimos: `systemctl is-failed orderx orderx-backup`, idade de `/mnt/orderx-backup/LAST_OK` < 2 h, espaço livre, expiração TLS.
-Limitação de tentativas de login: o Caddy padrão não a inclui. O risco F3 sob concorrência e a saturação de recursos exigem validação da correcção no gate e rate limiting perimetral com origem confiável. Não basta uma senha forte. Este modelo Caddy isoladamente não fecha esse gate.
+Limitação de tentativas de login: assegurada pelo perímetro nginx do passo 7 (F3 fechado na aplicação em FULL-QA-10). Ensaios reproduzíveis em ambiente descartável: `tests/ops/recovery_drill.sh` (backup com base só de leitura, restauro, revogação, recuperação) e `tests/ops/update_rollback_drill.sh` (actualização, rollback só de binário e com snapshot).
 Alternativa sem gerir VM: Render + Persistent Disk (`CHECKOUT_DB=/var/data/checkout.sqlite`, start `npm run preflight && npm start`); backup e restauro continuam obrigatórios.

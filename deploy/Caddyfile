@@ -1,3 +1,5 @@
+# NOT FOR PUBLIC TRAFFIC: Caddy's standard build has no rate limiting for authentication
+# requests. Use deploy/nginx-orderx.conf (tested perimeter) unless a rate-limit module is added.
 # Replace the domain. Caddy obtains and renews the TLS certificate and
 # redirects HTTP to HTTPS automatically. The app listens on loopback only.
 orderx.example.invalid {

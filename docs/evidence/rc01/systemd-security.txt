@@ -1,0 +1,25 @@
+## orderx.service (deploy/, RC01)
+✗ SystemCallFilter=~@resources                                System call allow list defined for service, and @resources is included (e.g. ioprio_set is allowed)      0.2
+✗ SystemCallFilter=~@privileged                               System call allow list defined for service, and @privileged is included (e.g. chown is allowed)          0.2
+✗ RootDirectory=/RootImage=                                   Service runs within the host's root directory                                                            0.1
+✗ MemoryDenyWriteExecute=                                     Service may create writable executable memory mappings                                                   0.1
+✗ RestrictAddressFamilies=~AF_UNIX                            Service may allocate local sockets                                                                       0.1
+✗ RestrictAddressFamilies=~AF_(INET|INET6)                    Service may allocate Internet sockets                                                                    0.3
+✗ ProcSubset=                                                 Service has full access to non-process /proc files (/proc subset=)                                       0.1
+✗ PrivateNetwork=                                             Service has access to the host's network                                                                 0.5
+✗ PrivateUsers=                                               Service has access to other users                                                                        0.2
+✗ DeviceAllow=                                                Service has a device ACL with some special devices: char-rtc:r                                           0.1
+✗ IPAddressDeny=                                              Service defines IP address allow list with only localhost entries                                        0.1
+→ Overall exposure level for orderx.service: 1.3 OK :-)
+
+## orderx-backup.service (deploy/, RC01)
+✗ SystemCallFilter=~@resources                                System call allow list defined for service, and @resources is included (e.g. ioprio_set is allowed)      0.2
+✗ SystemCallFilter=~@privileged                               System call allow list defined for service, and @privileged is included (e.g. chown is allowed)          0.2
+✗ RootDirectory=/RootImage=                                   Service runs within the host's root directory                                                            0.1
+✗ RestrictAddressFamilies=~AF_UNIX                            Service may allocate local sockets                                                                       0.1
+✗ ProcSubset=                                                 Service has full access to non-process /proc files (/proc subset=)                                       0.1
+✗ PrivateUsers=                                               Service has access to other users                                                                        0.2
+✗ DeviceAllow=                                                Service has a device ACL with some special devices: char-rtc:r                                           0.1
+→ Overall exposure level for orderx-backup.service: 0.6 SAFE :-}
+
+Baseline before RC01: orderx.service 7.1 MEDIUM, orderx-backup.service 8.3 EXPOSED (systemd 255 offline analysis).

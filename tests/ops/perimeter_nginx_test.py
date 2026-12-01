@@ -35,12 +35,13 @@ def events():
         return c.execute("SELECT count(*) FROM security_events WHERE action='login_failed'").fetchone()[0]
 
 
-def write_config(trusted_proxy):
+def write_config(trusted_proxy, access=None):
     conf = (root / "deploy/nginx-orderx.conf").read_text()
     conf = conf.replace("DOMINIO", "localhost").replace("listen 443 ssl;", f"listen 127.0.0.1:{HTTPS} ssl;").replace("listen [::]:443 ssl;", "")
     conf = conf.replace("listen 80;", "listen 127.0.0.1:18080;").replace("listen [::]:80;", "")
     conf = conf.replace("/etc/letsencrypt/live/localhost/fullchain.pem", str(work / "cert.pem")).replace("/etc/letsencrypt/live/localhost/privkey.pem", str(work / "key.pem"))
-    conf = conf.replace("/etc/nginx/orderx-proxy.inc", str(work / "orderx-proxy.inc"))
+    conf = conf.replace("/etc/nginx/orderx-proxy.inc", str(work / "orderx-proxy.inc")).replace("/etc/nginx/orderx-access.inc", str(work / "orderx-access.inc"))
+    (work / "orderx-access.inc").write_text(access if access is not None else (root / "deploy/nginx-orderx-access.inc").read_text())
     if trusted_proxy:
         conf = conf.replace("# set_real_ip_from 203.0.113.0/24;", "set_real_ip_from 127.0.0.1;").replace("# real_ip_header X-Forwarded-For;", "real_ip_header X-Forwarded-For;").replace("# real_ip_recursive on;", "real_ip_recursive on;")
     shutil.copy(root / "deploy/nginx-orderx-proxy.inc", work / "orderx-proxy.inc")
@@ -140,7 +141,8 @@ results["T3_spoofed_xff"] = {"sent": 10, "admitted": sum(x[0] != 429 for x in r3
 assert results["T3_spoofed_xff"]["admitted"] == 0, results["T3_spoofed_xff"]
 
 # T4: behind a trusted proxy (set_real_ip_from 127.0.0.1) 150 attempts from 75 distinct clients at once.
-nginx("-s", "quit"); time.sleep(1); write_config(trusted_proxy=True); assert nginx("-t").returncode == 0; nginx(); time.sleep(0.5)
+# Distributed clients behind the trusted proxy: open access ("allow all;", the go-live content).
+nginx("-s", "quit"); time.sleep(1); write_config(trusted_proxy=True, access="allow all;\n"); assert nginx("-t").returncode == 0; nginx(); time.sleep(0.5)
 s = time.perf_counter(); t_since = time.time()
 r4 = parallel([lambda i=i: login("flood" + str(i), wrong(), xff=f"10.9.{i // 2 // 250}.{(i // 2) % 250 + 1}") for i in range(150)])
 dur = time.perf_counter() - s
@@ -155,6 +157,14 @@ assert len(adm) <= 6 * dur + 13 + 1, results["T4_distributed_flood_trusted_proxy
 time.sleep(3)
 results["T5_legit_after_flood"] = login(owner_user, owner_pass, xff="10.200.0.1")[2]
 assert results["T5_legit_after_flood"] == "ok"
+
+# T6: shipped pre-go-live access file (loopback/operator only): another real client gets 403.
+nginx("-s", "quit"); time.sleep(1); write_config(trusted_proxy=True); assert nginx("-t").returncode == 0; nginx(); time.sleep(0.5)
+def get_as(ip):
+    conn = http.client.HTTPSConnection("127.0.0.1", HTTPS, context=ctx, timeout=30); conn.request("GET", "/gestao", headers={"host": "localhost", "x-forwarded-for": ip})
+    r = conn.getresponse(); r.read(); conn.close(); return r.status
+results["T6_pre_golive_restriction"] = {"operator_127.0.0.1": get_as("127.0.0.1"), "other_client_10.200.0.9": get_as("10.200.0.9")}
+assert results["T6_pre_golive_restriction"] == {"operator_127.0.0.1": 200, "other_client_10.200.0.9": 403}
 
 # Control: the same distributed flood DIRECTLY against the app (no perimeter) saturates the KDF queue.
 rc = parallel([lambda i=i: login("direct" + str(i), wrong(), port=3000, tls=False) for i in range(150)])
