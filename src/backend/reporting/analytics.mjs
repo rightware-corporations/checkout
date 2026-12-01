@@ -3,10 +3,10 @@ import { readSnapshot } from "../persistence/read-snapshot.mjs";
 // Rules are reused, not restated:
 // - period: reporting/orders.mjs periodClauses (Maputo calendar days on o.created);
 // - ordered/cancelled/delivered: same CASEs as commercialTotals (current order state);
-// - reconciled: finance/repository.mjs collectionFor (settled collection of a delivered order);
+// - reconciled: finance/summary.mjs collectionSummary (settled collection of a delivered order);
 // - delivery stages and returns: deliveries/queries.mjs deliveryStageCounts.
 import { periodClauses, parseFilters } from "./orders.mjs";
-import { collectionFor } from "../finance/repository.mjs";
+import { collectionSummary } from "../finance/summary.mjs";
 import { deliveryStageCounts } from "../deliveries/queries.mjs";
 
 export const GROUPINGS = Object.freeze({ dia: "Dia", semana: "Semana (início à segunda)", mes: "Mês" });
@@ -35,22 +35,10 @@ export function parseReportParams(params = {}) {
   return { filters: dates.filters, agrupar };
 }
 
-// Reconciliation of delivered orders in the period, delegated to the finance rule per order.
+// Aggregate only delivered orders, without per-order application queries.
 function reconciliation(conn, period) {
-  const refs = conn.prepare("SELECT o.ref FROM orders o" + where(period, ["o.state='Entregue'"])).all(...period.args);
-  const out = { settled: 0, settledOrders: 0, declared: 0, declaredOrders: 0, divergenceOrders: 0, unreconciled: 0 };
-  if (!hasTable(conn, "collection_events")) {
-    for (const { ref } of refs) out.unreconciled += conn.prepare("SELECT total FROM orders WHERE ref=?").get(ref).total;
-    return out;
-  }
-  for (const { ref } of refs) {
-    const c = collectionFor(conn, ref);
-    out.settled += c.received; out.unreconciled += c.pending;
-    if (c.status === "settled") out.settledOrders++;
-    if (c.status === "declared" || c.status === "divergence") { out.declared += c.declared; out.declaredOrders++; }
-    if (c.status === "divergence") out.divergenceOrders++;
-  }
-  return out;
+  const { settled, settledOrders, declared, declaredOrders, divergenceOrders, unreconciled } = collectionSummary(conn, period);
+  return { settled, settledOrders, declared, declaredOrders, divergenceOrders, unreconciled };
 }
 
 export function salesSummary(conn, filters) {

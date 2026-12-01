@@ -1,4 +1,5 @@
 export function csvCell(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return '"' + String(value) + '"';
   let cell = String(value ?? "").replace(/[\u0000-\u001f\u007f]/g," ");
   // A visible text prefix also survives spreadsheets stripping surrounding quotes.
   if (/^[\s\p{Cf}]*[=+@-]/u.test(cell.normalize("NFKC"))) cell = "Texto: " + cell;
