@@ -1,3 +1,4 @@
+import { attendanceRows } from './queue-page.mjs';
 import { ownerConfigured, sessionValid } from '../identity/repository.mjs';
 import { teamPrincipal } from './repository.mjs';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -16,16 +17,16 @@ export function attendanceFor(db,ref){
   const row=db.prepare('SELECT id AS revision,state,assignee FROM attendance_events WHERE ref=? ORDER BY id DESC LIMIT 1').get(ref);
   return row??{revision:0,state:'open',assignee:null};
 }
-export function attendanceQueue(db,token,{owner=false,now=Date.now()}={}){
+export function attendanceQueue(db,token,opts={}){
+  return attendancePage(db,token,opts)?.rows??null;
+}
+export function attendancePage(db,token,{owner=false,now=Date.now(),page=1}={}){
   db.exec('BEGIN');
   try{
-    const p=owner?ownerConfigured(db)&&sessionValid(db,token,now):teamPrincipal(db,token,now)?.role==='atendimento';
-    const rows=p?db.prepare(`SELECT o.ref,l.title,o.qty,o.state AS order_state,COALESCE(e.id,0) AS revision,
-      COALESCE(e.state,'open') AS state,e.assignee FROM orders o JOIN links l USING(slug)
-      LEFT JOIN attendance_events e ON e.id=(SELECT id FROM attendance_events WHERE ref=o.ref ORDER BY id DESC LIMIT 1)
-      WHERE o.state IN ('Recebida','Em processamento') OR (?=1 AND e.id IS NOT NULL)
-      ORDER BY CASE WHEN o.state NOT IN ('Recebida','Em processamento') THEN 4 WHEN e.state='needs_owner' THEN 0 WHEN e.state='claimed' THEN 1 WHEN e.state IS NULL OR e.state='open' THEN 2 ELSE 3 END,o.created,o.ref LIMIT 100`).all(owner?1:0):null;
-    db.exec('COMMIT');return rows;
+    const principal=owner?null:teamPrincipal(db,token,now);
+    const allowed=owner?ownerConfigured(db)&&sessionValid(db,token,now):principal?.role==='atendimento';
+    const result=allowed?attendanceRows(db,{owner,username:principal?.username,page}):null;
+    db.exec('COMMIT');return result;
   }catch(e){db.exec('ROLLBACK');throw e;}
 }
 export function attendanceHistory(db,token,now=Date.now()){

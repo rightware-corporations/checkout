@@ -1,3 +1,5 @@
+import { queuePage } from './queue-page.mjs';
+import { readSnapshot } from '../persistence/read-snapshot.mjs';
 import { randomUUID } from 'node:crypto';
 import { ownerConfigured,sessionValid } from '../identity/repository.mjs';
 import { teamPrincipal } from './repository.mjs';
@@ -20,19 +22,22 @@ export function ensureFinanceRequests(db){
   ); CREATE UNIQUE INDEX IF NOT EXISTS finance_requests_pending ON finance_requests(ref) WHERE state='pending';
   CREATE INDEX IF NOT EXISTS finance_requests_member ON finance_requests(username,created);`);
 }
-export function financeWorkspace(db,token,now=Date.now()){
-  db.exec('BEGIN');try{
-    if(teamPrincipal(db,token,now)?.role!=='financeiro'){db.exec('COMMIT');return null;}
-    const username=teamPrincipal(db,token,now).username;
-    const rows=db.prepare(`SELECT o.ref FROM orders o WHERE o.state='Entregue' AND NOT EXISTS
-      (SELECT 1 FROM collection_events e WHERE e.ref=o.ref AND e.status='settled') ORDER BY o.created,o.ref LIMIT 100`).all().map(r=>({ref:r.ref,...collectionFor(db,r.ref),pendingProposal:Boolean(db.prepare("SELECT 1 FROM finance_requests WHERE ref=? AND state='pending'").get(r.ref))}));
-    const requests=db.prepare('SELECT id,ref,amount,reason,state,decision_reason,created FROM finance_requests WHERE username=? ORDER BY created DESC,id DESC LIMIT 100').all(username);
-    db.exec('COMMIT');return {rows,requests};
-  }catch(e){db.exec('ROLLBACK');throw e;}
+export function financeWorkspace(db,token,now=Date.now(),page=1){
+  return readSnapshot(db,()=>{
+    const p=teamPrincipal(db,token,now);if(p?.role!=='financeiro')return null;
+    const pagination=queuePage(db,`SELECT o.ref FROM orders o WHERE o.state='Entregue' AND NOT EXISTS
+      (SELECT 1 FROM collection_events e WHERE e.ref=o.ref AND e.status='settled') ORDER BY o.created,o.ref`,[],page);
+    const rows=pagination.rows.map(r=>({ref:r.ref,...collectionFor(db,r.ref),pendingProposal:Boolean(db.prepare("SELECT 1 FROM finance_requests WHERE ref=? AND state='pending'").get(r.ref))}));
+    const requests=db.prepare('SELECT id,ref,amount,reason,state,decision_reason,created FROM finance_requests WHERE username=? ORDER BY created DESC,id DESC LIMIT 100').all(p.username);
+    const {count,pages,page:current}=pagination;
+    return {rows,requests,pagination:{count,pages,page:current}};
+  });
 }
 export function financeRequestList(db,token,now=Date.now()){
-  if(!ownerAllowed(db,token,now))return null;
-  return db.prepare("SELECT * FROM finance_requests ORDER BY (state='pending') DESC,created DESC,id DESC LIMIT 100").all();
+  return financeRequestPage(db,token,{now})?.rows??null;
+}
+export function financeRequestPage(db,token,{now=Date.now(),page=1}={}){
+  return readSnapshot(db,()=>ownerAllowed(db,token,now)?queuePage(db,"SELECT * FROM finance_requests ORDER BY (state='pending') DESC,created DESC,id DESC",[],page):null);
 }
 export function proposeDeclaration(db,{token,id,ref,revision,amount,reason,now=Date.now()}){
   if(typeof id!=='string'||!uuid.test(id)||typeof ref!=='string'||!Number.isSafeInteger(revision)||revision<0||!Number.isSafeInteger(amount)||amount<0||!reasonValid(reason))return 'invalid';

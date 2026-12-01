@@ -1,3 +1,5 @@
+import { queuePage } from './queue-page.mjs';
+import { readSnapshot } from '../persistence/read-snapshot.mjs';
 import { randomUUID } from 'node:crypto';
 import { ownerConfigured,sessionValid } from '../identity/repository.mjs';
 import { teamPrincipal } from './repository.mjs';
@@ -33,10 +35,18 @@ export function requestStockCorrection(db,{token,id,productId,revision,delta,rea
     return 'ok';
   });
 }
-export function stockRequestList(db,token,{owner=false,now=Date.now()}={}){
-  if(owner){if(!ownerAllowed(db,token,now))return null;}
-  else {const p=teamPrincipal(db,token,now);if(p?.role!=='stock')return null;return db.prepare('SELECT r.id,r.product_id,p.name,r.delta,r.reason,r.state,r.decision_reason,r.created FROM stock_correction_requests r JOIN products p ON p.id=r.product_id WHERE r.username=? ORDER BY r.created DESC,r.id DESC LIMIT 100').all(p.username);}
-  return db.prepare("SELECT r.*,p.name FROM stock_correction_requests r JOIN products p ON p.id=r.product_id ORDER BY (r.state='pending') DESC,r.created DESC,r.id DESC LIMIT 100").all();
+export function stockRequestList(db,token,opts={}){
+  return stockRequestPage(db,token,opts)?.rows??null;
+}
+export function stockRequestPage(db,token,{owner=false,now=Date.now(),page=1}={}){
+  return readSnapshot(db,()=>{
+    if(owner){
+      if(!ownerAllowed(db,token,now))return null;
+      return queuePage(db,"SELECT r.*,p.name FROM stock_correction_requests r JOIN products p ON p.id=r.product_id ORDER BY (r.state='pending') DESC,r.created DESC,r.id DESC",[],page);
+    }
+    const p=teamPrincipal(db,token,now);if(p?.role!=='stock')return null;
+    return queuePage(db,'SELECT r.id,r.product_id,p.name,r.delta,r.reason,r.state,r.decision_reason,r.created FROM stock_correction_requests r JOIN products p ON p.id=r.product_id WHERE r.username=? ORDER BY r.created DESC,r.id DESC',[p.username],page);
+  });
 }
 export function decideStockCorrection(db,{ownerToken,id,decision,reason,now=Date.now()}){
   if(typeof id!=='string'||!uuid.test(id)||!['approve','reject'].includes(decision)||!reasonValid(reason))return 'invalid';

@@ -1,3 +1,5 @@
+import { queuePage } from './queue-page.mjs';
+import { readSnapshot } from '../persistence/read-snapshot.mjs';
 import { ownerConfigured,sessionValid } from '../identity/repository.mjs';
 import { teamPrincipal } from './repository.mjs';
 import { custodyFor,transitionReservationInTransaction } from '../inventory/reservations.mjs';
@@ -57,25 +59,29 @@ export function actCourier(db,{token,ownerMode=false,ref,operation,revision,cust
   });
 }
 // Only current assignments for the current dispatch may expose recipient details.
-export function courierWorkspace(db,token,{now=Date.now(),enabled=false}={}){
+export function courierWorkspace(db,token,opts={}){
+  return courierWorkspacePage(db,token,opts)?.rows??null;
+}
+export function courierWorkspacePage(db,token,{now=Date.now(),enabled=false,page=1}={}){
   if(!enabled)return null;
-  db.exec('BEGIN');try{
-    const p=teamPrincipal(db,token,now);
-    const rows=p?.role==='estafeta'?db.prepare(`SELECT o.ref,o.name,o.phone,o.province,o.city,o.bairro,o.address,o.qty,l.title,e.id AS revision,e.custody_revision,e.state,e.outcome
+  return readSnapshot(db,()=>{
+    const p=teamPrincipal(db,token,now);if(p?.role!=='estafeta')return null;
+    return queuePage(db,`SELECT o.ref,o.name,o.phone,o.province,o.city,o.bairro,o.address,o.qty,l.title,e.id AS revision,e.custody_revision,e.state,e.outcome
       FROM courier_events e JOIN orders o ON o.ref=e.ref JOIN links l USING(slug) JOIN stock_reservations r ON r.ref=e.ref
       WHERE e.id=(SELECT MAX(id) FROM courier_events WHERE ref=e.ref) AND e.assignee=? AND e.state IN ('assigned','pending')
       AND r.state='in_transit' AND e.custody_revision=(SELECT COUNT(*) FROM stock_custody_events WHERE ref=e.ref)
-      ORDER BY e.id DESC LIMIT 100`).all(p.username):null;
-    db.exec('COMMIT');return rows;
-  }catch(e){db.exec('ROLLBACK');throw e;}
+      ORDER BY e.id DESC`,[p.username],page);
+  });
 }
-export function courierBoard(db,token,{now=Date.now(),enabled=false}={}){
+export function courierBoard(db,token,{now=Date.now(),enabled=false,page=1}={}){
   if(!enabled)return null;
-  db.exec('BEGIN');try{
-    if(!owner(db,token,now)){db.exec('COMMIT');return null;}
-    const rows=db.prepare("SELECT ref FROM stock_reservations WHERE state='in_transit' ORDER BY ref LIMIT 100").all().map(({ref})=>{const c=custodyFor(db,ref),last=latest(db,ref);return {ref,revision:last?.id??0,custodyRevision:c.revision,current:last?.custody_revision===c.revision?last:null};});
+  return readSnapshot(db,()=>{
+    if(!owner(db,token,now))return null;
+    const pagination=queuePage(db,"SELECT ref FROM stock_reservations WHERE state='in_transit' ORDER BY ref",[],page);
+    const rows=pagination.rows.map(({ref})=>{const c=custodyFor(db,ref),last=latest(db,ref);return {ref,revision:last?.id??0,custodyRevision:c.revision,current:last?.custody_revision===c.revision?last:null};});
     const members=db.prepare("SELECT username FROM team_members WHERE role='estafeta' AND state='active' ORDER BY username").all();
     const history=db.prepare('SELECT id,ref,actor,assignee,action,state,outcome,reason,created FROM courier_events ORDER BY id DESC LIMIT 100').all();
-    db.exec('COMMIT');return {rows,members,history};
-  }catch(e){db.exec('ROLLBACK');throw e;}
+    const {count,pages,page:current}=pagination;
+    return {rows,members,history,pagination:{count,pages,page:current}};
+  });
 }
