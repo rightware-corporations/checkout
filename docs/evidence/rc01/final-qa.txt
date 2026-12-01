@@ -1,0 +1,32 @@
+RC01-FINAL-QA | 2026-12-01
+Node 24.22.3. Build de produção PASS. Base e7956a9, remoção testada 8f5c514ee0f576f534bc4ea2a6862de17bb55a8b.
+SQLite exclusivas do laboratório. Servidores ligados a loopback, proxy HTTPS local, Chromium. Nenhum dado de produção.
+
+inventory_board_browser.py | stock, cobranças, estafeta = 1/1/1
+ok: guest: board and history redirect to login; CSV 401
+  ok: seeded via real UI: managed product sold out, manual product, product without count, delivery write-off, approved and pending staff corrections
+  ok: physical/reserved/available, entries/exits, situations, modes and pending proposals match the engine
+  ok: tabs, mode, name and period filters; impossible dates rejected without errors (board and reports)
+  ok: product history with approved-proposal origin and delivery write-off; links to product page, movement form and proposals; unknown product 404
+  ok: CSV: balances (filters applied), all movements, per-product history; no-store; invalid type 400; browsing wrote nothing
+  ok: desktop 1440 and mobile 390 without page-level horizontal overflow
+PASS: 7 checks
+
+reports_browser.py | mesmos parâmetros, outra SQLite
+PASS: 8 checks. Acesso privado/CSV; estado vazio; dois produtos e quatro encomendas via UI; métricas contra SQLite; agrupamentos por produto/província/entregas/inventário; períodos e validação de datas; seis CSV; sem overflow a 1440 e 390 px.
+Duas entregas: 2.098 MT conciliados; 700 MT declarados e 650 MT conferidos, 700 MT por conciliar. Uma devolução e um cancelamento. Saldo físico final dos dois produtos: 8 e 7.
+
+Verificação das três flags com reinício sobre a mesma base de relatórios, após criar um produto manual pelo formulário:
+Owner configuration: ok
+on configuration + enrolment, collections, courier board + reconciled report PASS; operational digest 263fa27bae224439e8d22974db51f178617741fdfdd326a3c857f83ac6496187
+off configuration + enrolment, collections, courier board + reconciled report PASS; operational digest 263fa27bae224439e8d22974db51f178617741fdfdd326a3c857f83ac6496187
+Com flags desligadas: sem formulário de novas reservas para produto elegível, sem formulário de cobrança no pedido divergente, sem quadro de atribuição de estafetas. A leitura do conciliado manteve 2.098 MT. Digest cobre pedidos, política, reservas, custódia, movimentos, cobranças e eventos de estafeta.
+
+Regressão comercial com flags desligadas
+PASS: one product, two immutable links, preview without publication, 2098 MT purchase, same ref and persisted state
+
+Comparação visual: largura x altura, SHA-256 dos píxeis RGB antes e depois (iguais).
+landing1440.png 1440x1609 ec4e5392460fb13c9398b7e98240c526afbfe4a941d68ea658975682e88d8d86
+landing390.png 390x1540 1aa0300cca9adbfe9af4a50862b828964eaede1c3de9a841c933eb8af5c65f1c
+login1440.png 1440x900 6cd19c40cf6eb95d2231542d9885fd980752bcb3ec608adc2f67c16957e47686
+login390.png 390x900 8d5f6040d566f627d80327d6f57b9b9d041c38cdb4485450b3a3ca684b88c07f
