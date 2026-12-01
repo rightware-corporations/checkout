@@ -1,29 +1,36 @@
-# ORDERX · Pacote operacional · entrega de 30/11/2026
-**Estado: preparação operacional concluída na baseline; produção aguarda decisão.** O candidato comercial deve ser fixado pela integração e validado pelo Manus. A branch documental não é a release a instalar.
+# ORDERX · Pacote de entrega e operação
 
-1. [Requisitos auditados](01-requisitos.md) — conferir diferenças da baseline para o SHA final, particularmente landing, sessões, DB e revisão.
-2. [Alojamento e orçamento](02-alojamento.md) — operador escolhe região, host, titular e orçamento.
-3. [Instalação e recuperação](03-operacao.md) — inclui [unidade systemd](orderx.service), [proxy](Caddyfile) e [snapshot](snapshot.py). Antes de validar a unidade criar a pasta de cache: `install -d -o orderx -g orderx -m 0700 "$REL/.next/cache"`. O exemplo de backup externo pressupõe volume montado; para object storage substituir apenas a etapa de transporte, verificar download e decifração.
-4. [Smoke e entrega](04-smoke-aceite.md) — preencher no destino com o cliente antes de autorizar tráfego.
-5. [Histórico e testes](../handoffs/14-delivery-readiness.md).
+**Estado: candidata funcional integrada; aceite e produção pendentes.** Este índice actualizado em 01/12/2026 substitui a orientação de instalação baseada no pacote histórico de 30/11. A release final ainda deve ser fixada após os gates de integração e operação.
 
-## Recuperar o pacote sem a sessão Work
+1. [Registo RC01, matriz de gates e decisões](05-release-aceite.md) — referência corrente para aceite, evidência, configuração proposta e autorização.
+2. [Escopo candidato](../produto/escopo-entrega-v1.md) — proposta comercial e limites; distinguir informação histórica dos checkpoints posteriores.
+3. [Instalação](../../deploy/INSTALL.md) e [modelos deploy/](../../deploy/) — usar apenas ficheiros do SHA final aprovado e a configuração de proxy validada nesse destino. Claude está a fechar o runbook operacional; não misturar modelos de releases diferentes.
+4. [Operação, recuperação e rollback](03-operacao.md), [snapshot](snapshot.py) e [smoke S1–S7](04-smoke-aceite.md) — executar somente no ambiente autorizado.
+5. [Alojamento](02-alojamento.md) — estimativas históricas de 29/11, não cotações vigentes; confirmar orçamento, região e titular.
+6. [Handoff central](../handoffs/HANDOFF-CENTRAL.md), [Claude](../handoffs/live-claude.md), [evidências Work](../evidence/work-final-01/verificacao.txt) — estados por checkpoint.
+
+Os documentos [00-integracao](00-integracao.md), [01-requisitos](01-requisitos.md) e [handoff 14](../handoffs/14-delivery-readiness.md) conservam o histórico de candidatos anteriores. Não instalar os SHAs antigos indicados nesses documentos nem usar a branch docs/ox-del-01-readiness como release actual. Os modelos Caddy e systemd históricos nesta pasta não substituem automaticamente os do deploy/ corrente.
+
+## Recuperar o pacote exacto sem a sessão de um agente
+
+Em ambiente autorizado, após fixação do SHA final (40 caracteres hexadecimais):
+
 ```sh
-git clone --single-branch --branch docs/ox-del-01-readiness https://github.com/rightware-corporations/checkout.git orderx-ops
-cd orderx-ops
-OPS_SHA=$(git rev-parse HEAD)
-git log --oneline -5
-git archive --format=zip --output="../ORDERX-DEL-01-$OPS_SHA.zip" "$OPS_SHA" docs/entrega docs/handoffs/14-delivery-readiness.md
-sha256sum "../ORDERX-DEL-01-$OPS_SHA.zip"
+set -eu
+: "${SHA:?SHA final aprovado, 40 caracteres}"
+printf '%s\n' "$SHA" | grep -Eq '^[0-9a-f]{40}$'
+git clone https://github.com/rightware-corporations/checkout.git orderx-release
+cd orderx-release
+git checkout --detach "$SHA"
+test "$(git rev-parse HEAD)" = "$SHA"
+git archive --format=zip --output="../ORDERX-OPS-$SHA.zip" "$SHA" docs/entrega deploy docs/handoffs scripts/preflight-production.mjs scripts/preflight-auth.mjs scripts/configure-owner.mjs
+sha256sum "../ORDERX-OPS-$SHA.zip"
 ```
-Guardar SHA e checksum no registo privado da entrega. O ZIP contém documentação/configuração; a fonte da aplicação recupera-se no SHA de release e os dados recuperam-se da cópia externa cifrada. A recuperação integral depende dos três.
 
-## Decisões antes do primeiro cliente
-| Responsável | Resultado em falta |
-|---|---|
-| RIGHTWARE + cliente | Âmbito P0, piloto ou demonstração, hora de 30/11, domínio, geografia dos dados, orçamento e titular da conta. |
-| Integração + Manus | SHA final, tratamento da demonstração pública, P0-VIS-01, regressão e aprovação aplicáveis ao SHA escolhido. |
-| Operador | Host/volume, firewall, domínio/TLS, segredo privado, destino externo de backup e chave sob custódia independente. Medir restauro, confirmar alertas, retenção e plantão. |
-| Operador + cliente | Autorizar instalação, validar S1–S7, conciliar encomenda sintética, registar decisão de abrir tráfego ou entregar demonstração. |
+Guardar SHA e checksum no registo privado de entrega. Este ZIP de operação não é o código completo nem uma cópia da base. Recuperação integral exige código de release, dados cifrados recuperáveis e configuração/segredos sob custódia separada.
 
-Nenhum custo incorrido nesta missão. Data-limite e preparação do pacote não constituem autorização de deploy.
+## Responsabilidades
+
+RIGHTWARE e cliente aprovam âmbito e configuração; operador autoriza host/domínio/orçamento e instala sob acesso controlado; integração consolida SHA e evidência; operador e cliente registam smoke e aceite antes de abertura. Consultar a ficha G01–G12 em 05-release-aceite.md.
+
+Nenhum custo ou deployment autorizado por este índice.
