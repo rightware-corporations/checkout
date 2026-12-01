@@ -387,5 +387,39 @@ Fechada a convidado, cookies de equipa, token de equipa como `seller` e cookie f
 `tests/login_timing_http_probe.py`, `tests/courier_browser.py`, `tests/instance_admin_browser.py`; evidência `docs/evidence/qa09-r1/`.
 
 ---
-## FULL-QA-10 · CLA-01..04 (WIP)
-Entrada `abb08de` (168/168 Node 24). Sonda HTTP: concorrência deixou de separar (evidência `docs/evidence/qa10/`). CLA-03: `teamWorkspacePage` paginado + `?consulta=` independente de `?page=`; `tests/team_workspace_page.test.mjs` 3/3. CLA-01: `src/backend/identity/kdf.mjs` (scrypt assíncrono, semáforo 2 + fila 64), autenticação em 3 fases (leitura → derivação fora de transacção → escrita atómica que revalida throttle/salt/estado) para proprietário, login e activação de equipa; derivação em todos os caminhos (desconhecido/bloqueado); sobrecarga → `busy` sem contar falha. CLA-02: uma identidade por navegador (`replaceBrowserIdentity`) só após sucesso; logout fecha ambos. `tests/auth_async.test.mjs` 7/7. HTTP/Chromium e CLA-03 NOT_RUN neste checkpoint.
+## FULL-QA-10 · CLA-01 F3 · CLA-02 AS-05 · CLA-03 AS-R02 · CLA-04 · PASS
+Entrada `abb08de` (168/168 Node 24.22.3). SHAs Claude: `a7a63df` (F3 + AS-05), `c9a0ff7` (AS-R02 + evidência temporal), `c4532ff` (teste Chromium identidade/paginação), este fecho. Validação final no HEAD `41a9f9c` (inclui `f409042`, `3e77a5d`, `42f0be6`, `41a9f9c` de outros agentes). Só bases descartáveis; nenhuma flag activada; sem deploy; módulos Work/GPT não editados (excepto o consumidor `/colaborador` e `queue-pagination.js`, coordenação atribuída ao Claude no handoff AS-R02).
+
+### CLA-01 · F3 resolvido com evidência experimental
+- `src/backend/identity/kdf.mjs` (novo): `crypto.scrypt` assíncrono (threadpool libuv, fora do event loop) atrás de um semáforo de processo: **2 derivações em simultâneo, fila máx. 64**; excesso → `KdfBusyError` imediato. CPU e memória limitados (~32 MiB por derivação activa).
+- Proprietário (`authenticateAsync`), login de equipa (`authenticateMemberAsync`) e activação (`activateMemberAsync`) em 3 fases: leitura curta → derivação **fora de qualquer transacção** → uma transacção `BEGIN IMMEDIATE` que **re-lê** throttle, estado da conta e salt antes de decidir (rotação ou revogação a meio → falha segura; contadores atómicos; bloqueio decidido na escrita).
+- **Todas as tentativas pagam exactamente uma derivação**, incluindo username desconhecido, bucket saturado, conta bloqueada e código de convite inválido. Sobrecarga → `busy`, sem contar falha nem criar sessão, mesma resposta pública e mesmo mínimo de 600 ms. Variantes síncronas mantidas só para scripts/testes.
+- Evidência HTTP (`tests/login_timing_http_probe.py`, servidor de produção; `docs/evidence/qa10/login-timing-async-run{1..4}.json`):
+
+| Rajada paralela ao mesmo nome | Antes (R1, `e0c2ba9`) | Agora (4 execuções) |
+|---|---|---|
+| 4×: desconhecido saturado vs existente (equipa) | 627–630 vs **923–1374** | 620–647 vs 620–631 |
+| 4×: idem proprietário | 624–629 vs **973–1283** | 620–647 vs 619–631 |
+| 6×: equipa / proprietário | ≈635 vs **1430–1881** | medianas iguais (≈620–664); caudas até 700–866 **em ambas** as categorias |
+| Fase D (rajadas 4×, ordem aleatória, carga de fundo 4 req/s), 30 rondas: separabilidade P(desconhecido<existente) | — | **0,577 equipa · 0,581 proprietário** (0,5 = indistinguível; com 10 rondas 0,14/0,55 — flutuação, sem direcção consistente) |
+| Sequencial intercalado (todas as categorias, activação incluída) | 607–631 | 608–622 |
+
+- Unit `tests/auth_async.test.mjs` (7): resultados iguais aos síncronos; **sem transacção aberta durante o await e event loop livre** (lag < 60 ms com derivações em curso); 12 tentativas simultâneas → exactamente 8 falhas + 4 limited + 1 evento de bloqueio; caminho bloqueado custa uma derivação; rotação a meio → falha sem sessão; semáforo nunca > 2, fila 64, excesso rejeitado sem contar; activação concorrente do mesmo código → um único `ok`; revogação a meio do login → falha, sem `team_session`.
+- Risco residual: com rajadas acima de 2 em simultâneo a latência sobe igualmente para todos (fila); um atacante pode encher a fila (64) e provocar `busy` a utilizadores legítimos durante o ataque — DoS limitado, não enumeração; continua recomendada limitação perimetral por origem no host.
+
+### CLA-02 · AS-05 resolvido
+- `src/backend/identity/session.js`: `replaceBrowserIdentity` revoga no servidor **apenas os tokens deste navegador** (proprietário e equipa) e apaga ambos os cookies; chamado **só após sucesso** em `openSession` e `enterTeam`; `closeSession` (logout do proprietário) e `leaveTeam` (logout de equipa) encerram ambos.
+- Chromium `tests/identity_session_browser.py` 9/9: proprietário→colaborador e colaborador→proprietário no mesmo navegador (token anterior revogado, um só cookie); sessões das mesmas contas noutros dispositivos preservadas; tentativas falhadas (proprietário senha errada/desconhecido, equipa senha errada/desconhecido, activação com código inválido) **submetidas a partir do navegador autenticado** não alteram nem apagam a sessão válida; logout num navegador com os dois cookies (estado pré-correcção) revoga ambos.
+
+### CLA-03 · AS-R02 concluído
+- `teamWorkspacePage` (team/repository.mjs): consulta principal paginada a 100 com contagem, linhas e autorização no mesmo `readSnapshot`; projecções inalteradas (atendimento: ref/título/qtd/estado; stock: produto activo/físico/reservado); `teamWorkspace` mantido (1.ª página).
+- `/colaborador`: `?consulta=` para a consulta principal, independente de `?page=` das filas; `QueuePagination` aceita `param` e `keep` (preserva a outra posição).
+- Unit `tests/team_workspace_page.test.mjs` (3): 250 encomendas → 100/100/50 sem sobreposição; 130 produtos (13 arquivados) → 117 em 100/17; páginas inválidas/excessivas normalizadas; proprietário, token forjado e membro revogado → `null`. Chromium: 250 encomendas e 118 produtos activos paginados, sem PII/preços; fila de triagem avança sem perder a página da consulta.
+
+### CLA-04 · validação
+| Verificação | Resultado |
+|---|---|
+| `node --test tests/*.test.mjs` | **183/183** no HEAD final `41a9f9c` |
+| `npm run build` (Node 24.22.3) | PASS |
+| Regressão Chromium/HTTP em bases novas (servidor `a7a63df`+) | team_security 15/15, login_throttle 6/6, finance on 9/9 + off 2/2, attendance 6/6, courier on 10/10 + off 1/1, instance 6/6, nav/activity 3/3, commercial PASS, checkout_lifecycle 10/10, receipt_privacy 5/5 |
+| Reexecução no HEAD final `41a9f9c` | commercial, checkout_lifecycle 10/10, nav/activity 3/3, identity_session 9/9 |
