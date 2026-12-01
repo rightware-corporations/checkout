@@ -1,0 +1,208 @@
+{
+ "team_success": {
+  "n": 3,
+  "min": 250,
+  "median": 309,
+  "max": 318,
+  "over_700": 0,
+  "outcomes": [
+   "ok"
+  ]
+ },
+ "phase_A_fresh_interleaved": {
+  "team_unknown": {
+   "n": 6,
+   "min": 608,
+   "median": 609,
+   "max": 612,
+   "over_700": 0,
+   "outcomes": [
+    "fail"
+   ]
+  },
+  "team_known_wrong": {
+   "n": 6,
+   "min": 609,
+   "median": 610,
+   "max": 613,
+   "over_700": 0,
+   "outcomes": [
+    "fail"
+   ]
+  },
+  "owner_unknown": {
+   "n": 6,
+   "min": 609,
+   "median": 610,
+   "max": 611,
+   "over_700": 0,
+   "outcomes": [
+    "fail"
+   ]
+  },
+  "owner_known_wrong": {
+   "n": 6,
+   "min": 610,
+   "median": 610,
+   "max": 617,
+   "over_700": 0,
+   "outcomes": [
+    "fail"
+   ]
+  },
+  "act_unknown": {
+   "n": 6,
+   "min": 608,
+   "median": 609,
+   "max": 615,
+   "over_700": 0,
+   "outcomes": [
+    "fail"
+   ]
+  },
+  "act_pending_wrong_code": {
+   "n": 6,
+   "min": 608,
+   "median": 610,
+   "max": 611,
+   "over_700": 0,
+   "outcomes": [
+    "fail"
+   ]
+  }
+ },
+ "phase_B_saturated_interleaved": {
+  "team_unknown_saturated": {
+   "n": 8,
+   "min": 607,
+   "median": 610,
+   "max": 627,
+   "over_700": 0,
+   "outcomes": [
+    "fail"
+   ]
+  },
+  "team_locked_account": {
+   "n": 8,
+   "min": 608,
+   "median": 610,
+   "max": 625,
+   "over_700": 0,
+   "outcomes": [
+    "fail"
+   ]
+  },
+  "team_known_wrong": {
+   "n": 8,
+   "min": 608,
+   "median": 609,
+   "max": 613,
+   "over_700": 0,
+   "outcomes": [
+    "fail"
+   ]
+  },
+  "owner_unknown_saturated": {
+   "n": 8,
+   "min": 609,
+   "median": 610,
+   "max": 613,
+   "over_700": 0,
+   "outcomes": [
+    "fail"
+   ]
+  },
+  "owner_known_wrong": {
+   "n": 8,
+   "min": 609,
+   "median": 611,
+   "max": 631,
+   "over_700": 0,
+   "outcomes": [
+    "fail"
+   ]
+  }
+ },
+ "phase_C_concurrency": {
+  "team_unknown_saturated_x4": {
+   "n": 4,
+   "min": 627,
+   "median": 629,
+   "max": 629,
+   "over_700": 0,
+   "outcomes": [
+    "fail"
+   ]
+  },
+  "team_known_unlocked_x4": {
+   "n": 4,
+   "min": 923,
+   "median": 1004,
+   "max": 1302,
+   "over_700": 4,
+   "outcomes": [
+    "fail"
+   ]
+  },
+  "owner_unknown_saturated_x4": {
+   "n": 4,
+   "min": 624,
+   "median": 624,
+   "max": 625,
+   "over_700": 0,
+   "outcomes": [
+    "fail"
+   ]
+  },
+  "owner_known_x4": {
+   "n": 4,
+   "min": 989,
+   "median": 1019,
+   "max": 1272,
+   "over_700": 4,
+   "outcomes": [
+    "fail"
+   ]
+  },
+  "team_unknown_saturated_x6": {
+   "n": 6,
+   "min": 635,
+   "median": 636,
+   "max": 636,
+   "over_700": 0,
+   "outcomes": [
+    "fail"
+   ]
+  },
+  "team_known_unlocked_x6": {
+   "n": 6,
+   "min": 1430,
+   "median": 1431,
+   "max": 1765,
+   "over_700": 6,
+   "outcomes": [
+    "fail"
+   ]
+  },
+  "owner_unknown_saturated_x6": {
+   "n": 6,
+   "min": 628,
+   "median": 629,
+   "max": 631,
+   "over_700": 0,
+   "outcomes": [
+    "fail"
+   ]
+  },
+  "owner_known_x6": {
+   "n": 6,
+   "min": 1469,
+   "median": 1470,
+   "max": 1846,
+   "over_700": 6,
+   "outcomes": [
+    "fail"
+   ]
+  }
+ }
+}

@@ -340,3 +340,7 @@ Entrada `127048e`; tudo repetido no HEAD `eadc820` (inclui estafetas GPT `10a20a
 
 ### Ficheiros de teste novos
 `tests/login_timing_probe.mjs`, `tests/finance_team_browser.py`, `tests/team_migration_seed.mjs`, `tests/team_migration_verify.py`, `tests/integration_nav_activity_browser.py`; ajuste de seletor em `tests/login_throttle_browser.py`.
+
+---
+## FULL-QA-09.R1 (WIP)
+Entrada `e0c2ba9`. Node v24.22.3: **162/162**, build PASS. F3 após mínimo de 600 ms: sequencial uniforme, **concorrência ainda separa** (evidência em `docs/evidence/qa09-r1/login-timing-run{1,2}.json`). Estafetas e instância NOT_RUN neste checkpoint.
