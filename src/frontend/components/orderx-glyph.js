@@ -10,6 +10,7 @@ const paths={
  chart:<><path d="M3 3v18h18M8 16v-5m5 5V7m5 9V4"/></>,
  settings:<><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/></>,
  bell:<><path d="M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3Zm5 10a2 2 0 0 0 4 0"/></>,
+ check:<><path d="m5 12.5 4.5 4.5L19 7.5"/></>,
  task:<><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 12 3 3 5-6"/></>,
  help:<><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01"/></>,
  arrow:<><path d="M5 12h14m-6-6 6 6-6 6"/></>,

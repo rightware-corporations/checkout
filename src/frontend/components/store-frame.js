@@ -5,6 +5,7 @@ import { reviewEnabled } from "@/backend/review/access";
 import { db } from "@/backend/persistence/sqlite";
 import { storeSettings } from "@/backend/settings/repository.mjs";
 import { Glyph } from "./orderx-glyph";
+import { NavPending } from "./pending-splash";
 import "./foundation.css";
 
 const pages=[["Resumo","/gestao","home"],["Catálogo","/gestao/produtos","box"],["Publicar produto","/gestao/publicar","plus"],["Meus checkouts","/gestao/checkouts","link"],["Encomendas","/gestao/encomendas","orders"],["Clientes","/gestao/clientes","people"],["Stock","/gestao/stock","box"],["Entregas","/gestao/entregas","truck"],["Cobranças","/gestao/cobrancas","wallet"],["Notificações","/gestao/notificacoes","bell"],["Actividade","/gestao/actividade","clock"],["Relatórios","/gestao/relatorios","chart"],["Equipa","/gestao/equipa","people"],["Definições","/gestao/definicoes","settings"]];
@@ -44,7 +45,7 @@ function Navigation({items,active}) {
       <p className="ox-rail-caption">{group}</p>
       {links.map(([label,url,icon])=><Link key={url} href={url} prefetch={false}
         aria-label={label} title={label} aria-current={active===label?"page":undefined}>
-        <Glyph name={icon}/><span className="ox-nav-label">{label}</span>
+        <Glyph name={icon}/><span className="ox-nav-label">{label}</span><NavPending/>
       </Link>)}
     </div>;
   })}</nav>;

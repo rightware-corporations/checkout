@@ -15,4 +15,16 @@
   --ox-errorText: #922D38;
   --ox-errorSurface: #FCE8EB;
   --ox-font: Manrope, system-ui, sans-serif;
+  /* V1 system: radius, depth, rule and dark-surface text (brief: navy/blue/light blue/canvas). */
+  --ox-onDarkText: #FFFFFF;
+  --ox-onDarkMuted: #C3D2E6;
+  --ox-line: #DBE4F0;
+  --ox-radius-s: 8px;
+  --ox-radius-m: 12px;
+  --ox-radius-l: 16px;
+  --ox-shadow-1: 0 1px 2px #10263E0D, 0 4px 14px #10263E0A;
+  --ox-shadow-2: 0 12px 40px #10263E1A;
+  --ox-focus: 0 0 0 3px #2155D659;
 }
+::selection{background:#77A7FF66;color:#10263E}
+html{accent-color:var(--ox-action);caret-color:var(--ox-action)}

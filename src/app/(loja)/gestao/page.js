@@ -8,6 +8,7 @@ import { money } from "@/shared/money";
 import { Frame } from "@/frontend/components/store-frame";
 import { OrderRow, Metrics, CommandHeader, FocusPanel, SectionHeading, Empty } from "@/frontend/components/foundation-parts";
 import { Glyph } from "@/frontend/components/orderx-glyph";
+import { SubmitSplash } from "@/frontend/components/pending-splash";
 export const dynamic="force-dynamic";
 export default async function Page({searchParams}) {
  const {erro}=await searchParams;
@@ -26,6 +27,7 @@ export default async function Page({searchParams}) {
           </label>
           {erro && <p role="alert">{publicLoginError}</p>}
           <button>Entrar</button>
+          <SubmitSplash label="A validar acesso à loja"/>
         </form><p className="login-return"><a href="/#percurso">Como funciona a ORDERX →</a></p>
 </section></main>;
  const stats=commercialTotals(db());

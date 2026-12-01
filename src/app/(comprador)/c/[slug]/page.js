@@ -7,13 +7,14 @@ import { order } from "@/backend/orders/actions";
 import { ProductPhoto } from "@/frontend/components/product-photo";
 import Quantity from "@/frontend/components/quantity";
 import { offerFor } from "@/backend/catalog/offers.mjs";
+import { SubmitSplash } from "@/frontend/components/pending-splash";
 export const dynamic = "force-dynamic";
 export default async function Page({ params, searchParams }) {
   const { slug } = await params,
     { erro } = await searchParams;
   const l = offerFor(db(), slug);
   if (!l) notFound();
-  const header = <><a className="brand" href="/"><img src="/brand/positivo.svg" alt="ORDERX"/></a><p className="eyebrow">CHECKOUT · ENCOMENDAS</p>
+  const header = <><a className="brand" href="/"><img src="/brand/positivo.svg" alt="ORDERX"/></a>
       {l.image && <ProductPhoto key={l.image} image={validProductImage(l.image) ? l.image : ""} name={l.title} />}
       <h1>{l.headline || l.title}</h1>
       {l.headline && <p className="product-name">{l.title}</p>}</>;
@@ -64,6 +65,7 @@ export default async function Page({ params, searchParams }) {
             </p>
           )}
           <button>Encomendar agora</button>
+          <SubmitSplash label="A registar a encomenda"/>
         </form>
       </section>
     </main>
