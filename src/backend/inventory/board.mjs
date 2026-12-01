@@ -1,3 +1,4 @@
+import { readSnapshot } from "../persistence/read-snapshot.mjs";
 // FULL-OPS-03: read-only inventory board. Positions come from the engine
 // (stockPosition, managesStock); period totals from reporting/analytics inventoryMovements.
 // No movement is written here and no reservation/custody rule is restated.
@@ -31,6 +32,10 @@ export function parseStockFilters(params = {}) {
 const situationOf = pos => (pos.physical === null ? "sem_saldo" : pos.available <= 0 ? "esgotado" : "disponivel");
 
 export function stockBoard(conn, filters) {
+  return readSnapshot(conn, () => stockBoardInSnapshot(conn, filters));
+}
+
+function stockBoardInSnapshot(conn, filters) {
   const pending = hasTable(conn, "stock_correction_requests")
     ? Object.fromEntries(conn.prepare("SELECT product_id,COUNT(*) AS n FROM stock_correction_requests WHERE state='pending' GROUP BY product_id").all().map(r => [r.product_id, r.n]))
     : {};
@@ -54,6 +59,10 @@ export function stockBoard(conn, filters) {
 // Full history of one product (optionally within the period), newest first, with the
 // proposal that produced a movement when it came from an approved staff correction.
 export function productHistory(conn, productId, filters = {}, { limit = 200 } = {}) {
+  return readSnapshot(conn, () => productHistoryInSnapshot(conn, productId, filters, { limit }));
+}
+
+function productHistoryInSnapshot(conn, productId, filters = {}, { limit = 200 } = {}) {
   const product = conn.prepare("SELECT id,name,state FROM products WHERE id=?").get(productId);
   if (!product) return null;
   const period = periodClauses(filters, "m.created");

@@ -1,10 +1,13 @@
 # ORDERX — instalação mais curta (VM Linux única)
 
-**Release da aplicação:** `25754005534c788a760399dd80eea2dcbef7992d` (OX-REL-02, validado: 57 unitários, build Node 24.22.3, comercial, clientes, visual 390/1440).
-**Ficheiros de operação:** pasta `deploy/` e `docs/entrega/snapshot.py` do commit da branch que contém este ficheiro.
+**Release da aplicação:** utilizar exclusivamente o SHA completo aprovado no gate de entrega actual. Este procedimento destina-se ao candidato integrado que inclui `scripts/configure-owner.mjs`; não utilizar HEAD não validado nem o candidato histórico `25754005534c788a760399dd80eea2dcbef7992d` (que não tem esse script).
+**Ficheiros de operação:** utilizar `deploy/` e `docs/entrega/snapshot.py` do mesmo SHA aprovado. O runbook histórico permanece no Git. Não é uma autorização de deployment.
+Antes de instalar: exigir evidência do build, regressão integral, migração/backup/restauro, segurança F3 e controlo perimetral; aprovar host e domínio. Não abrir tráfego público enquanto estes gates estiverem pendentes.
 Pré-requisitos autorizados pelo operador: VM Linux (ex.: 2 GiB, disco local), domínio com registo A/AAAA para o IP, portas 80/443 abertas, SSH por chave, volume/destino externo de backup montado em `/mnt/orderx-backup`, par de chaves `age` com a **chave privada fora da VM**. Estimativa: 30–45 min. Pormenor e rollback: `docs/entrega/03-operacao.md`.
 
-```sh
+```bash
+# Executar numa sessão Bash, como root, interrompendo qualquer falha.
+set -euo pipefail
 # 1. Sistema (Debian/Ubuntu, como root)
 apt-get update && apt-get install -y git python3 age caddy curl xz-utils
 curl -fsSL https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-x64.tar.xz | tar xJ -C /opt
@@ -14,15 +17,25 @@ install -d -o orderx -g orderx -m 0700 /var/lib/orderx
 install -d -m 0700 /etc/orderx; install -d -m 0755 /srv/orderx/releases /opt/orderx-ops
 
 # 2. Release imutável
-SHA=25754005534c788a760399dd80eea2dcbef7992d; REL=/srv/orderx/releases/$SHA
+read -r -p "SHA completo aprovado no gate: " SHA
+[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "SHA inválido" >&2; exit 1; }
+REL=/srv/orderx/releases/$SHA
 git clone https://github.com/rightware-corporations/checkout.git "$REL"
 git -C "$REL" checkout --detach "$SHA" && test "$(git -C "$REL" rev-parse HEAD)" = "$SHA"
-cd "$REL" && npm ci && CHECKOUT_DB=$(mktemp -d)/build.sqlite npm run build
+test "$(git -C "$REL" rev-parse HEAD)" = "$SHA"
+test -f "$REL/scripts/configure-owner.mjs"
+test -f "$REL/scripts/preflight-production.mjs"
+test -f "$REL/deploy/orderx.service"
+cd "$REL"
+npm ci
+BUILD_DIR=$(mktemp -d)
+CHECKOUT_DB="$BUILD_DIR/build.sqlite" npm run build
+rm -rf -- "$BUILD_DIR"
 install -d -o orderx -g orderx -m 0700 "$REL/.next/cache"
 ln -sfn "$REL" /srv/orderx/current
 
 # 3. Configuração secreta (nunca em Git nem em evidências)
-OPS=<clone da branch com deploy/>   # ex.: git clone --branch feat/orderx-full-integration ... /root/orderx-ops-src
+OPS="$REL"  # mesmos ficheiros e SHA da aplicação
 install -m 0600 "$OPS/deploy/runtime.env.example" /etc/orderx/runtime.env
 sed -i "s|^SELLER_PASSWORD=.*|SELLER_PASSWORD=$(openssl rand -base64 32)|" /etc/orderx/runtime.env
 #   ORDERX_ENABLE_STOCK_MANAGEMENT=0 mantém-se até decisão H-STOCK-01. Entregar a senha ao cliente por canal separado.
@@ -32,12 +45,25 @@ install -m 0644 "$OPS/deploy/orderx.service" /etc/systemd/system/orderx.service
 systemd-analyze verify /etc/systemd/system/orderx.service && systemctl daemon-reload && systemctl enable --now orderx
 curl -sf -o /dev/null http://127.0.0.1:3000/gestao && echo app-ok   # first request creates the database
 
-# 4b. Conta individual do proprietário (recomendado; substitui SELLER_PASSWORD e revoga sessões)
-#     Valores lidos do terminal, nunca em argumentos, histórico ou ficheiros.
-read -r -p "Utilizador: " ORDERX_OWNER_USERNAME; read -r -s -p "Palavra-passe (16+): " ORDERX_OWNER_PASSWORD; echo
-sudo -u orderx env CHECKOUT_DB=/var/lib/orderx/checkout.sqlite ORDERX_OWNER_USERNAME="$ORDERX_OWNER_USERNAME" ORDERX_OWNER_PASSWORD="$ORDERX_OWNER_PASSWORD" node /srv/orderx/current/scripts/configure-owner.mjs create
-unset ORDERX_OWNER_USERNAME ORDERX_OWNER_PASSWORD
-sed -i '/^SELLER_PASSWORD=/d' /etc/orderx/runtime.env && systemctl restart orderx   # preflight passa a indicar auth=owner
+# 4b. Conta individual (obrigatória para este candidato; revoga sessões)
+#     Executar antes de abrir o proxy. A senha é lida directamente pelo processo
+#     orderx, não é argumento de sudo nem fica no histórico. O ambiente do
+#     processo continua acessível ao root e, conforme o SO, ao mesmo utilizador.
+systemctl stop orderx
+sudo -u orderx -- bash -c '
+  set -e
+  export CHECKOUT_DB=/var/lib/orderx/checkout.sqlite
+  read -r -p "Utilizador: " ORDERX_OWNER_USERNAME
+  read -r -s -p "Palavra-passe (16+): " ORDERX_OWNER_PASSWORD
+  echo
+  export ORDERX_OWNER_USERNAME ORDERX_OWNER_PASSWORD
+  exec node /srv/orderx/current/scripts/configure-owner.mjs create
+'
+# Só depois de criação bem-sucedida (set -e): retirar o segredo legado.
+sed -i '/^SELLER_PASSWORD=/d' /etc/orderx/runtime.env
+systemctl start orderx
+curl -sf -o /dev/null http://127.0.0.1:3000/gestao
+# Confirmar no journal: preflight auth=owner. Validar entrada individual no smoke.
 
 # 5. HTTPS (Caddy obtém e renova o certificado; HTTP→HTTPS automático)
 sed "s/orderx.example.invalid/DOMINIO/" "$OPS/deploy/Caddyfile" > /etc/caddy/Caddyfile
@@ -57,5 +83,5 @@ systemctl daemon-reload && systemctl enable --now orderx-backup.timer && systemc
 Ensaio de restauro (obrigatório antes de abrir tráfego): numa máquina com a chave privada, `sha256sum -c SHA256SUMS`, `age -d -i key.txt -o restored.sqlite checkout.age`, `python3 snapshot.py restored.sqlite verified.sqlite` (valida integridade e FKs), apagar `sessions` e arrancar a release em loopback contra a cópia.
 
 Alertas mínimos: `systemctl is-failed orderx orderx-backup`, idade de `/mnt/orderx-backup/LAST_OK` < 2 h, espaço livre, expiração TLS.
-Limitação de tentativas de login: o Caddy padrão não a inclui. Com senha aleatória de 32 bytes o risco de força bruta é desprezável; registar a aceitação ou adicionar fail2ban/plugin no perímetro.
+Limitação de tentativas de login: o Caddy padrão não a inclui. O risco F3 sob concorrência e a saturação de recursos exigem validação da correcção no gate e rate limiting perimetral com origem confiável. Não basta uma senha forte. Este modelo Caddy isoladamente não fecha esse gate.
 Alternativa sem gerir VM: Render + Persistent Disk (`CHECKOUT_DB=/var/data/checkout.sqlite`, start `npm run preflight && npm start`); backup e restauro continuam obrigatórios.

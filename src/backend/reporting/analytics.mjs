@@ -1,3 +1,4 @@
+import { readSnapshot } from "../persistence/read-snapshot.mjs";
 // FULL-OPS-02: read-only reports. Every figure is a query over stored rows; no estimates.
 // Rules are reused, not restated:
 // - period: reporting/orders.mjs periodClauses (Maputo calendar days on o.created);
@@ -53,6 +54,10 @@ function reconciliation(conn, period) {
 }
 
 export function salesSummary(conn, filters) {
+  return readSnapshot(conn, () => salesSummaryInSnapshot(conn, filters));
+}
+
+function salesSummaryInSnapshot(conn, filters) {
   const period = periodClauses(filters);
   const totals = conn.prepare("SELECT " + AMOUNTS + " FROM orders o" + where(period)).get(...period.args);
   return { ...totals, ...reconciliation(conn, period) };
@@ -88,6 +93,10 @@ export function deliveryIndicators(conn, filters) {
 }
 
 export function inventoryMovements(conn, filters) {
+  return readSnapshot(conn, () => inventoryMovementsInSnapshot(conn, filters));
+}
+
+function inventoryMovementsInSnapshot(conn, filters) {
   if (!hasTable(conn, "inventory_movements")) return { products: [], recent: [] };
   const period = periodClauses(filters, "m.created");
   const products = conn.prepare(`SELECT p.id,p.name,
@@ -104,6 +113,10 @@ export function inventoryMovements(conn, filters) {
 }
 
 export function fullReport(conn, filters, agrupar) {
+  return readSnapshot(conn, () => fullReportInSnapshot(conn, filters, agrupar));
+}
+
+function fullReportInSnapshot(conn, filters, agrupar) {
   return {
     summary: salesSummary(conn, filters), timeline: salesTimeline(conn, filters, agrupar),
     products: salesByProduct(conn, filters), provinces: salesByProvince(conn, filters),

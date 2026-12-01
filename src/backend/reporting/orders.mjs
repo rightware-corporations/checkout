@@ -1,3 +1,4 @@
+import { readSnapshot } from "../persistence/read-snapshot.mjs";
 // Stored timestamps are UTC. Business dates use Africa/Maputo (UTC+02:00).
 const fields = ["q", "produto", "provincia", "estado", "de", "ate"];
 
@@ -35,6 +36,12 @@ export function periodClauses(filters, column = "o.created") {
 }
 
 export function orderReport(conn, filters, page) {
+  // The unpaged CSV uses a single lazy SELECT, not a prematurely committed snapshot.
+  if (page === undefined) return orderReportQuery(conn, filters, page);
+  return readSnapshot(conn, () => orderReportQuery(conn, filters, page));
+}
+
+function orderReportQuery(conn, filters, page) {
   const clauses = [], args = [];
   function add(sql, ...values) { clauses.push(sql); args.push(...values); }
   if (filters.produto) add("pl.product_id = ?", filters.produto);
