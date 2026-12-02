@@ -1,0 +1,12 @@
+PASS: one product, two immutable links, preview without publication, 2098 MT purchase, same ref and persisted state
+  ok: new checkout persisted as published, revision 1
+  ok: headline and public description shown; published title unchanged
+  ok: order accepted while published (720 MT)
+  ok: open form submitted after pause: rejected, buyer informed, no order
+  ok: replay after pause returns same ref and private receipt, no new row; reference alone denied
+  ok: list shows Pausado; order detail keeps original product title
+  ok: stale editorial save and stale pause form refused without overwriting
+  ok: guest replays of pause/edit change nothing; management page requires login
+  ok: reactivation accepts orders; history pause/resume/edit; revision 5
+  ok: simultaneous pause + order: accepted before pause; DB consistent; next order refused
+PASS: 10 checks

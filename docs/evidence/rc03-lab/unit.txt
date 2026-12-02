@@ -1,0 +1,9 @@
+✔ Stock revision opt-in is authorized, consistent and not exposed to attendance (1516.041883ms)
+ℹ tests 206
+ℹ suites 0
+ℹ pass 206
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26971.068238
