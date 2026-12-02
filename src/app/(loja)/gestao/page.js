@@ -11,7 +11,7 @@ import { Glyph } from "@/frontend/components/orderx-glyph";
 import { SubmitSplash } from "@/frontend/components/pending-splash";
 export const dynamic="force-dynamic";
 export default async function Page({searchParams}) {
- const {erro}=await searchParams;
+ const {erro,estado}=await searchParams;
  const accountMode=ownerConfigured(db());
  if (!(await seller())) return <main className="access ox-v1-access"><aside><a href="/"><img src="/brand/negativo.svg" alt="ORDERX"/></a><div><h1>Área do vendedor</h1><p>Consulta os pedidos recebidos, confirma os dados de entrega e acompanha o trabalho da loja.</p></div></aside><section><p className="eyebrow">ACESSO DO VENDEDOR</p><h2>Entrar na loja</h2><p>{accountMode?"Usa a tua conta de proprietário.":"Usa a palavra-passe configurada para esta loja."}</p>        <nav className="ox-v1-access-tabs" aria-label="Tipo de acesso"><a href="/gestao" aria-current="page">Proprietário</a><a href="/colaborador">Colaborador</a></nav><form action={login}>
           {accountMode&&<label>Utilizador<input name="username" autoComplete="username" required maxLength={120}/></label>}
@@ -26,9 +26,9 @@ export default async function Page({searchParams}) {
             />
           </label>
           {erro && <p role="alert">{publicLoginError}</p>}
-          <button>Entrar</button>
+          {estado==="activado"&&<p role="status">Conta activada. Entra com as tuas credenciais.</p>}<button>Entrar</button>
           <SubmitSplash label="A validar acesso à loja"/>
-        </form><p className="login-return"><a href="/#percurso">Como funciona a ORDERX →</a></p>
+        </form><p className="login-return"><a href="/registo">Pedir adesão</a> · <a href="/activar">Activar conta</a></p><p className="login-return"><a href="/#percurso">Como funciona a ORDERX →</a></p>
 </section></main>;
  const stats=commercialTotals(db());
  const recentes=db().prepare("SELECT o.ref,o.name,o.state,o.total,l.title FROM orders o JOIN links l USING(slug) ORDER BY o.rowid DESC LIMIT 6").all();

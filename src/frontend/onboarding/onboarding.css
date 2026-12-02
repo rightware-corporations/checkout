@@ -1,0 +1,47 @@
+@layer ox-base, ox-components, ox-pages;
+@layer ox-components {
+  .ox-onboarding {min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:var(--ox-canvas)}
+  .ox-onboarding-brand {padding:clamp(28px,6vw,92px);background:var(--ox-navigation);color:var(--ox-onDarkText);display:flex;flex-direction:column;justify-content:space-between;gap:48px;min-width:0}
+  .ox-onboarding-brand img {max-width:100%;height:auto}
+  .ox-onboarding-brand h1 {font-size:clamp(32px,4vw,58px);line-height:1.08;overflow-wrap:anywhere}
+  .ox-onboarding-brand p,.ox-onboarding-brand small {color:var(--ox-onDarkMuted)}
+  .ox-onboarding-brand .ox-onboarding-kicker {font-size:12px;letter-spacing:.1em;font-weight:800;color:var(--ox-onDarkAccent)}
+  .ox-onboarding-content {width:100%;max-width:600px;margin:auto;padding:clamp(24px,5vw,68px);min-width:0}
+  .ox-onboarding-content h2,.ox-admin-main h1 {font-size:clamp(28px,3vw,40px);line-height:1.15}
+  .ox-onboarding-content p,.ox-admin-main p {color:var(--ox-secondaryText)}
+  .ox-onboarding-help {font-size:14px;margin:0}
+  .ox-onboarding-links,.ox-onboarding-actions {display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+  .ox-onboarding-links {margin-top:24px;font-size:14px}
+  .ox-onboarding input,.ox-admin-portal input {border-color:var(--ox-fieldBorder);min-height:44px;color:var(--ox-text)}
+  .ox-onboarding :focus-visible,.ox-admin-portal :focus-visible {outline:3px solid var(--ox-action);outline-offset:2px}
+  .ox-onboarding-brand :focus-visible,.ox-admin-header :focus-visible {outline-color:var(--ox-onDarkAccent)}
+  .ox-onboarding button,.ox-admin-portal button {min-height:44px;background:var(--ox-action)}
+  .ox-admin-portal button:disabled {opacity:.6;cursor:not-allowed}
+  .ox-onboarding-notice,.ox-onboarding-error {border-radius:var(--ox-radius-s);padding:14px;overflow-wrap:anywhere}
+  .ox-onboarding .ox-onboarding-notice,.ox-admin-portal .ox-onboarding-notice {background:var(--ox-successSurface);color:var(--ox-successText)}
+  .ox-onboarding .ox-onboarding-error,.ox-admin-portal .ox-onboarding-error {background:var(--ox-errorSurface);color:var(--ox-errorText)}
+  .ox-onboarding-notice p {color:inherit}
+  .ox-onboarding-decision .ox-onboarding-notice {margin-top:16px}
+  .ox-onboarding-decision .ox-onboarding-notice button {margin-top:12px}
+  .ox-admin-portal {min-height:100vh;background:var(--ox-canvas)}
+  .ox-admin-header {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;background:var(--ox-navigation);color:var(--ox-onDarkText);padding:20px clamp(20px,5vw,64px)}
+  .ox-admin-header>div {display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+  .ox-admin-header span {font-size:14px;color:var(--ox-onDarkMuted)}
+  .ox-admin-header button {background:transparent;border:1px solid var(--ox-onDarkAccent)}
+  .ox-admin-main {max-width:1100px;padding:clamp(20px,4vw,48px);margin:auto;overflow-wrap:anywhere}
+  .ox-admin-main h2 {font-size:22px;letter-spacing:-.02em}
+  .ox-admin-summary,.ox-admin-card {background:var(--ox-surface);border:1px solid var(--ox-border);border-radius:var(--ox-radius-m);padding:20px;margin-bottom:20px}
+  .ox-admin-summary strong {display:block;margin-bottom:8px}
+  .ox-admin-list {display:grid;gap:16px}
+  .ox-admin-card {margin:0}
+  .ox-admin-card-head {display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .ox-admin-card h3 {font-size:20px;margin:0}
+  .ox-admin-status {background:var(--ox-canvas);color:var(--ox-secondaryText);font-weight:700;font-size:13px;padding:5px 9px;border-radius:var(--ox-radius-s)}
+  .ox-admin-status.is-pending {color:var(--ox-pendingText);background:var(--ox-pendingSurface)}
+  .ox-admin-status.is-active {color:var(--ox-successText);background:var(--ox-successSurface)}
+  .ox-admin-card dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}
+  .ox-admin-card dt {font-size:13px;color:var(--ox-secondaryText)}
+  .ox-admin-card dd {margin:0;color:var(--ox-text);overflow-wrap:anywhere;font-weight:600}
+  .ox-admin-portal .ox-onboarding-secondary {background:var(--ox-surface);border:1px solid var(--ox-fieldBorder);color:var(--ox-text)}
+  @media(max-width:760px){.ox-onboarding{grid-template-columns:1fr}.ox-onboarding-brand{gap:24px;padding:28px 24px}.ox-onboarding-brand small{display:none}.ox-onboarding-content{margin:0 auto}.ox-admin-card dl{grid-template-columns:1fr}.ox-onboarding-actions button{flex:1}}
+}
