@@ -6,6 +6,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { deriveKey, deriveKeySync, DUMMY_SALT, KdfBusyError } from '../identity/kdf.mjs';
 import { recordSecurityEvent } from '../identity/security-events.mjs';
 import { throttleSubject } from '../identity/throttle.mjs';
+import { preexistingData } from './preexisting.mjs';
 
 export const ADMIN_SESSION_MS = 2 * 60 * 60 * 1000;      // fixed lifetime, rotated on every login
 export const INVITE_MS = 24 * 60 * 60 * 1000;            // activation code validity (contract: <= 24h)
@@ -82,11 +83,11 @@ function adminEvent(conn, subject, action, application = null, now = Date.now())
 }
 const tableExists = (conn, name) => Boolean(conn.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?").get(name));
 const ownerExists = conn => tableExists(conn, 'identity_owner') && Boolean(conn.prepare('SELECT 1 FROM identity_owner WHERE id=1').get());
-const storeHasCommerce = conn => ['links', 'orders', 'catalog_products'].some(t => tableExists(conn, t) && conn.prepare(`SELECT 1 FROM ${t} LIMIT 1`).get());
+const storeHasCommerce = conn => preexistingData(conn).length > 0;
 export const adminConfigured = conn => Boolean(conn.prepare('SELECT 1 FROM admin_identity WHERE id=1').get());
 
 // Enrollment is open only on a fresh single-store installation: no owner, no legacy shared
-// secret and no commercial records. Every other installation fails closed (contract §scope).
+// secret and no preexisting store data (products, links, orders, stock, settings, team, sessions). Every other installation fails closed (contract §scope).
 export function enrollmentOpen(conn, env = process.env) {
   return !ownerExists(conn) && !env.SELLER_PASSWORD && !storeHasCommerce(conn);
 }

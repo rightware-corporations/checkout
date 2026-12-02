@@ -2,7 +2,7 @@
 DISPOSABLE DB ONLY, fictitious data. The script provisions the administrator offline, starts and
 restarts the server itself (NODE_ENV=production, no SELLER_PASSWORD: enrollment mode).
 Env: CHROMIUM_PATH, NODE_BIN, RC03_DIR (empty scratch dir), PORT (default 3160).
-Checks: preflight (enrollment), registration states, admin login/logout/throttle-uniform errors,
+Checks (incl. RC03-A01 products-only legacy DB and RC03-A02 logout failure path): preflight (enrollment), registration states, admin login/logout/throttle-uniform errors,
 approval + one-time code, activation (wrong/replayed/expired-format), merchant sign-in, isolation in
 both directions, one identity per browser, enrollment closed after activation, restart persistence,
 no secrets in server logs or URLs, no console errors."""
@@ -142,7 +142,18 @@ with sync_playwright() as p:
     expect(adm.locator("article").filter(has_text="Loja Fictícia Maputo")).to_contain_text("Activado")
     ok("after activation enrollment is closed (same public reply, nothing stored)")
 
-    # 11. Admin logout.
+    # 11. A02 — logout while the database is locked by another writer: no false success,
+    # the admin cookie is still removed; then a normal logout succeeds.
+    lock = sqlite3.connect(str(db), isolation_level=None, timeout=0); lock.execute("BEGIN EXCLUSIVE")
+    try:
+        adm.get_by_role("button", name="Sair").click(); adm.wait_for_url(re.compile(r"/admin/login"), timeout=30000)
+    finally:
+        lock.execute("ROLLBACK"); lock.close()
+    expect(adm).to_have_url(re.compile(r"/admin/login\?erro=sessao$"))
+    assert "orderx_admin" not in {c["name"] for c in adm_ctx.cookies()}
+    adm.goto(base + "/admin"); expect(adm).to_have_url(re.compile(r"/admin/login$"))
+    ok("A02: logout under a locked database reports failure (erro=sessao) and still clears the cookie")
+    admin_login(adm, admin_user, admin_pass); expect(adm).to_have_url(re.compile(r"/admin$"))
     adm.get_by_role("button", name="Sair").click(); expect(adm).to_have_url(re.compile(r"/admin/login$"))
     adm.goto(base + "/admin"); expect(adm).to_have_url(re.compile(r"/admin/login$"))
     ok("admin logout revokes the session")
@@ -169,4 +180,30 @@ for secret in (admin_pass, merchant_pass, code, "loja.ficticia@exemplo.co.mz", "
     assert secret not in text, "secret or PII in server log"
 assert not errors, errors
 ok("server logs free of passwords, codes and contact data; no browser console errors")
+
+# 14. A01 — preexisting installation with catalogue products only (no links, no orders).
+db = work / "legacy" / "checkout.sqlite"; db.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+env["CHECKOUT_DB"] = str(db)
+r = subprocess.run([node, "scripts/configure-admin.mjs", "create"], cwd=root, capture_output=True, text=True,
+                   env={**env, "ORDERX_ADMIN_USERNAME": admin_user, "ORDERX_ADMIN_PASSWORD": admin_pass})
+assert r.returncode == 0, r.stderr
+start(); urllib.request.urlopen(base + "/gestao", timeout=30).read(); stop()  # first database access creates the full schema
+seed = "import { DatabaseSync } from 'node:sqlite'; import { createProduct } from './src/backend/catalog/repository.mjs';" \
+       "const c = new DatabaseSync(process.env.CHECKOUT_DB); createProduct(c, { name: 'Produto Antigo', description: 'Catálogo preexistente', price: 125000, image: '' }); c.close();"
+subprocess.run([node, "--input-type=module", "-e", seed], cwd=root, env=env, check=True)
+assert q("SELECT count(*) FROM links")[0][0] == 0 and q("SELECT count(*) FROM orders")[0][0] == 0
+before = q("SELECT * FROM products")
+pre = subprocess.run([node, "scripts/preflight-production.mjs"], cwd=root, env=env, capture_output=True, text=True)
+assert pre.returncode == 1 and "preexisting store data" in pre.stderr and "products" in pre.stderr, pre.stdout + pre.stderr
+start()
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"), args=["--no-sandbox"]); pg = b.new_page()
+    pg.goto(base + "/registo")
+    for k, v in {"shopName": "Loja Nova", "contactName": "Pessoa Nova", "phone": "84 555 0202", "email": "nova@exemplo.co.mz", "username": "loja.nova"}.items(): pg.locator(f'[name="{k}"]').fill(v)
+    pg.get_by_role("button", name="Enviar pedido").click(); expect(pg).to_have_url(re.compile(r"/registo\?estado=recebido$"))
+    b.close()
+stop(); start(); stop()
+assert q("SELECT count(*) FROM merchant_applications")[0][0] == 0 and q("SELECT count(*) FROM identity_owner")[0][0] == 0
+assert q("SELECT * FROM products") == before, "products changed"
+ok("A01: products-only legacy database — preflight fails naming products, registration stores nothing, products preserved across restart")
 print(f"PASS: {len(checks)} checks")

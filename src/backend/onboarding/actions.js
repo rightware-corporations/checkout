@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "../persistence/sqlite";
-import { replaceBrowserIdentity } from "../identity/session";
+import { replaceBrowserIdentity, endBrowserIdentity } from "../identity/session";
 import { loginStarted, padLoginFailure } from "../identity/login-timing.mjs";
 import { registerApplication, authenticateAdminAsync, decideApplication as decide, activateMerchantAsync } from "./repository.mjs";
 import { ADMIN_COOKIE, adminCookieOptions } from "./cookie.mjs";
@@ -37,9 +37,13 @@ export async function loginAdmin(form) {
   redirect(status === "ok" ? "/admin" : "/admin/login?erro=acesso");
 }
 
+// RC03-A02: cookies are always cleared; success is reported only when the server-side
+// revocation was confirmed. Otherwise the browser no longer holds the token, the session
+// expires server-side within ADMIN_SESSION_MS, and the user is told the logout is unconfirmed.
 export async function logoutAdmin() {
-  try { await replaceBrowserIdentity(await cookies()); } catch { /* the cookie is cleared below either way */ }
-  redirect("/admin/login");
+  let complete = false;
+  try { complete = endBrowserIdentity(await cookies()).complete; } catch { complete = false; }
+  redirect(complete ? "/admin/login" : "/admin/login?erro=sessao");
 }
 
 // Authorised on every invocation from the admin cookie; forged ids/decisions are refused.
