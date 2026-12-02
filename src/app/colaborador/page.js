@@ -1,3 +1,4 @@
+import { localStorageUnavailable } from "@/shared/runtime-storage.mjs";
 import { LoginPortal } from "@/frontend/components/login-portal";
 import { QueuePagination } from "@/frontend/components/queue-pagination";
 import { CourierWorkspace } from "@/frontend/components/courier-workspace";
@@ -16,6 +17,7 @@ export const dynamic="force-dynamic";
 export default async function Page({searchParams}){
   const token=(await cookies()).get("orderx_team")?.value;
   const {erro,stock,attendance,finance,courier,page,consulta}=await searchParams;
+  if(localStorageUnavailable()||!token)return <LoginPortal scope="team" erro={erro}/>;
   const workspace=teamWorkspacePage(db(),token,{page:consulta,includeStockRevision:true});
   if(!workspace)return <LoginPortal scope="team" erro={erro}/>;
   const {principal}=workspace;

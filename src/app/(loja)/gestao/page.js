@@ -1,3 +1,4 @@
+import { localStorageUnavailable } from "@/shared/runtime-storage.mjs";
 import { LoginPortal } from "@/frontend/components/login-portal";
 import { seller } from "@/backend/identity/session";
 import { db } from "@/backend/persistence/sqlite";
@@ -10,7 +11,7 @@ import { Glyph } from "@/frontend/components/orderx-glyph";
 export const dynamic="force-dynamic";
 export default async function Page({searchParams}) {
  const {erro,estado}=await searchParams;
- if (!(await seller())) return <LoginPortal scope="owner" erro={erro} estado={estado}/>;
+ if (localStorageUnavailable()||!(await seller())) return <LoginPortal scope="owner" erro={erro} estado={estado}/>;
  const stats=commercialTotals(db());
  const products=db().prepare("SELECT id,name,price,image FROM products WHERE state=? ORDER BY rowid DESC LIMIT 3").all("active");
  const recentes=db().prepare("SELECT o.ref,o.name,o.state,o.total,l.title FROM orders o JOIN links l USING(slug) ORDER BY o.rowid DESC LIMIT 6").all();

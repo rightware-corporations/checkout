@@ -1,4 +1,5 @@
 import { registerMerchant } from "@/backend/onboarding/actions";
+import { localStorageUnavailable, storageUnavailableMessage } from "@/shared/runtime-storage.mjs";
 import { AccessFrame, Notice } from "@/frontend/onboarding/access-frame";
 import { SubmitSplash } from "@/frontend/components/pending-splash";
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export default async function Page({searchParams}) {
     {estado==="recebido" && <Notice>Pedido recebido para tratamento. O responsável pela administração poderá aprovar o pedido e fornecer o código de activação.</Notice>}
     {estado==="invalido" && <Notice error>Verifica os dados introduzidos e tenta novamente.</Notice>}
     {estado==="indisponivel" && <Notice error>Não foi possível processar o pedido. Tenta novamente mais tarde.</Notice>}
-    <form action={registerMerchant}>
+    {localStorageUnavailable()?<Notice error>{storageUnavailableMessage}</Notice>:<form action={registerMerchant}>
       <label>Nome da loja<input name="shopName" required maxLength={100} autoComplete="organization"/></label>
       <label>Nome do responsável<input name="contactName" required maxLength={120} autoComplete="name"/></label>
       <label>Telefone<input name="phone" type="tel" required maxLength={24} autoComplete="tel" placeholder="+258"/></label>
@@ -19,7 +20,7 @@ export default async function Page({searchParams}) {
       <label>Nome de utilizador pretendido<input name="username" required minLength={3} maxLength={120} autoComplete="username" autoCapitalize="none" spellCheck={false}/></label>
       <p className="ox-onboarding-help">A palavra-passe será escolhida na activação da conta, depois da aprovação.</p>
       <button type="submit">Enviar pedido</button><SubmitSplash label="A registar pedido"/>
-    </form>
+    </form>}
     <nav className="ox-onboarding-links" aria-label="Outros acessos"><a href="/activar">Já tenho código</a><a href="/entrar">Entrar na loja</a></nav>
   </AccessFrame>;
 }

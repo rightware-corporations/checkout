@@ -1,4 +1,5 @@
 import "server-only";
+import { localStorageUnavailable } from "@/shared/runtime-storage.mjs";
 import { openInitializedDatabase } from "./open-initialized.mjs";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
@@ -19,6 +20,7 @@ import { ensureAttendance } from "../team/attendance.mjs";
 import { ensureOnboarding } from "../onboarding/repository.mjs";
 let database;
 export function db() {
+  if (localStorageUnavailable()) throw new Error("ORDERX_STORAGE_UNAVAILABLE: local SQLite requires a persistent volume");
   if (database) return database;
   const path = process.env.CHECKOUT_DB || "data/checkout.sqlite";
   mkdirSync(dirname(path), { recursive: true });
