@@ -28,3 +28,6 @@ New admin and public UI uses current token system and real SubmitSplash; no rede
 
 ## Coordination
 Claude: identity/onboarding backend and real tests (including bootstrap). GPT: UI, integration, final gates. Work: infrastructure/operational bootstrap only; no app edits without coordination. Manus: independent acceptance only. Current branch contract is not a deployable final candidate.
+
+## Backend status (Claude)
+Implemented on `feat/orderx-rc03-access-backend`; evidence, SHAs, operations and integration steps in `23-orderx-rc03-backend.md`.
