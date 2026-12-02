@@ -26,6 +26,7 @@ const account = [
 
 function reviewMenu(root, role) {
   const items = [["Resumo",root,"home","Visão geral"]];
+  if(demoEnabled()&&role==="gestora")items.push(["Catálogo","/demo/comercio/catalogo","box","Comércio"],["Publicar produto","/demo/comercio/novo","plus","Comércio"],["Criar checkout","/demo/comercio/criar","link","Comércio"],["Meus checkouts","/demo/comercio/checkouts","link","Comércio"],["Encomendas","/demo/comercio/encomendas","orders","Comércio"]);
   for (const [slug,label] of available(role)) {
     const [icon,group] = operations[slug];
     items.push([label,root+"/operacao/"+slug,icon,group]);
