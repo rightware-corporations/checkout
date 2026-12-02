@@ -10,6 +10,9 @@ import { execFileSync } from "node:child_process";
 import * as ob from "../src/backend/onboarding/repository.mjs";
 import { authenticate, sessionValid, configureOwner } from "../src/backend/identity/repository.mjs";
 import { inviteMember } from "../src/backend/team/repository.mjs";
+import { createProduct } from "../src/backend/catalog/repository.mjs";
+import { PREEXISTING_DATA_TABLES, preexistingData } from "../src/backend/onboarding/preexisting.mjs";
+import { endBrowserIdentities, IDENTITY_COOKIES } from "../src/backend/identity/browser-identity.mjs";
 import { detectAuthMode, authChecks, effectiveAuthMode } from "../scripts/preflight-auth.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -158,7 +161,6 @@ test("Expiry: an expired invitation cannot activate and frees the next approval 
 test("Activation: atomic owner creation, settings initialised, single use, mismatches refused", async t => {
   const { conn } = await database(t);
   const { code, token } = approved(conn);
-  conn.exec("INSERT INTO sessions(digest,expires) VALUES ('" + "a".repeat(64) + "'," + (Date.now() + 1e6) + ")");
   for (const bad of [
     { username: "outra.pessoa", code, password: pw, passwordConfirm: pw },
     { username: "maria.loja", code: "0".repeat(64), password: pw, passwordConfirm: pw },
@@ -170,7 +172,7 @@ test("Activation: atomic owner creation, settings initialised, single use, misma
   assert.equal(conn.prepare("SELECT username FROM identity_owner WHERE id=1").get().username, "maria.loja");
   const s = conn.prepare("SELECT name,phone,email,revision FROM store_settings WHERE id=1").get();
   assert.deepEqual({ ...s }, { name: "Loja Teste", phone: "+258841234567", email: "maria@exemplo.co.mz", revision: 1 });
-  assert.equal(conn.prepare("SELECT count(*) n FROM sessions").get().n, 0, "legacy sessions cleared");
+  assert.equal(conn.prepare("SELECT count(*) n FROM sessions").get().n, 0, "no legacy session after activation");
   assert.equal(authenticate(conn, { username: "maria.loja", password: pw }).status, "ok", "merchant signs in with the chosen password");
   assert.equal(ob.activateMerchant(conn, { username: "maria.loja", code, password: pw, passwordConfirm: pw, env: NOENV }).status, "invalid", "single use");
   const app = conn.prepare("SELECT status,code_digest FROM merchant_applications").get();
@@ -184,8 +186,9 @@ test("Activation: never overwrites an existing owner or store settings; clashes 
   const { conn } = await database(t);
   const { code } = approved(conn);
   conn.exec("INSERT INTO store_settings(id,revision,name,phone,email,notification_filter) VALUES (1,3,'Loja Existente','','','all')");
-  assert.equal(ob.activateMerchant(conn, { username: "maria.loja", code, password: pw, passwordConfirm: pw, env: NOENV }).status, "ok");
-  assert.equal(conn.prepare("SELECT name FROM store_settings").get().name, "Loja Existente", "settings not overwritten");
+  assert.equal(ob.activateMerchant(conn, { username: "maria.loja", code, password: pw, passwordConfirm: pw, env: NOENV }).status, "invalid", "existing store settings = preexisting installation");
+  assert.deepEqual({ ...conn.prepare("SELECT name,revision FROM store_settings").get() }, { name: "Loja Existente", revision: 3 }, "settings not overwritten");
+  assert.equal(conn.prepare("SELECT count(*) n FROM identity_owner").get().n, 0);
   const other = await database(t);
   const second = approved(other.conn);
   assert.equal(configureOwner(other.conn, { username: "dona.antiga", password: "senha-muito-longa-1234" }), "ok");
@@ -282,4 +285,97 @@ test("Bootstrap script and preflight: enrollment mode requires the administrator
   conn.exec("CREATE TABLE IF NOT EXISTS links(slug TEXT PRIMARY KEY, title TEXT, price INTEGER, delivery INTEGER, max_qty INTEGER, image TEXT, bairro INTEGER); INSERT INTO links VALUES ('s','t',1,0,1,'',0)");
   conn.close();
   assert.equal(authChecks({}, detectAuthMode(path)).problems.length, 1);
+});
+
+// ---------------- RC03-A01: preexisting installations (real `products` table) ----------------
+const snapshot = conn => Object.fromEntries(PREEXISTING_DATA_TABLES.map(t => [t, JSON.stringify(conn.prepare(`SELECT * FROM "${t}"`).all())]));
+test("A01: legacy database with products only (no links, no orders) stays closed and untouched", async t => {
+  const { conn, path } = await database(t);
+  const token = adminLogin(conn);
+  const id = createProduct(conn, { name: "Produto Antigo", description: "Catálogo preexistente", price: 125000, image: "" });
+  assert.ok(id);
+  assert.equal(conn.prepare("SELECT count(*) n FROM links").get().n, 0);
+  assert.equal(conn.prepare("SELECT count(*) n FROM orders").get().n, 0);
+  assert.deepEqual(preexistingData(conn), ["products"]);
+  assert.equal(ob.enrollmentOpen(conn, NOENV), false);
+  const before = snapshot(conn);
+  assert.equal(ob.registerApplication(conn, sample(), { env: NOENV }), "received", "same public reply");
+  assert.equal(conn.prepare("SELECT count(*) n FROM merchant_applications").get().n, 0, "nothing stored");
+  // Even an application that existed before the data appeared cannot be approved or activated.
+  conn.exec("INSERT INTO merchant_applications(id,shop_name,contact_name,phone,email,username,status,created) VALUES ('" + "a".repeat(32) + "','L','C','+258841234567','x@exemplo.co.mz','maria.loja','pending'," + Date.now() + ")");
+  assert.deepEqual(ob.decideApplication(conn, { token, id: "a".repeat(32), decision: "approve", env: NOENV }), { status: "conflict" });
+  conn.exec("UPDATE merchant_applications SET status='approved',code_digest='" + "b".repeat(64) + "',code_expires=" + (Date.now() + 1e6));
+  assert.equal(ob.activateMerchant(conn, { username: "maria.loja", code: "c".repeat(64), password: pw, passwordConfirm: pw, env: NOENV }).status, "invalid");
+  assert.equal(conn.prepare("SELECT count(*) n FROM identity_owner").get().n, 0, "no owner created");
+  assert.deepEqual(snapshot(conn), before, "all store data preserved byte for byte");
+  conn.close();
+  const auth = detectAuthMode(path);
+  assert.deepEqual(auth.preexisting, ["products"]);
+  const problems = authChecks({}, auth).problems;
+  assert.equal(effectiveAuthMode({}, auth), "enrollment");
+  assert.ok(problems.some(p => p.includes("preexisting store data") && p.includes("products")), problems.join("|"));
+  const again = new DatabaseSync(path, { readOnly: true });
+  assert.equal(again.prepare("SELECT name FROM products").get().name, "Produto Antigo", "preflight read-only");
+  again.close();
+});
+
+test("A01: every preexisting-data table closes enrollment on its own (runtime and preflight agree)", async t => {
+  for (const table of PREEXISTING_DATA_TABLES) {
+    const { conn, path } = await database(t);
+    const cols = conn.prepare(`PRAGMA table_info("${table}")`).all();
+    assert.ok(cols.length, "table exists in the real schema: " + table);
+    // Disposable DB: one placeholder row is enough to prove the guard; constraints are not under test here.
+    conn.exec("PRAGMA foreign_keys=OFF; PRAGMA ignore_check_constraints=ON");
+    const values = cols.map(c => /INT|REAL/i.test(c.type) ? 1 : "'x'");
+    conn.exec(`INSERT INTO "${table}" (${cols.map(c => `"${c.name}"`).join(",")}) VALUES (${values.join(",")})`);
+    assert.equal(ob.enrollmentOpen(conn, NOENV), false, table);
+    conn.close();
+    assert.equal(detectAuthMode(path).commerce, true, "preflight " + table);
+  }
+});
+
+test("A01: a genuinely fresh installation stays open (no false positive)", async t => {
+  const { conn } = await database(t);
+  assert.deepEqual(preexistingData(conn), []);
+  assert.equal(ob.enrollmentOpen(conn, NOENV), true);
+});
+
+// ---------------- RC03-A02: browser identity revocation failure paths ----------------
+function jar(initial) {
+  const store = new Map(Object.entries(initial)); const deleted = [];
+  return { store, deleted, get: n => store.has(n) ? { value: store.get(n) } : undefined, delete: n => { deleted.push(n); store.delete(n); } };
+}
+test("A02: revocation failure clears every cookie, still revokes the others, and reports incomplete", () => {
+  const calls = [];
+  const j = jar({ seller: "s", orderx_team: "t", orderx_admin: "a" });
+  const r = endBrowserIdentities(j, {
+    seller: tok => calls.push("seller:" + tok),
+    orderx_team: () => { throw new Error("database is locked"); },
+    orderx_admin: tok => calls.push("admin:" + tok),
+  });
+  assert.deepEqual(r, { complete: false });
+  assert.deepEqual(calls, ["seller:s", "admin:a"], "one failure does not skip the others");
+  assert.deepEqual([...j.store.keys()], [], "no identity cookie left in the browser");
+  assert.deepEqual(j.deleted, IDENTITY_COOKIES);
+});
+test("A02: success is reported only when every held identity was revoked", () => {
+  const j = jar({ orderx_admin: "a" });
+  assert.deepEqual(endBrowserIdentities(j, { seller: () => assert.fail(), orderx_team: () => assert.fail(), orderx_admin: () => {} }), { complete: true });
+  assert.deepEqual(endBrowserIdentities(jar({}), {}), { complete: true }, "nothing held: nothing to revoke");
+  const broken = { get: () => { throw new Error("cookie store"); }, delete: () => {} };
+  assert.deepEqual(endBrowserIdentities(broken, {}), { complete: false }, "unreadable cookie store is not a success");
+});
+test("A02: real admin revocation under a locked database fails, then succeeds after release", async t => {
+  const { conn, path } = await database(t);
+  const token = adminLogin(conn);
+  const other = new DatabaseSync(path); other.exec("PRAGMA busy_timeout=0"); conn.exec("PRAGMA busy_timeout=50");
+  other.exec("BEGIN EXCLUSIVE");
+  const j = jar({ orderx_admin: token });
+  assert.deepEqual(endBrowserIdentities(j, { orderx_admin: tok => ob.revokeAdminSession(conn, tok) }), { complete: false });
+  assert.equal(j.store.size, 0, "cookie cleared although the server could not revoke");
+  other.exec("ROLLBACK"); other.close();
+  assert.deepEqual(ob.adminPrincipal(conn, token), { username: ADMIN.username }, "session still alive server-side: not reported as revoked");
+  const k = jar({ orderx_admin: token });
+  assert.deepEqual(endBrowserIdentities(k, { orderx_admin: tok => ob.revokeAdminSession(conn, tok) }), { complete: true });
+  assert.equal(ob.adminPrincipal(conn, token), null);
 });

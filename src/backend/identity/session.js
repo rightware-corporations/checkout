@@ -4,20 +4,25 @@ import { db } from "../persistence/sqlite";
 import { authenticateAsync, sessionValid, revokeSession } from "./repository.mjs";
 import { closeTeamSession } from "../team/repository.mjs";
 import { revokeAdminSession } from "../onboarding/repository.mjs";
-import { ADMIN_COOKIE } from "../onboarding/cookie.mjs";
+import { endBrowserIdentities } from "./browser-identity.mjs";
 
 const cookieOptions = { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 28800 };
 
+const revokers = {
+  seller: token => revokeSession(db(), token),
+  orderx_team: token => closeTeamSession(db(), token),
+  orderx_admin: token => revokeAdminSession(db(), token),
+};
 // One active identity per browser (AS-05). Only tokens held by THIS browser are revoked;
-// sessions of the same account on other devices are untouched. Called only after success.
+// sessions of the same account on other devices are untouched. Cookies are always cleared.
+// Returns { complete } for callers that must report the outcome (logout).
+export function endBrowserIdentity(jar) {
+  return endBrowserIdentities(jar, revokers);
+}
+// Login path (called only after a successful authentication): if any revocation of what this
+// browser held could not be confirmed, fail closed so no new session is issued on top of it.
 export async function replaceBrowserIdentity(jar) {
-  const seller = jar.get("seller")?.value, team = jar.get("orderx_team")?.value, admin = jar.get(ADMIN_COOKIE)?.value;
-  if (seller) revokeSession(db(), seller);
-  if (team) closeTeamSession(db(), team);
-  if (admin) revokeAdminSession(db(), admin);
-  jar.delete("seller");
-  jar.delete("orderx_team");
-  jar.delete(ADMIN_COOKIE);
+  if (!endBrowserIdentity(jar).complete) throw new Error("Previous browser identity could not be revoked");
 }
 
 export async function openSession(username, password) {

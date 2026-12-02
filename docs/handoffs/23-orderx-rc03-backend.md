@@ -53,3 +53,22 @@ Do **not** set `SELLER_PASSWORD` (it closes enrollment and selects legacy rules)
 - None for the backend. Railway deployment not performed (out of scope).
 - Admin suspension/revocation UI and e-mail delivery deferred by contract. A lost invitation is reissued only after expiry (24 h) or by offline recovery; no early manual invalidation action exists in this delivery.
 - `tests/visual/seed_demo.mjs` (visual harness) was broken since the RC02 `sqlite.js` layout change; fixed here (reads the `ensure*` order the same way as `tests/onboarding.test.mjs`).
+
+## RC03 final fix — A01 / A02 (on top of `release/orderx-rc03` `faab7b4`)
+
+Branch `feat/orderx-rc03-access-backend` fast-forwarded to `faab7b4` (descendant of `a360e9e`), fixes committed on top; the fix SHA is the commit that adds this section. Backend paths only (+ tests); no UI, design or feature changes.
+
+**A01 — preexisting-installation guard.** The guard checked a non-existent `catalog_products` table, so a legacy database with catalogue `products` but no links/orders was treated as fresh. Now one shared list in `src/backend/onboarding/preexisting.mjs` (`products, product_links, links, orders, inventory_movements, stock_reservations, store_settings, team_members, sessions`) is used by the runtime guard (`enrollmentOpen`: registration, approval, activation) **and** by the preflight, which now names the tables found. Any row in any of them closes enrollment; the checks are read-only and never modify data. Behavioural consequence: an installation with existing `store_settings` is also preexisting, so activation never initialises over it (previously allowed when settings existed).
+
+**A02 — admin logout failure path.** Previously `logoutAdmin` swallowed any exception and redirected as if successful, and a revocation exception left the cookies in place. Now `src/backend/identity/browser-identity.mjs` revokes each held identity independently and **always** deletes the `seller`, `orderx_team` and `orderx_admin` cookies (in `finally`), returning `{complete}`. `logoutAdmin` redirects to `/admin/login` only when every revocation was confirmed; otherwise to `/admin/login?erro=sessao` (the browser no longer holds the token; the server session expires within 2 h). Login paths fail closed (no new session) if the previous browser identity could not be revoked; owner/team logout raise instead of reporting success, as before, but now with cookies cleared. UI note for GPT: `/admin/login` currently shows its generic error notice for any `erro`; a dedicated message for `erro=sessao` ("Não foi possível confirmar o fim da sessão…") is optional UI work.
+
+**Tests executed on the fix tree (Node 24.22.3, disposable SQLite):**
+
+| Gate | Result |
+|---|---|
+| `tests/onboarding.test.mjs` | 20/20 (6 new: products-only legacy DB closed and byte-identical incl. preflight; each preexisting table closes enrollment at runtime and in preflight; fresh install stays open; revocation failure clears all cookies and reports incomplete; success only when every identity revoked; real locked-DB admin revocation fails then succeeds) |
+| Full unit suite | 226/226 |
+| `npm ci` + `next build` | OK |
+| `tests/rc03_restart_gate.py` (Claude, production build, own servers) | 16/16 — adds A02 runtime (logout under an exclusive DB lock → `erro=sessao`, cookie removed, then normal logout) and A01 runtime (products-only DB: preflight fails naming `products`, `/registo` stores nothing, products identical across restart) |
+| `tests/rc03_access_browser.py` (GPT, fresh disposable loopback server, admin provisioned offline, preflight `auth=enrollment`) | PASS (all 6 blocks); admin password absent from server log |
+| Integral browser regression (all `tests/*_browser.py` except the RC03 gates above, disposable DB each, legacy `SELLER_PASSWORD` suites included) | 26/26 runs PASS on the fix build |
