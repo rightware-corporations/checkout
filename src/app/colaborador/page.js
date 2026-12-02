@@ -1,5 +1,5 @@
+import { LoginPortal } from "@/frontend/components/login-portal";
 import { QueuePagination } from "@/frontend/components/queue-pagination";
-import { publicLoginError } from "@/backend/identity/login-response.mjs";
 import { CourierWorkspace } from "@/frontend/components/courier-workspace";
 import { FinanceWorkspace } from "@/frontend/components/finance-workspace";
 import { randomUUID } from "node:crypto";
@@ -10,8 +10,6 @@ import { proposeStock } from "@/backend/team/stock-actions";
 import { cookies } from "next/headers";
 import { db } from "@/backend/persistence/sqlite";
 import { teamWorkspacePage } from "@/backend/team/repository.mjs";
-import { enterTeam } from "@/backend/team/actions";
-import { SubmitSplash } from "@/frontend/components/pending-splash";
 import { TeamHeader, proposalLabel } from "@/frontend/components/team-shell";
 import { Status } from "@/frontend/components/foundation-parts";
 export const dynamic="force-dynamic";
@@ -19,9 +17,7 @@ export default async function Page({searchParams}){
   const token=(await cookies()).get("orderx_team")?.value;
   const {erro,stock,attendance,finance,courier,page,consulta}=await searchParams;
   const workspace=teamWorkspacePage(db(),token,{page:consulta,includeStockRevision:true});
-  if(!workspace)return <main className="access ox-v1-access"><aside><a href="/"><img src="/brand/negativo.svg" alt="ORDERX"/></a><div><h1>Área de colaboradores</h1><p>Cada colaborador vê apenas o trabalho autorizado para o seu perfil: atendimento, stock, financeiro ou estafeta.</p></div></aside><section><h2>Entrar como colaborador</h2><p>Usa a conta criada a partir do convite da loja.</p>{erro&&<p role="alert">{publicLoginError}</p>}
-  <nav className="ox-v1-access-tabs" aria-label="Tipo de acesso"><a href="/gestao">Proprietário</a><a href="/colaborador" aria-current="page">Colaborador</a></nav><form action={enterTeam.bind(null,"login")}><label>Utilizador<input name="username" autoComplete="username" required maxLength={120}/></label><label>Palavra-passe<input name="password" type="password" autoComplete="current-password" required maxLength={256}/></label><button>Entrar</button><SubmitSplash label="A validar acesso de colaborador"/></form>
-  <details><summary>Activar convite</summary><form action={enterTeam.bind(null,"activate")}><label>Utilizador<input name="username" autoComplete="username" required maxLength={120}/></label><label>Código de convite<input name="code" type="password" required minLength={64} maxLength={64}/></label><label>Nova palavra-passe<input name="password" type="password" autoComplete="new-password" required minLength={16} maxLength={256}/></label><button>Activar e entrar</button><SubmitSplash label="A activar convite"/></form></details></section></main>;
+  if(!workspace)return <LoginPortal scope="team" erro={erro}/>;
   const {principal}=workspace;
   if(principal.role==="estafeta")return <CourierWorkspace token={token} result={courier} page={page}/>;
   if(principal.role==="financeiro")return <FinanceWorkspace token={token} principal={principal} result={finance} page={page}/>;
