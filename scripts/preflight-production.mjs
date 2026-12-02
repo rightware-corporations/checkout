@@ -2,7 +2,7 @@
 // environment as the service: `node scripts/preflight-production.mjs`.
 import { accessSync, constants, existsSync, mkdirSync, statSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
-import { detectAuthMode, authChecks } from "./preflight-auth.mjs";
+import { detectAuthMode, authChecks, effectiveAuthMode } from "./preflight-auth.mjs";
 
 const env = process.env;
 const problems = [];
@@ -31,4 +31,4 @@ for (const warning of warnings) console.warn("PREFLIGHT WARN " + warning);
 if (problems.length) { console.error("PREFLIGHT FAIL\n- " + problems.join("\n- ")); process.exit(1); }
 const stock = env.ORDERX_ENABLE_STOCK_MANAGEMENT === "1" ? "ENABLED (requires H-STOCK-01 approval)" : "off";
 const collections = env.ORDERX_ENABLE_COLLECTIONS === "1" ? "ENABLED" : "off";
-console.log(`PREFLIGHT PASS node=${process.versions.node} db=${db} auth=${auth.mode} stock_enrolment=${stock} collections=${collections}`);
+console.log(`PREFLIGHT PASS node=${process.versions.node} db=${db} auth=${effectiveAuthMode(env, auth)} stock_enrolment=${stock} collections=${collections}`);

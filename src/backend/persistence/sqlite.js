@@ -16,6 +16,7 @@ import { ensureStockRequests } from "../team/stock-requests.mjs";
 import { ensureFinanceRequests } from "../team/finance-requests.mjs";
 import { ensureCourier } from "../team/courier.mjs";
 import { ensureAttendance } from "../team/attendance.mjs";
+import { ensureOnboarding } from "../onboarding/repository.mjs";
 let database;
 export function db() {
   if (database) return database;
@@ -53,6 +54,7 @@ export function db() {
     ensureAttendance(conn);
     ensureFinanceRequests(conn);
     ensureCourier(conn);
+    ensureOnboarding(conn);
   });
   database = conn;
   return conn;
