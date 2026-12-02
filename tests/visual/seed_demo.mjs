@@ -17,7 +17,7 @@ const imports = Object.fromEntries([...sqliteSrc.matchAll(/import \{([^}]+)\} fr
 const mod = async rel => import(pathToFileURL(join(backend, rel)).href);
 const conn = new DatabaseSync(dbPath);
 conn.exec(sqliteSrc.match(/conn\.exec\(`([\s\S]*?)`\);/)[1]);
-for (const name of sqliteSrc.match(/try \{([^}]*)\}/)[1].match(/ensure\w+/g)) (await mod(join("persistence", imports[name])))[name](conn);
+for (const [, name] of sqliteSrc.matchAll(/^\s+(ensure\w+)\(conn\);/gm)) (await mod(join("persistence", imports[name])))[name](conn);
 
 const { configureOwner, authenticate } = await mod("identity/repository.mjs");
 const { inviteMember, activateMember } = await mod("team/repository.mjs");
