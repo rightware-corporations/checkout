@@ -2,7 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { ownerConfigured, sessionValid, kdfInput } from '../identity/repository.mjs';
 import { deriveKey, deriveKeySync, DUMMY_SALT, KdfBusyError } from '../identity/kdf.mjs';
 import { readSnapshot } from '../persistence/read-snapshot.mjs';
-import { queuePage } from './queue-page.mjs';
+import { queuePage, stockWorkspaceRows } from './queue-page.mjs';
 import { ensureLoginThrottle, throttleSubject, activeThrottle, failThrottle, clearThrottle, loginLimit } from '../identity/throttle.mjs';
 import { ensureSecurityEvents, recordSecurityEvent, recordSecurityFailure } from '../identity/security-events.mjs';
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -170,16 +170,16 @@ export function closeTeamSession(conn,token,now=Date.now()){if(tokenValid(token)
 // Main read-only consultation for atendimento/stock, paginated (100 per page) with count and
 // rows in one snapshot together with the authorization check. Projections are unchanged:
 // atendimento → ref, title, qty, state; stock → active product, physical, reserved.
+// The stock page explicitly opts into the movement revision for its correction form.
 const workspaceQueries = {
   atendimento: 'SELECT o.ref,l.title,o.qty,o.state FROM orders o JOIN links l USING(slug) ORDER BY o.created DESC,o.ref DESC',
-  stock: "SELECT p.id,p.name,(SELECT balance FROM inventory_movements m WHERE m.product_id=p.id ORDER BY m.id DESC LIMIT 1) AS physical, (SELECT COALESCE(SUM(qty),0) FROM stock_reservations r WHERE r.product_id=p.id AND r.state IN ('reserved','in_transit')) AS reserved FROM products p WHERE p.state='active' ORDER BY p.name,p.id",
 };
-export function teamWorkspacePage(conn,token,{page,now=Date.now()}={}){
+export function teamWorkspacePage(conn,token,{page,now=Date.now(),includeStockRevision=false}={}){
   return readSnapshot(conn,()=>{
     const principal=teamPrincipal(conn,token,now);
     if(!principal)return null;
     const sql=workspaceQueries[principal.role];
-    const listing=sql?queuePage(conn,sql,[],page):{rows:[],count:0,pages:1,page:1};
+    const listing=principal.role==='stock'?stockWorkspaceRows(conn,page,includeStockRevision):sql?queuePage(conn,sql,[],page):{rows:[],count:0,pages:1,page:1};
     return {principal,rows:listing.rows,listing};
   });
 }

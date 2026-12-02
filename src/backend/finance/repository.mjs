@@ -1,3 +1,5 @@
+import { collectionSummary } from './summary.mjs';
+
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function ensureCollections(conn) {
@@ -67,11 +69,8 @@ export function recordCollectionInTransaction(conn,{ref,operation,revision,kind,
 }
 export function collectionReport(conn) {
   const source=`FROM orders o LEFT JOIN collection_events e ON e.id=(SELECT id FROM collection_events WHERE ref=o.ref ORDER BY id DESC LIMIT 1) WHERE o.state='Entregue'`;
-  const totals=conn.prepare(`SELECT COUNT(*) AS orders,COALESCE(SUM(o.total),0) AS delivered,
-    COALESCE(SUM(CASE WHEN e.status='settled' THEN o.total ELSE 0 END),0) AS received,
-    COALESCE(SUM(CASE WHEN e.status='settled' THEN 0 ELSE o.total END),0) AS pending,
-    COALESCE(SUM(CASE WHEN e.status IN ('declared','divergence') THEN e.declared ELSE 0 END),0) AS declared,
-    COUNT(CASE WHEN e.status='divergence' THEN 1 END) AS divergences ${source}`).get();
+  const s=collectionSummary(conn);
+  const totals={orders:s.orders,delivered:s.delivered,received:s.settled,pending:s.unreconciled,declared:s.declared,divergences:s.divergenceOrders};
   const rows=conn.prepare(`SELECT o.ref,o.total,COALESCE(e.status,'pending') AS status,e.declared,e.counted ${source} ORDER BY o.rowid DESC LIMIT 100`).all();
   return {totals,rows};
 }
