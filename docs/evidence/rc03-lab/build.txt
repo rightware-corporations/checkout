@@ -1,0 +1,74 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> build
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.mjs took 44ms
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 5.0s
+  Running TypeScript ...
+  Finished TypeScript in 12ms ...
+  Collecting page data using 8 workers ...
+  Generating static pages using 8 workers (0/6) ...
+  Generating static pages using 8 workers (1/6)
+  Generating static pages using 8 workers (2/6)
+  Generating static pages using 8 workers (4/6)
+✓ Generating static pages using 8 workers (6/6) in 248ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /c/[slug]
+├ ƒ /colaborador
+├ ƒ /gestao
+├ ƒ /gestao/actividade
+├ ƒ /gestao/actividade/seguranca
+├ ƒ /gestao/checkouts
+├ ƒ /gestao/checkouts/[slug]
+├ ƒ /gestao/checkouts/novo
+├ ƒ /gestao/clientes
+├ ƒ /gestao/clientes/[ref]
+├ ƒ /gestao/cobrancas
+├ ƒ /gestao/definicoes
+├ ƒ /gestao/encomendas
+├ ƒ /gestao/encomendas/[ref]
+├ ƒ /gestao/encomendas/exportar
+├ ƒ /gestao/entregas
+├ ƒ /gestao/equipa
+├ ƒ /gestao/equipa/atendimento
+├ ƒ /gestao/equipa/correccoes
+├ ƒ /gestao/equipa/estafetas
+├ ƒ /gestao/equipa/financeiro
+├ ƒ /gestao/instancia
+├ ƒ /gestao/notificacoes
+├ ƒ /gestao/produtos
+├ ƒ /gestao/produtos/[id]
+├ ƒ /gestao/produtos/[id]/editar
+├ ƒ /gestao/produtos/novo
+├ ƒ /gestao/publicar
+├ ƒ /gestao/relatorios
+├ ƒ /gestao/relatorios/exportar
+├ ƒ /gestao/revisao
+├ ƒ /gestao/revisao/[loja]/[papel]
+├ ƒ /gestao/revisao/[loja]/[papel]/conta/[vista]
+├ ƒ /gestao/revisao/[loja]/[papel]/encomendas/[ref]
+├ ƒ /gestao/revisao/[loja]/[papel]/operacao/[vista]
+├ ƒ /gestao/stock
+├ ƒ /gestao/stock/[id]
+├ ƒ /gestao/stock/exportar
+├ ○ /icon.svg
+├ ƒ /manus-routes.json
+├ ƒ /maqueta/[[...path]]
+└ ƒ /recebido
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
