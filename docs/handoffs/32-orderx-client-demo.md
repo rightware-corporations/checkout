@@ -1,0 +1,2 @@
+# Client showcase
+Derived from 09c1964b7818357b6827cb4b7ad7d6087c093151. Uses actual Next.js V1.1 LoginPortal, Frame, dashboard, review operations, account workspace and admin UI. Public demonstration only, synthetic data; no real credential submission, no real sessions, no persistent writes. Enable only with ORDERX_DEMO=1, VERCEL=1, ORDERX_VERCEL_PREVIEW_ONLY=1. Local SQLite remains blocked by existing guard. Production Railway and main unchanged. Existing simulated operations are not production parity; do not describe as live commerce.

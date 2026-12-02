@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { demoEnabled } from "@/shared/demo-mode.mjs";
 import { available } from "@/frontend/operations/views";
 import { logout } from "@/backend/identity/actions";
 import { reviewEnabled } from "@/backend/review/access";
@@ -61,10 +62,10 @@ export function Frame({active,children,review}){
  <div className="ox-v11-store-card"><span className="ox-v11-store-symbol"><Glyph name="shop" size={20}/></span><div><strong>{storeName}</strong><small>{review?"Revisão privada":"A tua loja"}</small></div></div>
  <div className="ox-desktop-nav"><Navigation items={items} active={active}/></div>
  <details className="ox-mobile-nav"><summary><span>Menu de navegação</span><Glyph name="chevron" size={16}/></summary><Navigation items={items} active={active}/></details>
- <div className="ox-rail-footer">{review?<a className="ox-footer-link" href="/gestao"><Glyph name="shop"/><span>Gestão operacional</span></a>:reviewEnabled()?<a className="ox-footer-link" href="/gestao/revisao"><Glyph name="home"/><span>Revisão privada</span></a>:null}<form action={logout}><button title="Sair"><Glyph name="exit"/><span>Sair</span></button></form></div>
+ <div className="ox-rail-footer">{review?<a className="ox-footer-link" href={demoEnabled()?"/entrar":"/gestao"}><Glyph name="shop"/><span>{demoEnabled()?"Escolher perfil":"Gestão operacional"}</span></a>:reviewEnabled()?<a className="ox-footer-link" href="/gestao/revisao"><Glyph name="home"/><span>Revisão privada</span></a>:null}{demoEnabled()?<a className="ox-footer-link" href="/entrar"><Glyph name="exit"/><span>Sair</span></a>:<form action={logout}><button title="Sair"><Glyph name="exit"/><span>Sair</span></button></form>}</div>
  </aside>
  <main className="desk ox-desk" id="ox-content" tabIndex={-1}>
  <header className="ox-topbar"><div className="ox-workspace-id"><div className="ox-store-icon"><Glyph name="shop" size={22}/></div><div><span className="ox-caption">{review?"ESPAÇO DE REVISÃO":"ESPAÇO DE TRABALHO"}</span><strong>{storeName}</strong></div></div><div className="ox-top-actions">{review&&<details className="ox-context-menu"><summary><span>Alterar contexto</span><Glyph name="chevron" size={16}/></summary><div className="ox-context-panel"><p>Simulação privada · não concede permissões.</p><strong>Loja</strong><div className="ox-context-links" role="group" aria-label="Loja">{review.stores.map(s=><a key={s.id} aria-current={s.id===review.store.id?"true":undefined} href={`/gestao/revisao/${s.id}/${review.role.id}`}>{s.name}</a>)}</div><strong>Perfil</strong><div className="ox-context-links" role="group" aria-label="Perfil">{review.roles.map(r=><a key={r.id} aria-current={r.id===review.role.id?"true":undefined} href={`/gestao/revisao/${review.store.id}/${r.id}`}>{r.label}</a>)}</div></div></details>}{!review&&<a className="ox-v11-notification-link" href="/gestao/notificacoes" aria-label="Notificações" title="Notificações"><Glyph name="bell" size={21}/></a>}<span className="ox-role">{review?review.role.label+" · simulado":"Gestão da loja"}</span></div></header>
- {review&&<div className="ox-review-notice"><span className="ox-live-dot"/><span>Revisão privada · dados fictícios · alterações simuladas</span></div>}
+ {review&&<div className="ox-review-notice"><span className="ox-live-dot"/><span>Demonstração · dados fictícios · alterações simuladas</span></div>}
  {children}</main></div>
 }
