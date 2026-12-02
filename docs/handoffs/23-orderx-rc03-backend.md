@@ -1,7 +1,7 @@
 # ORDERX | RC03 — backend checkpoint (Claude)
 
 Branch `feat/orderx-rc03-access-backend`, baseline `5bfb7638b1cd5df627c14fc6afa913f00208f545`, contract `21-orderx-rc03-access.md`.
-Checkpoints: `295466e` (backend + unit tests), this commit (end-to-end acceptance test + handoff). No Railway action, no UI/design edits, no paths owned by GPT.
+Checkpoints: `295466e` (backend + unit tests), `fa59edc` (end-to-end acceptance test, handoff, visual seed fix). Validated integrated tree: `295466e` + UI `28d3d41` (local merge, not published). No Railway action, no UI/design edits, no paths owned by GPT.
 
 ## Delivered (contract §Stable UI/backend interface, exact signatures)
 
