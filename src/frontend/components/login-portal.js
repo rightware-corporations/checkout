@@ -7,6 +7,7 @@ import { ownerConfigured } from "@/backend/identity/repository.mjs";
 import { publicLoginError } from "@/backend/identity/login-response.mjs";
 import { ownerAccessMode } from "@/shared/login-profile.mjs";
 import { SubmitSplash } from "./pending-splash";
+import { Glyph } from "./orderx-glyph";
 import "./login-portal.css";
 
 const choices = [
@@ -19,13 +20,15 @@ const descriptions = {owner:"Gere os produtos, as vendas e a operação da loja.
 export function LoginPortal({scope="owner", erro, estado}) {
   const mode=scope==="owner"?ownerAccessMode(ownerConfigured(db()),Boolean(process.env.SELLER_PASSWORD)):"account";
   const action=scope==="admin"?loginAdmin:scope==="team"?enterTeam.bind(null,"login"):login;
-  return <main className="ox-login-portal">
+  return <main className="ox-login-portal ox-v11-access">
     <header className="ox-login-top"><a href="/" aria-label="ORDERX — Página inicial"><img src="/brand/positivo.svg" alt="ORDERX" width="156" height="32"/></a><a href="/">Página inicial</a></header>
+    <div className="ox-v11-access-grid">
+    <aside className="ox-v11-access-story"><div className="ox-v11-story-copy"><p className="eyebrow">COMÉRCIO · OPERAÇÃO · EQUIPA</p><h2>Da tua loja<br/>para os teus clientes.</h2><p>Produtos, encomendas e equipa. Tudo organizado num único espaço de trabalho.</p><ul>{[["box","Catálogo de produtos"],["orders","Gestão de encomendas"],["people","Equipa e permissões"]].map(([icon,label])=><li key={icon}><Glyph name={icon}/>{label}</li>)}</ul></div></aside>
     <section className="ox-login-card" aria-label="Acesso à ORDERX">
       <p className="eyebrow">ACESSO À PLATAFORMA</p>
       <h1>{headings[scope]}</h1><p className="ox-login-description">{descriptions[scope]}</p>
       <nav className="ox-login-profiles" aria-label="Tipo de acesso">
-        {choices.map(([key,param,label])=><a key={key} href={"/entrar?perfil="+param} aria-current={scope===key?"page":undefined}>{label}</a>)}
+        {choices.map(([key,param,label])=><a key={key} href={"/entrar?perfil="+param} aria-current={scope===key?"page":undefined}><Glyph name={key==="owner"?"shop":key==="team"?"people":"shield"} size={23}/><span>{label}</span></a>)}
       </nav>
       {erro==="sessao"&&scope==="admin"?<p role="alert" className="ox-login-error">O acesso foi removido deste navegador, mas não foi possível confirmar o fim da sessão no servidor. Contacta a administração se necessário.</p>:erro&&<p role="alert" className="ox-login-error">{publicLoginError}</p>}
       {estado==="activado"&&scope==="owner"&&<p role="status" className="ox-login-notice">Conta activada. Entra com as tuas credenciais.</p>}
@@ -33,11 +36,12 @@ export function LoginPortal({scope="owner", erro, estado}) {
       <form action={action}>
         {mode!=="legacy"&&<label>Utilizador<input name="username" autoComplete="username" required maxLength={120} autoCapitalize="none" spellCheck={false}/></label>}
         <label>Palavra-passe<input name="password" type="password" autoComplete="current-password" maxLength={256} required/></label>
-        <button type="submit">Entrar</button><SubmitSplash label="A validar acesso"/>
+        <button type="submit"><Glyph name="exit" size={19}/>Entrar</button><SubmitSplash label="A validar acesso"/>
       </form>}
       {scope==="team"&&<details className="ox-login-invite"><summary>Activar convite</summary><form action={enterTeam.bind(null,"activate")}><label>Utilizador<input name="username" autoComplete="username" required maxLength={120}/></label><label>Código de convite<input name="code" type="password" autoComplete="one-time-code" required minLength={64} maxLength={64}/></label><label>Nova palavra-passe<input name="password" type="password" autoComplete="new-password" required minLength={16} maxLength={256}/></label><button type="submit">Activar e entrar</button><SubmitSplash label="A activar convite"/></form></details>}
       {scope==="owner"&&mode!=="enrollment"&&<p className="ox-login-help">Problemas de acesso? Contacta o responsável pela instalação.</p>}
     </section>
-    <footer className="ox-login-footer">ORDERX · Um produto RIGHTWARE</footer>
+    </div>
+    <footer className="ox-login-footer"><span><Glyph name="shield" size={17}/> Acesso por perfil</span><span><Glyph name="box" size={17}/> Gestão da loja</span><span>ORDERX · Um produto RIGHTWARE</span></footer>
   </main>;
 }

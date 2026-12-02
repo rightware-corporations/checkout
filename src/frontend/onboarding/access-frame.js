@@ -7,7 +7,7 @@ export function AccessFrame({ title, description, eyebrow, children }) {
       <small>Uma operação organizada, da encomenda à entrega.</small>
     </aside>
     <section className="ox-onboarding-content">
-      <p className="eyebrow">{eyebrow}</p>
+      <a className="ox-v11-access-back" href="/entrar">← Voltar ao acesso</a><p className="eyebrow">{eyebrow}</p>
       {children}
     </section>
   </main>;

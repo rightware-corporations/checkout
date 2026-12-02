@@ -15,12 +15,13 @@ export default async function Page({ params, searchParams }) {
     { erro } = await searchParams;
   const l = offerFor(db(), slug);
   if (!l) notFound();
-  const header = <><a className="brand" href="/"><img src="/brand/positivo.svg" alt="ORDERX"/></a>
+  const brand = <a className="brand" href="/"><img src="/brand/positivo.svg" alt="ORDERX"/></a>;
+  const header = <>
       {l.image && <ProductPhoto key={l.image} image={validProductImage(l.image) ? l.image : ""} name={l.title} />}
       <h1>{l.headline || l.title}</h1>
       {l.headline && <p className="product-name">{l.title}</p>}</>;
   if (l.state === "paused") return (
-    <main className="narrow ox-v1-checkout">{header}
+    <main className="narrow ox-v1-checkout">{brand}{header}
       <section role="status" aria-live="polite">
         <h2>Checkout temporariamente pausado</h2>
         {erro === "pausado" && <p role="alert">A loja pausou este checkout antes de a encomenda ser registada. Nenhum pedido foi criado.</p>}
@@ -30,10 +31,10 @@ export default async function Page({ params, searchParams }) {
     </main>
   );
   return (
-    <main className="narrow ox-v1-checkout">{header}
+    <main className="narrow ox-v1-checkout ox-v11-buyer">{brand}<div className="ox-v11-buyer-product">{header}
       <p className="price">{money(l.price)} por unidade</p>
       {l.description && <p className="offer-description" style={{ whiteSpace: "pre-line" }}>{l.description}</p>}
-      <section>
+      </div><section className="ox-v11-buyer-form">
         <form action={order.bind(null, slug, randomUUID())}>
           <Quantity price={l.price} delivery={l.delivery} max={l.max_qty} />
           <h2>Dados de entrega</h2>

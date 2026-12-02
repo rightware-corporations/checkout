@@ -29,3 +29,27 @@
   .ox-login-footer {font-size:12px;color:var(--ox-secondaryText);text-align:center;padding:24px 0}
   @media(max-width:420px){.ox-login-top{padding:18px 0}.ox-login-top img{width:120px}.ox-login-card{margin:24px auto auto;padding:20px 16px}.ox-login-profiles a{font-size:11px}}
 }
+
+@layer ox-pages {
+ .ox-v11-access {max-width:1600px;margin:auto;padding:0 clamp(14px,3vw,48px);background:var(--ox-canvas)}
+ .ox-v11-access .ox-login-top {max-width:none;padding:20px 0}
+ .ox-v11-access-grid {flex:1;display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:0;align-items:stretch;min-height:min(660px,75vh);border:1px solid var(--ox-line);border-radius:22px;overflow:hidden;background:#fff;box-shadow:var(--ox-shadow-2)}
+ .ox-v11-access-story {display:flex;align-items:flex-end;position:relative;min-width:0;padding:clamp(24px,4vw,60px);color:#fff;background:linear-gradient(90deg,#10263ee8 0%,#10263e55 70%),linear-gradient(0deg,#10263ef5 0%,transparent 75%),url('/brand/v11/team.webp') 62% center/cover no-repeat}
+ .ox-v11-story-copy {max-width:470px}
+ .ox-v11-story-copy .eyebrow {color:#a6caff}
+ .ox-v11-story-copy h2 {font-size:clamp(32px,4.6vw,60px);line-height:1.1;letter-spacing:-.055em;margin-bottom:16px}
+ .ox-v11-story-copy>p:not(.eyebrow) {max-width:36ch;color:#e9f0fa;font-size:16px}
+ .ox-v11-story-copy ul {list-style:none;padding:0;margin:24px 0 0;display:grid;gap:10px}
+ .ox-v11-story-copy li {display:flex;gap:12px;align-items:center;font-size:14px;font-weight:650}
+ .ox-v11-story-copy li svg {color:#a6caff;flex:none}
+ .ox-v11-access .ox-login-card {border:0;border-radius:0;box-shadow:none;padding:clamp(24px,4vw,56px);max-width:620px;align-self:center}
+ .ox-v11-access .ox-login-profiles {border:0;padding:0;gap:8px}
+ .ox-v11-access .ox-login-profiles a {display:flex;flex-direction:column;gap:6px;min-height:76px;border:1px solid var(--ox-border);border-radius:10px;font-weight:750}
+ .ox-v11-access .ox-login-profiles a[aria-current] {border-color:var(--ox-action);box-shadow:0 4px 10px #2155d620}
+ .ox-v11-access .ox-login-card input {border-radius:9px}
+ .ox-v11-access .ox-login-card button {display:flex;align-items:center;justify-content:center;gap:9px}
+ .ox-v11-access .ox-login-footer {display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:18px 0;font-size:12px}
+ .ox-v11-access .ox-login-footer span {display:flex;align-items:center;gap:7px}
+ @media(max-width:900px){.ox-v11-access-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.ox-v11-access .ox-login-card{padding:24px}.ox-v11-access-story{padding:24px}}
+ @media(max-width:650px){.ox-v11-access-grid{grid-template-columns:minmax(0,1fr);min-height:0;border-radius:16px}.ox-v11-access-story{min-height:210px;align-items:flex-end;background-position: center,center,center 38%;padding:20px}.ox-v11-story-copy h2{font-size:27px;margin:0}.ox-v11-story-copy>p:not(.eyebrow),.ox-v11-story-copy ul{display:none}.ox-v11-story-copy .eyebrow{font-size:10px;margin-bottom:6px}.ox-v11-access .ox-login-card{margin:0 auto;padding:24px 16px;max-width:none}.ox-v11-access .ox-login-footer{justify-content:center}.ox-v11-access .ox-login-footer span:nth-child(2){display:none}}
+}

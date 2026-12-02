@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {title:"Activar conta | ORDERX"};
 export default async function Page({searchParams}) {
   const {erro}=await searchParams;
-  return <AccessFrame title="A tua loja, pronta para operar." description="Utiliza o código de utilização única entregue pela RIGHTWARE e define a tua palavra-passe individual." eyebrow="ACTIVAÇÃO DO COMERCIANTE">
+  return <AccessFrame title="A tua loja, pronta para operar." description="Utiliza o código de utilização única entregue pelo administrador da instalação e define a tua palavra-passe individual." eyebrow="ACTIVAÇÃO DO COMERCIANTE">
     <h2>Activar conta</h2>
     {erro && <Notice error>Não foi possível activar a conta. Verifica os dados, a validade do código e as palavras-passe.</Notice>}
     <form action={activateMerchant}>
@@ -16,6 +16,6 @@ export default async function Page({searchParams}) {
       <p className="ox-onboarding-help">Usa uma palavra-passe individual com pelo menos 16 caracteres. Não partilhes o código nem a palavra-passe.</p>
       <button type="submit">Activar e continuar</button><SubmitSplash label="A activar conta"/>
     </form>
-    <nav className="ox-onboarding-links" aria-label="Outros acessos"><a href="/registo">Pedir adesão</a><a href="/gestao">Entrar na loja</a></nav>
+    <nav className="ox-onboarding-links" aria-label="Outros acessos"><a href="/registo">Pedir adesão</a><a href="/entrar">Entrar na loja</a></nav>
   </AccessFrame>;
 }

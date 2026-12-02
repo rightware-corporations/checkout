@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { readAdminDashboard } from "@/backend/onboarding/admin-view";
 import { logoutAdmin } from "@/backend/onboarding/actions";
 import { AdminDecision } from "@/frontend/onboarding/admin-decision";
+import { Glyph } from "@/frontend/components/orderx-glyph";
 import "@/frontend/onboarding/onboarding.css";
 export const dynamic = "force-dynamic";
 export const metadata = {title:"Administração | ORDERX"};
@@ -15,6 +16,7 @@ export default async function Page(){
     <div className="ox-admin-main">
       <p className="eyebrow">CENTRO ADMINISTRATIVO</p><h1>Adesão de comerciantes</h1>
       <p>Utilizador: {view.username}. Esta instalação admite uma loja. A gestão comercial permanece reservada ao comerciante.</p>
+      <div className="ox-v11-admin-metrics" aria-label="Resumo dos pedidos apresentados">{[["orders","Pendentes","pending"],["check","Aprovados","approved"],["shop","Activados","activated"],["clock","Rejeitados","rejected"]].map(([icon,label,status])=><div key={status}><span><Glyph name={icon}/>{label}</span><strong>{view.applications.filter(a=>a.status===status).length}</strong><small>Nos registos apresentados</small></div>)}</div>
       <section className="ox-admin-summary"><h2>Estado da instalação</h2><strong>{view.ownerConfigured?"Conta do comerciante configurada":"Conta do comerciante por activar"}</strong><p>{view.ownerConfigured?"Não é possível aprovar uma segunda loja nesta instalação.":invitationOpen?"Já existe uma adesão aprovada a aguardar activação.":"Uma adesão pode ser aprovada após a análise."}</p></section>
       <section aria-label="Pedidos de adesão"><h2>Pedidos de adesão</h2><p>Até 100 registos, com pedidos pendentes em primeiro lugar.</p>
       {!view.applications.length?<div className="ox-admin-card"><h3>Sem pedidos registados</h3><p>Os pedidos enviados pelo formulário de adesão aparecem aqui.</p></div>:

@@ -5,10 +5,10 @@ export const dynamic = "force-dynamic";
 export const metadata = {title:"Pedir adesão | ORDERX"};
 export default async function Page({searchParams}) {
   const {estado}=await searchParams;
-  return <AccessFrame title="Começa a organizar as tuas vendas." description="Solicita acesso à ORDERX. A RIGHTWARE analisa a adesão antes de activar a conta da loja." eyebrow="ADESÃO DO COMERCIANTE">
+  return <AccessFrame title="Começa a organizar as tuas vendas." description="Solicita acesso à ORDERX. O administrador da instalação analisa o pedido antes de activar a conta da loja." eyebrow="ADESÃO DO COMERCIANTE">
     <h2>Pedir adesão</h2>
     <p>Indica os dados necessários para identificar e contactar a tua loja.</p>
-    {estado==="recebido" && <Notice>Pedido recebido para tratamento. A RIGHTWARE entrará em contacto através do canal indicado, se a adesão puder avançar.</Notice>}
+    {estado==="recebido" && <Notice>Pedido recebido para tratamento. O responsável pela administração poderá aprovar o pedido e fornecer o código de activação.</Notice>}
     {estado==="invalido" && <Notice error>Verifica os dados introduzidos e tenta novamente.</Notice>}
     {estado==="indisponivel" && <Notice error>Não foi possível processar o pedido. Tenta novamente mais tarde.</Notice>}
     <form action={registerMerchant}>
@@ -20,6 +20,6 @@ export default async function Page({searchParams}) {
       <p className="ox-onboarding-help">A palavra-passe será escolhida na activação da conta, depois da aprovação.</p>
       <button type="submit">Enviar pedido</button><SubmitSplash label="A registar pedido"/>
     </form>
-    <nav className="ox-onboarding-links" aria-label="Outros acessos"><a href="/activar">Já tenho código</a><a href="/gestao">Entrar na loja</a></nav>
+    <nav className="ox-onboarding-links" aria-label="Outros acessos"><a href="/activar">Já tenho código</a><a href="/entrar">Entrar na loja</a></nav>
   </AccessFrame>;
 }

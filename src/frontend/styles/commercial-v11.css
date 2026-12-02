@@ -1,0 +1,71 @@
+/* ORDERX V1.1 — commercial design. Scoped presentation, never permissions. */
+@layer ox-base, ox-components, ox-pages;
+@layer ox-pages {
+ .ox-workspace .ox-rail {background:#10263e;gap:16px}
+ .ox-workspace .ox-rail .ox-brand {min-height:48px}
+ .ox-v11-store-card {display:flex;gap:10px;align-items:center;padding:11px 10px;border:1px solid #ffffff35;border-radius:10px;background:#ffffff0a;min-width:0}
+ .ox-v11-store-symbol {display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:#ffffff19;color:#b7d3ff;flex:none}
+ .ox-v11-store-card div {min-width:0;overflow-wrap:anywhere}
+ .ox-v11-store-card strong,.ox-v11-store-card small {display:block;font-size:12px}
+ .ox-v11-store-card small {color:#c3d2e6;margin-top:2px}
+ .ox-workspace .ox-rail nav a {gap:10px;min-height:42px}
+ .ox-workspace .ox-desk {max-width:1680px;padding:24px clamp(16px,2.3vw,36px) 48px}
+ .ox-workspace .ox-topbar {background:#fff;border:1px solid var(--ox-line);padding:12px 16px;border-radius:12px;margin-bottom:24px;box-shadow:var(--ox-shadow-1)}
+ .ox-v11-notification-link {display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid var(--ox-border);border-radius:9px;color:var(--ox-text)}
+ .ox-v11-notification-link:hover {background:#eef3ff}
+ .ox-workspace .ox-command-heading h1 {font-size:clamp(26px,3vw,36px)}
+ .ox-workspace .ox-command-heading .ox-primary {display:inline-flex;gap:8px;align-items:center}
+ .ox-workspace .ox-desk section:not(.ox-focus) {border-radius:14px;background:#fff}
+ .ox-v11-dashboard-hero .ox-focus {position:relative;overflow:hidden;min-height:220px;align-items:center;background:linear-gradient(90deg,#10263ef7 0%,#10263ecf 48%,#10263e70 100%),url('/brand/v11/team.webp') center 45%/cover no-repeat;color:#fff;border:none}
+ .ox-v11-dashboard-hero .ox-focus::before,.ox-v11-dashboard-hero .ox-focus::after {display:none}
+ .ox-v11-dashboard-hero .ox-focus-meta {background:#10263e82;border:1px solid #ffffff36;border-radius:12px;padding:18px}
+ .ox-v11-dashboard-grid {display:grid;grid-template-columns:minmax(0,1.7fr) minmax(240px,1fr);gap:16px;align-items:start}
+ .ox-v11-dashboard-grid>section {min-width:0}
+ .ox-v11-quick-photo {min-height:115px;border-radius:10px;background:url('/brand/v11/owner.webp') center 43%/cover no-repeat;margin-bottom:12px}
+ .ox-v11-quick-links {display:grid;gap:7px}
+ .ox-v11-quick-links>a {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:9px 10px;text-decoration:none;font-weight:700;font-size:13px;border:1px solid var(--ox-line);border-radius:8px;color:var(--ox-text)}
+ .ox-v11-quick-links>a:hover {background:#edf3ff}
+ .ox-v11-quick-links>a>span {display:flex;gap:9px;align-items:center}
+ .ox-v11-quick-links svg {color:var(--ox-action);flex:none}
+ .ox-v11-featured-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+ .ox-v11-featured-grid article {display:grid;gap:7px;border:1px solid var(--ox-line);padding:12px;border-radius:12px;min-width:0;overflow-wrap:anywhere}
+ .ox-v11-featured-grid .ox-product-photo {width:100%;aspect-ratio:4/3}
+ .ox-v11-featured-grid a {font-weight:750}
+ .ox-workspace .ox-desk .ox-metrics {gap:12px}
+ .ox-workspace .ox-desk .ox-metric {border-radius:13px;border-color:var(--ox-line);min-width:0}
+ .ox-workspace .ox-catalog-rows {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin-top:16px}
+ .ox-workspace .ox-catalog-rows .ox-product-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px 8px;align-content:start;border:1px solid var(--ox-line);border-radius:12px;padding:12px;min-width:0;background:#fff}
+ .ox-workspace .ox-catalog-rows .ox-product-row .ox-product-photo {width:100%;grid-column:1/-1;grid-row:auto;aspect-ratio:4/3}
+ .ox-workspace .ox-catalog-rows .ox-product-name {grid-column:1/-1;grid-row:auto}
+ .ox-workspace .ox-catalog-rows .ox-product-row>strong {grid-column:1;grid-row:auto;overflow-wrap:anywhere}
+ .ox-workspace .ox-catalog-rows .ox-product-row>.ox-status {grid-column:2;grid-row:auto;justify-self:end}
+ .ox-workspace .ox-catalog-rows .ox-product-name>a {min-height:32px}
+ .site.vitrine .ox-v11-cover-photo {position:relative;background:#10263e;min-height:340px;box-shadow:0 16px 40px #0003}
+ .site.vitrine .ox-v11-cover-photo>img {width:100%;height:100%;min-height:340px;object-fit:cover;object-position:38% center}
+ .ox-v11-cover-caption {position:absolute;bottom:14px;left:14px;right:14px;padding:16px;border:1px solid #ffffff30;border-radius:12px;background:#10263ee8;color:#fff;display:flex;gap:12px;align-items:center}
+ .ox-v11-cover-caption svg {color:#77a7ff;flex:none}
+ .ox-v11-cover-caption span {display:block;font-size:12px;color:#dbe8fa}
+ .ox-v11-step-icon {display:grid;place-items:center;width:48px;height:48px;background:#e7efff;color:var(--ox-action);border-radius:11px}
+ .ox-onboarding .ox-onboarding-brand {background:linear-gradient(0deg,#10263ef7 5%,#10263e88 70%),url('/brand/v11/owner.webp') 38% center/cover no-repeat}
+ .ox-onboarding .ox-onboarding-brand h1 {font-size:clamp(32px,4vw,54px)}
+ .ox-onboarding .ox-onboarding-content {background:#fff;border:1px solid var(--ox-line);border-radius:16px;max-width:min(560px,calc(100% - 32px));padding:clamp(20px,4vw,40px);margin:24px auto;align-self:center;box-shadow:var(--ox-shadow-1)}
+ .ox-v11-access-back {display:inline-flex;min-height:44px;align-items:center;font-size:13px;font-weight:700;text-decoration:none;margin-bottom:8px}
+ .ox-v11-admin-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:24px 0}
+ .ox-v11-admin-metrics>div {background:#fff;border:1px solid var(--ox-line);border-radius:12px;padding:14px;display:grid;gap:6px;min-width:0;box-shadow:var(--ox-shadow-1)}
+ .ox-v11-admin-metrics span {display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;overflow-wrap:anywhere}
+ .ox-v11-admin-metrics svg {color:var(--ox-action);flex:none}
+ .ox-v11-admin-metrics strong {font-size:26px}
+ .ox-v11-admin-metrics small {font-size:11px;color:var(--ox-secondaryText)}
+ .ox-admin-portal .ox-admin-summary,.ox-admin-portal .ox-admin-card {border-color:var(--ox-line);box-shadow:var(--ox-shadow-1)}
+ .ox-v1-team .ox-team-heading {max-width:none;padding:22px;background:#fff;border:1px solid var(--ox-line);border-radius:12px}
+ .ox-v1-team .ox-team-panel {border-radius:14px}
+ .ox-v1-checkout.ox-v11-buyer {max-width:1120px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+ .ox-v11-buyer .brand {grid-column:1/-1;margin-bottom:0}
+ .ox-v11-buyer-product {padding:20px;border:1px solid var(--ox-line);border-radius:16px;background:#fff;min-width:0;overflow-wrap:anywhere}
+ .ox-v11-buyer .ox-v11-buyer-form {margin:0;border-radius:16px}
+ .ox-v11-buyer .ox-v11-buyer-form button {width:100%}
+ .ox-v1-receipt {background:#fff;border:1px solid var(--ox-line);border-radius:16px;margin:24px auto;max-width:min(640px,calc(100% - 32px));box-shadow:var(--ox-shadow-1)}
+ @media(max-width:1024px) and (min-width:761px){.ox-v11-store-card{padding:6px;justify-content:center}.ox-v11-store-card div{display:none}.ox-v11-dashboard-grid{grid-template-columns:minmax(0,1fr)}}
+ @media(max-width:760px){.ox-workspace .ox-desk{padding:16px}.ox-v11-store-card{display:none}.ox-workspace .ox-topbar{margin-bottom:16px}.ox-v11-dashboard-grid{grid-template-columns:minmax(0,1fr);gap:0}.ox-v11-dashboard-hero .ox-focus{min-height:180px;background-position:center,65% center}.ox-v11-dashboard-hero .ox-focus-meta{padding:10px}.ox-v11-featured-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ox-v11-admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ox-v11-admin-metrics>div{padding:10px}.ox-v1-checkout.ox-v11-buyer{grid-template-columns:minmax(0,1fr);gap:12px}.ox-v11-buyer-product{padding:16px}.site.vitrine .ox-v11-cover-photo,.site.vitrine .ox-v11-cover-photo>img{min-height:240px}.ox-onboarding .ox-onboarding-brand{gap:14px;padding:20px}.ox-onboarding .ox-onboarding-brand h1{font-size:29px}}
+ @media(max-width:400px){.ox-workspace .ox-catalog-rows{grid-template-columns:minmax(0,1fr)}.ox-v11-featured-grid{grid-template-columns:minmax(0,1fr)}}
+}
