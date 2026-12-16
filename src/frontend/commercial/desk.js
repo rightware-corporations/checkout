@@ -262,7 +262,7 @@ export function Desk({ db, a, data, query }) {
                 <button>Validar renovação</button>
               </Form>
               <Form op="declineRef" values={{ shop: x.shop, id: x.id }}>
-                <Confirm message="Recusar esta referência?">
+                <Confirm className="decline17" message="Recusar esta referência?">
                   Recusar referência
                 </Confirm>
               </Form>
@@ -369,7 +369,7 @@ export function Desk({ db, a, data, query }) {
             <div className="line17" key={r.d}>
               <b>{r.d}</b>
               <span>
-                {r.shops} adesões · {r.payments} pagamentos
+                {r.shops} {r.shops===1?"adesão":"adesões"} · {r.payments} {r.payments===1?"pagamento":"pagamentos"}
               </span>
               <strong>{money(r.amount)}</strong>
             </div>
@@ -401,7 +401,7 @@ export function Desk({ db, a, data, query }) {
           <section className="oxad-panel line17" key={x.id}>
             <b>{x.email}</b>
             <span>
-              {x.sessions} sessões · última expiração {time(x.expiry)}
+              {x.sessions} {x.sessions===1?"sessão":"sessões"} · última expiração {time(x.expiry)}
             </span>
             {x.shop ? <AccountActions x={x} /> : <span>Administração</span>}
           </section>

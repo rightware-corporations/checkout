@@ -16,3 +16,7 @@ Continuação do handoff 44, base 46477c24b6dc0db340b91d00fe1a801eb7e0ba60 na br
 Sem mudança de preços, limites ou plano durante período já pago. Sem transferência bancária, anexos de comprovativos, recibos fiscais ou envios externos automáticos. Prazos de retenção de mensagens e operação real carecem de validação. Permanecem os restantes limites de 44. Não reverter para R16 com sessões válidas sem reconciliação dos bloqueios individuais, que a versão anterior não consulta.
 
 Build de produção e ensaio dirigido em Chromium passaram. Aguardar registo da regressão final antes de qualquer distribuição.
+
+## Revisão de apresentação
+
+Checkpoint 559d80fe63641e51e7b47365229f3c4b0829424d com 265 testes e regressão integral em Chromium aprovados. Após revisão das capturas, a candidata seguinte distingue visualmente a recusa da confirmação de pagamento, corrige a disposição e singular de sessões e melhora a leitura em telemóvel. Revalidação em curso.

@@ -109,3 +109,12 @@
 .real13 .desk17 .oxad-panel{padding:18px}
 .frame16 .oxad-table details{min-width:130px}
 .frame16 .oxad-table summary{cursor:pointer;color:#154fc9}
+.real13 .desk17 .oxad-panel.line17{display:flex;align-items:center;gap:12px 24px}
+.real13 .desk17 .line17>span{font-size:14px;color:#475d76}
+.real13 .desk17 .line17>details{border:0;padding:0}
+.real13 .desk17 form+form{margin-top:14px}
+.real13 .desk17 button.decline17{border:1px solid #d89b97;color:#92251c;background:white}
+.real13 .desk17 label:has(input[type=checkbox]){display:flex;gap:10px;align-items:center;font-size:14px}
+.real13 .desk17 label input[type=checkbox]{width:18px;height:18px;flex-shrink:0}
+.real13 .desk17 .line17{padding:12px 0;border-bottom:1px solid #dce4ee}
+@media(max-width:600px){.real13 .desk17 .oxad-panel.line17{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.real13 .desk17 .line17 span{line-height:1.5}}
