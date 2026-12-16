@@ -1,0 +1,6 @@
+# ORDERX V1.1 — Planos de demonstração
+Base demo/client-v11 5cb70a8c51d2476f13d45709b8a5fbffa5b461fa. Manter as três flags de demonstração do handoff 32.
+Em /demo/comercio/catalogo abrir Ver planos. Básico 237 MT (2 produtos, 60 pedidos), Premium 697 MT (12, 10.000), Escala 1.237 MT (ilimitado). Valores mensais. Premium e Escala permitem seleccionar outro produto na configuração do checkout. O comprador pode acrescentar uma unidade ao preço de catálogo, sem alterar o frete.
+Hipóteses a confirmar: Básico inicial. Contar produtos distintos em links publicados, incluindo adicionais. Pausar em Meus checkouts liberta a vaga quando já não existem links activos para o produto. Mudança de plano mantém consumo. Contagem mensal por Maputo, excluindo pedidos antigos sem mês.
+Node 24.24.0, Next 16.4.6. npm run build PASS. node --test tests/*.test.mjs 244/244 incluindo 8 novos. GET /demo/comercio/catalogo, /demo/comercio/criar, /demo/compra/kit-demo HTTP 200. Chromium local sem binário, percurso visual pendente.
+Apenas localStorage. Links partilhados noutro navegador não sincronizam pausas nem consumo. Sem cobrança ou renovação real. Antes de produção é necessário aplicar direitos por loja no servidor, validar preços e limites transaccionalmente e definir facturação. Nenhuma alteração à main.
