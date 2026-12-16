@@ -1,11 +1,11 @@
 name: ORDERX commercial isolated lab
 on:
   push:
-    branches: [work/orderx-final-f02-f05, work/orderx-admin-r15]
+    branches: [work/orderx-final-f02-f05, work/orderx-admin-r15, work/orderx-r19-meta]
 permissions:
   contents: read
 concurrency:
-  group: orderx-final-lab
+  group: orderx-final-lab-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   lab:
