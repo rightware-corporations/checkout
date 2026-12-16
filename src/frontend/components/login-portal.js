@@ -22,7 +22,19 @@ const headings = {owner:"Entrar na loja",team:"Entrar como colaborador",admin:"E
 const descriptions = {owner:"Gere os produtos, as vendas e a operação da loja.",team:"Acede ao trabalho atribuído pelo proprietário.",admin:"Gere os pedidos de adesão e a activação da loja."};
 export function LoginPortal({scope="owner", erro, estado}) {
   const demo=demoEnabled();
-  const mode=demo?"demo":localStorageUnavailable()?"unavailable":scope==="owner"?ownerAccessMode(ownerConfigured(db()),Boolean(process.env.SELLER_PASSWORD)):"account";
+  if(demo) return <main className="ox-login-portal ox-v11-access">
+    <header className="ox-login-top"><a href="/"><img src="/brand/positivo.svg" alt="ORDERX" width="156"/></a></header>
+    <div className="ox-v11-access-grid">
+      <aside className="ox-v11-access-story"><div className="ox-v11-story-copy"><h2>Da tua loja<br/>para os teus clientes.</h2></div></aside>
+      <section className="ox-login-card">
+        <p className="eyebrow">DEMONSTRAÇÃO</p><h1>Entrar na loja</h1>
+        <p className="ox-login-description">Explora a loja Amora com dados fictícios. Não precisas de palavra-passe.</p>
+        <a className="pill ox-primary" href="/demo/comercio/painel">Entrar</a>
+        <p style={{marginTop:28}}>Precisas de ajuda?</p><SupportLink/>
+      </section>
+    </div>
+  </main>;
+  const mode=localStorageUnavailable()?"unavailable":scope==="owner"?ownerAccessMode(ownerConfigured(db()),Boolean(process.env.SELLER_PASSWORD)):"account";
   const action=scope==="admin"?loginAdmin:scope==="team"?enterTeam.bind(null,"login"):login;
   return <main className="ox-login-portal ox-v11-access">
     <header className="ox-login-top"><a href="/" aria-label="ORDERX — Página inicial"><img src="/brand/positivo.svg" alt="ORDERX" width="156" height="32"/></a><a href="/">Página inicial</a></header>
@@ -36,7 +48,7 @@ export function LoginPortal({scope="owner", erro, estado}) {
       </nav>
       {erro==="sessao"&&scope==="admin"?<p role="alert" className="ox-login-error">O acesso foi removido deste navegador, mas não foi possível confirmar o fim da sessão no servidor. Contacta a administração se necessário.</p>:erro&&<p role="alert" className="ox-login-error">{publicLoginError}</p>}
       {estado==="activado"&&scope==="owner"&&<p role="status" className="ox-login-notice">Conta activada. Entra com as tuas credenciais.</p>}
-      {mode==="demo"?<div className="ox-login-setup"><p role="status">Demonstração visual · dados fictícios. Não introduzas credenciais reais.</p><a className="pill" href={scope==="admin"?"/admin":"/gestao/revisao/amora/"+(scope==="team"?"atendimento":"gestora")}>Entrar na demonstração <Glyph name="arrow" size={18}/></a></div>:mode==="unavailable"?<p role="alert" className="ox-login-error">{storageUnavailableMessage}</p>:mode==="enrollment"?<div className="ox-login-setup"><h2>Configura a tua loja</h2><p>A conta do proprietário ainda não está activada. Envia um pedido de adesão ou utiliza o código de activação recebido.</p><a className="pill" href="/registo">Pedir adesão</a><a href="/activar">Já tenho código de activação</a></div>:
+      {mode==="unavailable"?<p role="alert" className="ox-login-error">{storageUnavailableMessage}</p>:mode==="enrollment"?<div className="ox-login-setup"><h2>Configura a tua loja</h2><p>A conta do proprietário ainda não está activada. Envia um pedido de adesão ou utiliza o código de activação recebido.</p><a className="pill" href="/registo">Pedir adesão</a><a href="/activar">Já tenho código de activação</a></div>:
       <form action={action}>
         {mode!=="legacy"&&<label>Utilizador<input name="username" autoComplete="username" required maxLength={120} autoCapitalize="none" spellCheck={false}/></label>}
         <label>Palavra-passe<input name="password" type="password" autoComplete="current-password" maxLength={256} required/></label>

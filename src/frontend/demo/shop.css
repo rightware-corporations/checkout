@@ -1,0 +1,34 @@
+.shop12{width:min(1120px,92%);margin:auto;color:#10263e;min-height:100vh;overflow-wrap:anywhere}
+.shop12>header,.shop12>footer,.shop12 nav,.shop12 .sale{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.shop12>header{padding:24px 0 15px;font-size:14px}
+.shop12>header span{margin-left:auto;color:#52647b}
+.shop12 nav{gap:4px;border-bottom:1px solid #dce4ee}
+.shop12 nav a{padding:12px 18px;border-bottom:3px solid transparent;text-decoration:none;font-weight:600}
+.shop12 nav a[aria-current],.shop12 nav a:hover{color:#154fc9;border-color:currentColor}
+.shop12 main{padding:30px 0}
+.shop12>footer{justify-content:space-between;border-top:1px solid #dce4ee;padding:20px 0 42px}
+.shop12>footer details a{display:block;padding:8px 0}
+.shop12 summary{cursor:pointer}
+.shop12 .sale{padding:18px 0;border-bottom:1px solid #dde6f0}
+.shop12 .sale div{flex:1;min-width:150px}
+.shop12 .sale select,.shop12 .filters>*{padding:12px;border:1px solid #ccd8e8;background:white;border-radius:10px;color:inherit;font:inherit;min-width:0}
+.shop12 .filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.shop12 .filters input{flex:1 1 200px}
+.shop12 .figures{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));margin:16px 0 28px}
+.shop12 .figures a{padding:22px;background:#102d57;color:white;border-radius:16px;text-decoration:none}
+.shop12 .figures a:hover{background:#16428a}
+.shop12 .figures strong{display:block;font-size:clamp(22px,3vw,32px);margin-top:10px}
+.shop12 .dc-card{align-content:start;grid-template-columns:minmax(0,1fr)}
+.shop12 .dc-card input,.shop12 .dc-card select{max-width:100%;min-width:0}
+.shop12 .dc-card details>*{margin-top:12px}
+.shop12 .dc-card .pill{justify-content:center}
+@media(max-width:600px){
+.shop12 nav{justify-content:space-between}
+.shop12 nav a{font-size:13px;padding:12px 3px}
+.shop12>header{font-size:12px;gap:8px}
+.shop12>header img{width:98px}
+.shop12 .dc-card{padding:16px}
+.shop12 .figures{grid-template-columns:1fr 1fr}
+.shop12 .figures a{padding:16px;font-size:14px}
+.shop12 .figures a:last-child{grid-column:1/-1}
+}

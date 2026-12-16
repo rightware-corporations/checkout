@@ -6,3 +6,8 @@
 .ox-plans button{margin-top:auto}
 .ox-plans button:disabled{opacity:.65;cursor:default}
 .dc-card .ox-bump input{width:auto;height:auto}
+.dc-buyer .dc-card{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.dc-buyer form>*{min-width:0}
+.dc-buyer form select,.dc-buyer form input{max-width:100%}
+.dc-buyer .dc-grand{font-size:20px}
+@media(max-width:640px){.dc-buyer .dc-product .ox-product-photo{height:148px}.dc-buyer .dc-card{padding:16px;gap:10px}.dc-buyer-head{flex-wrap:wrap}}
