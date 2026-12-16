@@ -1,0 +1,18 @@
+a.support {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  min-height:48px;
+  max-width:100%;
+  padding:6px 10px;
+  border-radius:12px;
+  background:#e9f9ef;
+  color:#115331;
+  font:600 13px/1.35 system-ui,sans-serif;
+  text-decoration:none;
+  text-align:left;
+}
+.support svg {flex:none}
+.support small {display:block;font:400 12px/1.4 system-ui,sans-serif}
+.support:hover {background:#d5f3e1}
+.support:focus-visible {outline:3px solid #07834a;outline-offset:2px}

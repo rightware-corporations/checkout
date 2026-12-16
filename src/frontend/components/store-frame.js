@@ -1,3 +1,4 @@
+import { SupportLink } from "@/frontend/components/support-link";
 import Link from "next/link";
 import { demoEnabled } from "@/shared/demo-mode.mjs";
 import { available } from "@/frontend/operations/views";
@@ -50,7 +51,7 @@ function Navigation({items,active}) {
         <Glyph name={icon}/><span className="ox-nav-label">{label}</span><NavPending/>
       </Link>)}
     </div>;
-  })}</nav>;
+  })}<SupportLink/></nav>;
 }
 export function Frame({active,children,review}){
  const root=review?`/gestao/revisao/${review.store.id}/${review.role.id}`:"/gestao";

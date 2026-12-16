@@ -22,3 +22,8 @@ Uma demonstração navegável de uma venda de ponta a ponta. O vendedor entra, c
 Os áudios de 13 e 15 de Dezembro pedem simplificação e remoção da escolha de perfil. Usar Ucodefy como referência principal e VendaPro como complementar. A assinatura expirada limitou a consulta da VendaPro. Não importar dados nem credenciais das referências.
 
 A base é uma demo localStorage. Entrega de demonstração é uma proposta de âmbito para hoje. Produção exige autenticação real unificada, persistência partilhada, controlo de quotas no servidor e facturação. Não apagar módulos existentes, substituir a demo pública, alterar main ou lançar cobranças nesta missão sem decisão expressa.
+
+## Suporte WhatsApp — concluído na branch de demonstração
+
+Pedido do cliente integrado nesta missão. Atalho com ícone e nome Larson Boane no rodapé público, entrada e navegação do comerciante. Mensagem genérica editável, sem dados da conta ou envio automático. Contacto definido em support-link.js. Não confundir com atendimento ao comprador de cada loja.
+Build PASS. Chromium 9/9 em /, /entrar e /demo/comercio/catalogo a 390, 820 e 1440 px. Link visível e accionável, destino e mensagem verificados sem abrir conversa externa. Sem overflow horizontal. Sem alteração da versão pública. Restantes critérios continuam pendentes.

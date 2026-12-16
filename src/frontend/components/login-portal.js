@@ -1,3 +1,4 @@
+import { SupportLink } from "@/frontend/components/support-link";
 import "server-only";
 import { login } from "@/backend/identity/actions";
 import { loginAdmin } from "@/backend/onboarding/actions";
@@ -43,6 +44,7 @@ export function LoginPortal({scope="owner", erro, estado}) {
       </form>}
       {!demo&&mode!=="unavailable"&&scope==="team"&&<details className="ox-login-invite"><summary>Activar convite</summary><form action={enterTeam.bind(null,"activate")}><label>Utilizador<input name="username" autoComplete="username" required maxLength={120}/></label><label>Código de convite<input name="code" type="password" autoComplete="one-time-code" required minLength={64} maxLength={64}/></label><label>Nova palavra-passe<input name="password" type="password" autoComplete="new-password" required minLength={16} maxLength={256}/></label><button type="submit">Activar e entrar</button><SubmitSplash label="A activar convite"/></form></details>}
       {!demo&&scope==="owner"&&mode!=="unavailable"&&mode!=="enrollment"&&<p className="ox-login-help">Problemas de acesso? Contacta o responsável pela instalação.</p>}
+      <SupportLink/>
     </section>
     </div>
     <footer className="ox-login-footer"><span><Glyph name="shield" size={17}/> Acesso por perfil</span><span><Glyph name="box" size={17}/> Gestão da loja</span><span>ORDERX · Um produto RIGHTWARE</span></footer>
