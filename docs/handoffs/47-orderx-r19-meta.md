@@ -12,3 +12,8 @@ Base R18 0c49387e9d8e4c2d968ad57a5fd1184058801b16. Branch work/orderx-r19-meta. 
 CI, validação do navegador (incluindo ausência de pedidos externos antes de consentir, isolamento do DOM, revogação, comportamento em mobile), validação real de Meta e domínio. Não activar ambiente externo até GO.
 InitiateCheckout, OrderPlaced, Purchase após liquidação COD, CAPI, deduplicação, diagnóstico real, política de privacidade, domínios próprios e verificação efectiva são trabalhos posteriores. Não enviar eventos de compra fictícios.
 Não foram alterados VEXEL, Railway, main, planos ou dados de produção.
+
+## META-R03 — preparação de verificação de domínio
+Implementado suporte opcional à meta tag facebook-domain-verification na página inicial, exclusivamente por configuração da instalação, não pelo comerciante. Usar apenas com autorização do titular do domínio próprio e do portfólio Meta. Preferir DNS TXT quando o titular controla o DNS. Não reivindicar domínios de Railway/Vercel. O filtro rejeita os domínios dessas plataformas, código HTML, origens divergentes e modos demo/preview.
+Variáveis de build (Next homepage estática): ORDERX_COMMERCIAL=1, ORDERX_ORIGIN=https://<dominio-autorizado>, ORDERX_META_VERIFICATION_DOMAIN=<dominio-autorizado>, ORDERX_META_VERIFICATION_CODE=<somente-valor-content-da-tag>. Ausentes por defeito. Verificar HTML publicado e concluir Verify Domain na Meta. Não afirmar domínio verificado antes da confirmação externa. Esta configuração não envia eventos nem exige CAPI token.
+Teste unitário adicionado. CI anterior iniciado; HEAD final e execução CI devem ser confirmados separadamente.

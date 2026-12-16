@@ -2,7 +2,8 @@ import { plans } from "@/shared/subscriptions.mjs";
 import { SupportLink } from "@/frontend/components/support-link";
 import { Glyph } from "@/frontend/components/orderx-glyph";
 import "./vitrine.css";
-export const metadata={title:"ORDERX — Gestão de encomendas | RIGHTWARE"};
+import {domainVerificationMetadata} from "@/backend/commercial/meta-domain.mjs";
+export const metadata={title:"ORDERX — Gestão de encomendas | RIGHTWARE", ...domainVerificationMetadata()};
 
 const steps=[
   ["1. Registar o produto","No painel da loja, indica nome, preço em meticais e, se quiseres, uma fotografia."],
