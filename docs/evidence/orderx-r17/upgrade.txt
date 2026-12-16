@@ -1,0 +1,2 @@
+PASS R16 -> R17: 8 tables unchanged including order, stock, payment and sessions
+PASS R17 reopen: notice persisted, quick_check and foreign_key_check
