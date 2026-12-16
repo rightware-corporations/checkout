@@ -1,0 +1,699 @@
+import { DatabaseSync } from "node:sqlite";
+import { isAbsolute } from "node:path";
+import { existsSync } from "node:fs";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { deriveKey, DUMMY_SALT } from "../identity/kdf.mjs";
+import { loginStarted, padLoginFailure } from "../identity/login-timing.mjs";
+import { plans, month } from "../../shared/subscriptions.mjs";
+import { validProductImage } from "../../shared/product-image.mjs";
+
+export const roles = {
+  owner: "Proprietário",
+  support: "Atendimento",
+  stock: "Stock",
+  finance: "Financeiro",
+  courier: "Estafeta",
+};
+export const states = [
+  "Recebido",
+  "Confirmado",
+  "Em entrega",
+  "Entregue",
+  "Cancelado",
+];
+export const pages = {
+  owner: ["painel", "produtos", "pedidos", "equipa", "plano"],
+  support: ["pedidos"],
+  stock: ["produtos"],
+  finance: ["relatorios"],
+  courier: ["entregas"],
+};
+export const fee = (k) => Number(plans[k].price.replace(".", "")) * 100;
+export const random = () => randomBytes(24).toString("hex");
+const digest = (x) => createHash("sha256").update(x).digest("hex");
+export class Rule extends Error {}
+function check(ok, message = "Operação indisponível.") {
+  if (!ok) throw new Rule(message);
+}
+function text(x, max = 100) {
+  check(
+    typeof x === "string" && x.trim() && x.length <= max,
+    "Verifica os campos obrigatórios.",
+  );
+  return x.trim();
+}
+export function address(value) {
+  const email = text(value, 254).toLowerCase();
+  check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), "E-mail inválido.");
+  return email;
+}
+function phone(x) {
+  const n = text(x, 24)
+    .replace(/[ -]/g, "")
+    .replace(/^\+?258/, "");
+  check(/^8[2-7]\d{7}$/.test(n), "Indica um número móvel de Moçambique.");
+  return n;
+}
+function integer(x, min, max) {
+  check(
+    typeof x === "string" &&
+      /^\d+$/.test(x) &&
+      Number(x) >= min &&
+      Number(x) <= max,
+    "Quantidade inválida.",
+  );
+  return Number(x);
+}
+function cents(x, min = 0) {
+  check(
+    typeof x === "string" && /^\d{1,7}([.,]\d{1,2})?$/.test(x),
+    "Valor em MT inválido.",
+  );
+  const n = Math.round(Number(x.replace(",", ".")) * 100);
+  check(n >= min, "Preço inválido.");
+  return n;
+}
+export function tx(db, fn) {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const out = fn();
+    db.exec("COMMIT");
+    return out;
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+}
+export const one = (db, sql, ...args) => db.prepare(sql).get(...args);
+export const all = (db, sql, ...args) => db.prepare(sql).all(...args);
+const run = (db, sql, ...args) => db.prepare(sql).run(...args);
+export function openStore(path, init = false) {
+  if (!isAbsolute(path || "") || (!init && !existsSync(path)))
+    throw new Error(
+      "ORDERX_COMMERCIAL_DB: configure an initialized absolute path",
+    );
+  const db = new DatabaseSync(path);
+  db.exec(
+    "PRAGMA foreign_keys=ON;PRAGMA busy_timeout=5000;PRAGMA trusted_schema=OFF;",
+  );
+  if (
+    !one(
+      db,
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='ox_version'",
+    )
+  ) {
+    if (!init || one(db, "SELECT name FROM sqlite_master LIMIT 1"))
+      throw new Error("Refusing incompatible database");
+    tx(db, () =>
+      db.exec(`
+    CREATE TABLE ox_version(n INTEGER PRIMARY KEY);
+    INSERT INTO ox_version VALUES(1);
+    CREATE TABLE shops(id TEXT PRIMARY KEY,name TEXT NOT NULL,phone TEXT NOT NULL,plan TEXT NOT NULL,
+      status TEXT NOT NULL,until_ms INTEGER DEFAULT 0,blocked INTEGER DEFAULT 0,created INTEGER NOT NULL);
+    CREATE TABLE accounts(id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,role TEXT NOT NULL,shop TEXT REFERENCES shops,
+      salt TEXT,secret TEXT,invite TEXT UNIQUE,deadline INTEGER,disabled INTEGER DEFAULT 0,
+      CHECK((role='admin')=(shop IS NULL)),UNIQUE(shop,id));
+    CREATE UNIQUE INDEX only_admin ON accounts(role) WHERE role='admin';
+    CREATE UNIQUE INDEX only_owner ON accounts(shop) WHERE role='owner';
+    CREATE TABLE sessions(hash TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES accounts,expires INTEGER NOT NULL);
+    CREATE TABLE attempts(k TEXT PRIMARY KEY,n INTEGER,until_ms INTEGER);
+    CREATE TABLE payments(reference TEXT PRIMARY KEY,shop TEXT NOT NULL REFERENCES shops,plan TEXT,amount INTEGER,
+      paid INTEGER,until_ms INTEGER,actor TEXT REFERENCES accounts);
+    CREATE TABLE products(id TEXT PRIMARY KEY,shop TEXT NOT NULL REFERENCES shops,name TEXT,description TEXT,
+      image TEXT,price INTEGER,delivery INTEGER,stock INTEGER,active INTEGER,extra TEXT,revision INTEGER DEFAULT 1,
+      UNIQUE(shop,id),FOREIGN KEY(shop,extra) REFERENCES products(shop,id),CHECK(stock>=0));
+    CREATE TABLE orders(id TEXT PRIMARY KEY,shop TEXT NOT NULL REFERENCES shops,product TEXT NOT NULL,extra TEXT,
+      code TEXT UNIQUE NOT NULL,name TEXT,phone TEXT,province TEXT,city TEXT,street TEXT,
+      qty INTEGER,amount INTEGER,product_name TEXT,extra_name TEXT,period TEXT,state TEXT,created INTEGER,courier TEXT,
+      FOREIGN KEY(shop,product) REFERENCES products(shop,id),FOREIGN KEY(shop,extra) REFERENCES products(shop,id),
+      FOREIGN KEY(shop,courier) REFERENCES accounts(shop,id));
+    CREATE INDEX order_period ON orders(shop,period);
+    CREATE INDEX recent ON orders(shop,created DESC);
+   `),
+    );
+  }
+  if (one(db, "SELECT n FROM ox_version")?.n !== 1)
+    throw new Error("Unknown commercial schema");
+  db.exec("PRAGMA journal_mode=WAL;PRAGMA synchronous=FULL;");
+  return db;
+}
+async function password(raw) {
+  check(
+    typeof raw === "string" && raw.length >= 12 && raw.length <= 128,
+    "Usa uma palavra-passe de 12 a 128 caracteres.",
+  );
+  const salt = random();
+  return [salt, await deriveKey(raw, salt)];
+}
+export async function provision(db, email, pass) {
+  const [salt, key] = await password(pass);
+  run(
+    db,
+    "INSERT INTO accounts(id,email,role,salt,secret) VALUES(?,?,'admin',?,?)",
+    random(),
+    address(email),
+    salt,
+    key,
+  );
+}
+export function limit(db, key, max, ms = 600000) {
+  const now = Date.now(),
+    k = digest(key);
+  const n = tx(db, () => {
+    run(db, "DELETE FROM attempts WHERE until_ms<=?", now);
+    run(
+      db,
+      "INSERT INTO attempts VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1",
+      k,
+      now + ms,
+    );
+    return one(db, "SELECT n FROM attempts WHERE k=?", k).n;
+  });
+  check(n <= max, "Limite temporário atingido. Tenta novamente mais tarde.");
+}
+export function register(db, f) {
+  const email = address(f.email),
+    id = random(),
+    name = text(f.name),
+    mobile = phone(f.phone);
+  check(Object.hasOwn(plans, f.plan));
+  tx(db, () => {
+    if (one(db, "SELECT id FROM accounts WHERE email=?", email)) return;
+    run(
+      db,
+      "INSERT INTO shops(id,name,phone,plan,status,created) VALUES(?,?,?,?,'pending',?)",
+      id,
+      name,
+      mobile,
+      f.plan,
+      Date.now(),
+    );
+    run(
+      db,
+      "INSERT INTO accounts(id,email,role,shop) VALUES(?,?,'owner',?)",
+      random(),
+      email,
+      id,
+    );
+  });
+}
+function issue(db, id) {
+  const value = random();
+  check(
+    run(
+      db,
+      "UPDATE accounts SET invite=?,deadline=? WHERE id=? AND secret IS NULL AND disabled=0",
+      digest(value),
+      Date.now() + 86400000,
+      id,
+    ).changes === 1,
+  );
+  return value;
+}
+export async function activate(db, f) {
+  const email = address(f.email),
+    hash = digest(text(f.code, 100));
+  limit(db, "activate:" + hash, 8);
+  const [salt, key] = await password(f.password);
+  tx(db, () => {
+    const a = one(
+      db,
+      "SELECT * FROM accounts WHERE email=? AND invite=? AND disabled=0 AND deadline>?",
+      email,
+      hash,
+      Date.now(),
+    );
+    check(a, "Código inválido ou expirado.");
+    const s = one(db, "SELECT * FROM shops WHERE id=?", a.shop);
+    check(
+      !s.blocked && (a.role === "owner" ? s.status === "approved" : live(s)),
+    );
+    run(
+      db,
+      "UPDATE accounts SET salt=?,secret=?,invite=NULL,deadline=NULL WHERE id=?",
+      salt,
+      key,
+      a.id,
+    );
+    if (a.role === "owner")
+      run(db, "UPDATE shops SET status='active' WHERE id=?", a.shop);
+  });
+}
+export const live = (s) =>
+  s && s.status === "active" && !s.blocked && s.until_ms > Date.now();
+export function session(db, token) {
+  if (!token) return null;
+  const a = one(
+    db,
+    `SELECT a.id,a.email,a.shop,a.role FROM accounts a JOIN sessions t ON a.id=t.account
+   WHERE t.hash=? AND t.expires>? AND a.disabled=0`,
+    digest(token),
+    Date.now(),
+  );
+  if (!a) return null;
+  if (a.role === "admin") return a;
+  const s = one(db, "SELECT * FROM shops WHERE id=?", a.shop);
+  return !s.blocked && s.status === "active" && (a.role === "owner" || live(s))
+    ? { ...a, store: s }
+    : null;
+}
+export function logout(db, token) {
+  if (token) run(db, "DELETE FROM sessions WHERE hash=?", digest(token));
+}
+export async function login(db, f, old) {
+  const email = address(f.email),
+    started = loginStarted();
+  const fail = "Acesso inválido ou indisponível.";
+  try {
+    limit(db, "login:" + email, 12);
+    const a = one(db, "SELECT * FROM accounts WHERE email=?", email);
+    const key = await deriveKey(
+      textPassword(f.password),
+      a?.salt || DUMMY_SALT,
+    );
+    check(
+      a?.secret &&
+        timingSafeEqual(Buffer.from(key, "hex"), Buffer.from(a.secret, "hex")),
+      fail,
+    );
+    return tx(db, () => {
+      const token = random();
+      logout(db, old);
+      run(db, "DELETE FROM sessions WHERE expires<=?", Date.now());
+      run(
+        db,
+        "INSERT INTO sessions VALUES(?,?,?)",
+        digest(token),
+        a.id,
+        Date.now() + 43200000,
+      );
+      const user = session(db, token);
+      check(user, fail);
+      return { token, user };
+    });
+  } catch (e) {
+    await padLoginFailure(started, "failed");
+    if (e instanceof Rule) throw new Rule(fail);
+    throw e;
+  }
+}
+function textPassword(value) {
+  check(typeof value === "string" && value.length <= 128);
+  return value;
+}
+function nextMonth(time) {
+  const d = new Date(time + 7200000),
+    day = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + 1);
+  const last = new Date(
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  d.setUTCDate(Math.min(last, day));
+  return d.getTime() - 7200000;
+}
+export function usage(db, id) {
+  return {
+    products: one(
+      db,
+      "SELECT count(*) n FROM products WHERE shop=? AND active=1",
+      id,
+    ).n,
+    orders: one(
+      db,
+      "SELECT count(*) n FROM orders WHERE shop=? AND period=?",
+      id,
+      month(),
+    ).n,
+  };
+}
+function admin(db, a, f) {
+  check(a.role === "admin");
+  const s = one(db, "SELECT * FROM shops WHERE id=?", text(f.shop));
+  check(s);
+  const owner = one(
+    db,
+    "SELECT id FROM accounts WHERE shop=? AND role='owner'",
+    s.id,
+  );
+  if (f.op === "approve") {
+    check(["pending", "approved"].includes(s.status));
+    run(db, "UPDATE shops SET status='approved' WHERE id=?", s.id);
+    return issue(db, owner.id);
+  }
+  if (f.op === "reopen") {
+    check(s.status === "rejected");
+    run(db, "UPDATE shops SET status='pending' WHERE id=?", s.id);
+    run(db, "UPDATE accounts SET disabled=0 WHERE id=?", owner.id);
+    return;
+  }
+  if (f.op === "reject") {
+    check(["pending", "approved"].includes(s.status));
+    run(db, "UPDATE shops SET status='rejected' WHERE id=?", s.id);
+    run(db, "UPDATE accounts SET invite=NULL,disabled=1 WHERE id=?", owner.id);
+    return;
+  }
+  check(s.status === "active");
+  if (f.op === "suspend" || f.op === "resume") {
+    run(
+      db,
+      "UPDATE shops SET blocked=? WHERE id=?",
+      Number(f.op === "suspend"),
+      s.id,
+    );
+    run(
+      db,
+      "DELETE FROM sessions WHERE account IN (SELECT id FROM accounts WHERE shop=?)",
+      s.id,
+    );
+    return;
+  }
+  check(f.op === "payment" && !s.blocked && Object.hasOwn(plans, f.plan));
+  const ref = text(f.reference, 80).toUpperCase(),
+    plan = plans[f.plan];
+  check(
+    !one(db, "SELECT reference FROM payments WHERE reference=?", ref),
+    "Referência já registada.",
+  );
+  check(
+    f.confirm === "yes" && cents(f.amount) === fee(f.plan),
+    "Confirma o recebimento do valor exacto do plano.",
+  );
+  check(
+    usage(db, s.id).products <= plan.products,
+    "Existem demasiados produtos activos para este plano.",
+  );
+  check(
+    !live(s) || s.plan === f.plan,
+    "Para mudar de plano aguarda o fim do período pago.",
+  );
+  const now = Date.now(),
+    until = nextMonth(Math.max(now, s.until_ms));
+  run(
+    db,
+    "INSERT INTO payments VALUES(?,?,?,?,?,?,?)",
+    ref,
+    s.id,
+    f.plan,
+    fee(f.plan),
+    now,
+    until,
+    a.id,
+  );
+  run(db, "UPDATE shops SET plan=?,until_ms=? WHERE id=?", f.plan, until, s.id);
+}
+export function mutate(db, token, f) {
+  return tx(db, () => {
+    const a = session(db, token);
+    check(a, "Sessão indisponível.");
+    if (a.role === "admin") return admin(db, a, f);
+    const shop = a.shop,
+      owner = a.role === "owner";
+    if (f.op === "revoke") {
+      check(owner);
+      check(
+        run(
+          db,
+          "UPDATE accounts SET disabled=1,invite=NULL WHERE shop=? AND id=? AND role!='owner'",
+          shop,
+          text(f.member),
+        ).changes,
+      );
+      run(db, "DELETE FROM sessions WHERE account=?", f.member);
+      run(
+        db,
+        "UPDATE orders SET courier=NULL WHERE shop=? AND courier=?",
+        shop,
+        f.member,
+      );
+      return;
+    }
+    if (f.op === "pause") {
+      check(owner);
+      check(
+        run(
+          db,
+          "UPDATE products SET active=0,revision=revision+1 WHERE shop=? AND id=?",
+          shop,
+          text(f.id),
+        ).changes,
+      );
+      return;
+    }
+    check(live(a.store), "Subscrição inactiva.");
+    const plan = plans[a.store.plan];
+    if (f.op === "invite") {
+      check(owner && Object.hasOwn(roles, f.role) && f.role !== "owner");
+      const email = address(f.email),
+        id = random();
+      check(
+        !one(db, "SELECT id FROM accounts WHERE email=?", email),
+        "Não foi possível convidar este endereço.",
+      );
+      run(
+        db,
+        "INSERT INTO accounts(id,email,role,shop) VALUES(?,?,?,?)",
+        id,
+        email,
+        f.role,
+        shop,
+      );
+      return issue(db, id);
+    }
+    if (f.op === "reissue") {
+      check(
+        owner &&
+          one(
+            db,
+            "SELECT id FROM accounts WHERE id=? AND shop=? AND role!='owner'",
+            text(f.member),
+            shop,
+          ),
+      );
+      return issue(db, f.member);
+    }
+    if (f.op === "stock") {
+      check(owner || a.role === "stock");
+      check(
+        run(
+          db,
+          "UPDATE products SET stock=stock+?,revision=revision+1 WHERE shop=? AND id=? AND stock+? BETWEEN 0 AND 999999",
+          integer(f.units, 1, 999999),
+          shop,
+          text(f.id),
+          Number(f.units),
+        ).changes,
+      );
+      return;
+    }
+    if (["publish", "enable", "edit"].includes(f.op)) {
+      check(owner);
+      const active = usage(db, shop).products;
+      if (f.op !== "edit")
+        check(active < plan.products, "Limite de produtos activos atingido.");
+      if (f.op === "enable") {
+        check(
+          run(
+            db,
+            "UPDATE products SET active=1,revision=revision+1 WHERE shop=? AND id=? AND active=0",
+            shop,
+            text(f.id),
+          ).changes,
+        );
+        return;
+      }
+      const id = f.op === "edit" ? text(f.id) : random(),
+        extra = f.extra || null;
+      if (extra)
+        check(
+          plan.bump &&
+            extra !== id &&
+            one(
+              db,
+              "SELECT id FROM products WHERE shop=? AND id=? AND active=1",
+              shop,
+              extra,
+            ),
+          "Oferta adicional indisponível.",
+        );
+      check(
+        !f.image || validProductImage(f.image),
+        "Indica uma fotografia com endereço HTTPS.",
+      );
+      const values = [
+        text(f.name),
+        f.description ? text(f.description, 500) : "",
+        f.image || "",
+        cents(f.price, 1),
+        cents(f.delivery),
+        extra,
+      ];
+      if (f.op === "edit") {
+        check(
+          run(
+            db,
+            "UPDATE products SET name=?,description=?,image=?,price=?,delivery=?,extra=?,revision=revision+1 WHERE shop=? AND id=? AND revision=?",
+            ...values,
+            shop,
+            id,
+            integer(f.revision, 1, 1e9),
+          ).changes,
+          "Actualiza o catálogo antes de editar.",
+        );
+      } else
+        run(
+          db,
+          "INSERT INTO products(name,description,image,price,delivery,extra,shop,id,stock,active) VALUES(?,?,?,?,?,?,?,?,?,1)",
+          ...values,
+          shop,
+          id,
+          integer(f.stock, 1, 999999),
+        );
+      return;
+    }
+    const order = one(
+      db,
+      "SELECT * FROM orders WHERE id=? AND shop=?",
+      text(f.id),
+      shop,
+    );
+    check(order && !["Entregue", "Cancelado"].includes(order.state));
+    if (f.op === "assign") {
+      check(
+        owner &&
+          one(
+            db,
+            "SELECT id FROM accounts WHERE role='courier' AND disabled=0 AND secret IS NOT NULL AND shop=? AND id=?",
+            shop,
+            text(f.member),
+          ),
+      );
+      run(
+        db,
+        "UPDATE orders SET courier=?, state='Em entrega' WHERE id=?",
+        f.member,
+        order.id,
+      );
+      return;
+    }
+    check(f.op === "state");
+    const next = f.state;
+    check(
+      owner ||
+        a.role === "support" ||
+        (a.role === "courier" && order.courier === a.id && next === "Entregue"),
+    );
+    check(
+      {
+        Recebido: ["Confirmado", "Cancelado"],
+        Confirmado: ["Em entrega", "Cancelado"],
+        "Em entrega": ["Entregue", "Cancelado"],
+      }[order.state]?.includes(next),
+      "Mudança de estado inválida.",
+    );
+    if (next === "Cancelado") {
+      for (const [id, qty] of [
+        [order.product, order.qty],
+        [order.extra, 1],
+      ])
+        if (id)
+          run(
+            db,
+            "UPDATE products SET stock=stock+? WHERE id=? AND shop=?",
+            qty,
+            id,
+            shop,
+          );
+    }
+    run(db, "UPDATE orders SET state=? WHERE id=?", next, order.id);
+  });
+}
+export function offer(db, id) {
+  const p = one(
+    db,
+    "SELECT * FROM products WHERE id=? AND active=1 AND stock>0",
+    id,
+  );
+  if (!p) return null;
+  const s = one(db, "SELECT * FROM shops WHERE id=?", p.shop);
+  if (!live(s) || usage(db, s.id).orders >= plans[s.plan].orders) return null;
+  const bump =
+    plans[s.plan].bump && p.extra
+      ? one(
+          db,
+          "SELECT id,name,price,revision FROM products WHERE id=? AND shop=? AND active=1 AND stock>0",
+          p.extra,
+          p.shop,
+        )
+      : null;
+  return { ...p, bump: bump ? { ...bump } : null, storeName: s.name };
+}
+export function buy(db, f) {
+  return tx(db, () => {
+    const code = text(f.code),
+      id = text(f.id);
+    check(/^[a-f0-9]{48}$/.test(code));
+    const existing = one(
+      db,
+      "SELECT id,product FROM orders WHERE code=?",
+      code,
+    );
+    if (existing) {
+      check(existing.product === id);
+      return existing.id;
+    }
+    const p = offer(db, id);
+    check(
+      p && p.revision === Number(f.revision),
+      "Oferta alterada ou indisponível. Actualiza a página.",
+    );
+    const qty = integer(f.qty, 1, 99);
+    const extra = f.extra ? p.bump : null;
+    if (f.extra)
+      check(
+        extra &&
+          extra.id === f.extra &&
+          extra.revision === Number(f.extraRevision),
+        "Oferta adicional indisponível.",
+      );
+    for (const [key, n] of [
+      [p.id, qty],
+      [extra?.id, 1],
+    ])
+      if (key)
+        check(
+          run(
+            db,
+            "UPDATE products SET stock=stock-? WHERE id=? AND shop=? AND stock>=?",
+            n,
+            key,
+            p.shop,
+            n,
+          ).changes,
+          "Stock insuficiente.",
+        );
+    const ref = random();
+    run(
+      db,
+      `INSERT INTO orders(id,shop,product,extra,code,name,phone,province,city,street,qty,amount,period,state,created,product_name,extra_name)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,'Recebido',?,?,?)`,
+      ref,
+      p.shop,
+      id,
+      extra?.id || null,
+      code,
+      text(f.name),
+      phone(f.phone),
+      text(f.province),
+      text(f.city),
+      text(f.street, 250),
+      qty,
+      p.price * qty + p.delivery + (extra?.price || 0),
+      month(),
+      Date.now(),
+      p.name,
+      extra?.name || null,
+    );
+    return ref;
+  });
+}

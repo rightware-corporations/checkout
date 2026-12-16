@@ -1,3 +1,5 @@
+import {enabled} from "@/backend/commercial/runtime";
+import {Access} from "@/frontend/commercial/common";
 import { activateMerchant } from "@/backend/onboarding/actions";
 import { localStorageUnavailable, storageUnavailableMessage } from "@/shared/runtime-storage.mjs";
 import { AccessFrame, Notice } from "@/frontend/onboarding/access-frame";
@@ -5,6 +7,8 @@ import { SubmitSplash } from "@/frontend/components/pending-splash";
 export const dynamic = "force-dynamic";
 export const metadata = {title:"Activar conta | ORDERX"};
 export default async function Page({searchParams}) {
+ if(enabled()){return <Access mode="activate"/>;}
+
   const {erro}=await searchParams;
   return <AccessFrame title="A tua loja, pronta para operar." description="Utiliza o código de utilização única entregue pelo administrador da instalação e define a tua palavra-passe individual." eyebrow="ACTIVAÇÃO DO COMERCIANTE">
     <h2>Activar conta</h2>

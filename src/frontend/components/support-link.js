@@ -5,7 +5,7 @@ const message = "Olá, Larson! Preciso de ajuda com a ORDERX.";
 const url = "https://wa.me/258852160485?text=" + encodeURIComponent(message);
 
 export function SupportLink() {
-  if (!demoEnabled()) return null;
+  if (!demoEnabled() && process.env.ORDERX_COMMERCIAL!=="1") return null;
   return (
     <a className={styles.support} href={url} target="_blank" rel="noopener noreferrer"
        aria-label="Suporte ORDERX com Larson Boane pelo WhatsApp (abre numa nova janela)">

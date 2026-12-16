@@ -1,3 +1,5 @@
+import {enabled} from "@/backend/commercial/runtime";
+import {Access} from "@/frontend/commercial/common";
 import { registerMerchant } from "@/backend/onboarding/actions";
 import { localStorageUnavailable, storageUnavailableMessage } from "@/shared/runtime-storage.mjs";
 import { AccessFrame, Notice } from "@/frontend/onboarding/access-frame";
@@ -5,6 +7,8 @@ import { SubmitSplash } from "@/frontend/components/pending-splash";
 export const dynamic = "force-dynamic";
 export const metadata = {title:"Pedir adesão | ORDERX"};
 export default async function Page({searchParams}) {
+ if(enabled()){return <Access mode="register"/>;}
+
   const {estado}=await searchParams;
   return <AccessFrame title="Começa a organizar as tuas vendas." description="Solicita acesso à ORDERX. O administrador da instalação analisa o pedido antes de activar a conta da loja." eyebrow="ADESÃO DO COMERCIANTE">
     <h2>Pedir adesão</h2>

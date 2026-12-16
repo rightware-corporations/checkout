@@ -1,3 +1,5 @@
+import {enabled} from "@/backend/commercial/runtime";
+import {redirect as goCommercial} from "next/navigation";
 import { localStorageUnavailable } from "@/shared/runtime-storage.mjs";
 import { LoginPortal } from "@/frontend/components/login-portal";
 import { seller } from "@/backend/identity/session";
@@ -10,6 +12,8 @@ import { ProductPhoto } from "@/frontend/components/product-photo";
 import { Glyph } from "@/frontend/components/orderx-glyph";
 export const dynamic="force-dynamic";
 export default async function Page({searchParams}) {
+ if(enabled()){goCommercial("/loja/painel");}
+
  const {erro,estado}=await searchParams;
  if (localStorageUnavailable()||!(await seller())) return <LoginPortal scope="owner" erro={erro} estado={estado}/>;
  const stats=commercialTotals(db());

@@ -1,3 +1,5 @@
+import {enabled} from "@/backend/commercial/runtime";
+import {redirect as goCommercial} from "next/navigation";
 import { localStorageUnavailable } from "@/shared/runtime-storage.mjs";
 import { LoginPortal } from "@/frontend/components/login-portal";
 import { QueuePagination } from "@/frontend/components/queue-pagination";
@@ -15,6 +17,8 @@ import { TeamHeader, proposalLabel } from "@/frontend/components/team-shell";
 import { Status } from "@/frontend/components/foundation-parts";
 export const dynamic="force-dynamic";
 export default async function Page({searchParams}){
+ if(enabled()){goCommercial("/loja/painel");}
+
   const token=(await cookies()).get("orderx_team")?.value;
   const {erro,stock,attendance,finance,courier,page,consulta}=await searchParams;
   if(localStorageUnavailable()||!token)return <LoginPortal scope="team" erro={erro}/>;

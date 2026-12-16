@@ -1,3 +1,5 @@
+import {enabled} from "@/backend/commercial/runtime";
+import {Admin} from "@/frontend/commercial/admin";
 import { demoEnabled } from "@/shared/demo-mode.mjs";
 import { redirect } from "next/navigation";
 import { readAdminDashboard } from "@/backend/onboarding/admin-view";
@@ -9,6 +11,8 @@ export const dynamic = "force-dynamic";
 export const metadata = {title:"Administração | ORDERX"};
 const labels={pending:"Pendente",approved:"Aprovado",rejected:"Rejeitado",activated:"Activado",expired:"Expirado"};
 export default async function Page(){
+ if(enabled()){return <Admin/>;}
+
   const demo=demoEnabled();
   const view=demo?{username:"Demonstração",ownerConfigured:false,applications:[{id:"demo-1",shopName:"Amora Cosméticos",contactName:"Comerciante fictício",username:"demo",phone:"Não aplicável",email:"demo@example.test",createdAt:"02/12/2026",status:"pending"}]}:await readAdminDashboard();
   if(!view)redirect("/admin/login");
