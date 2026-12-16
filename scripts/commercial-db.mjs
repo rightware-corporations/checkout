@@ -36,7 +36,7 @@ try {
     try {
       if (op === "restore")
         copy.exec(
-          "BEGIN IMMEDIATE; DELETE FROM sessions; UPDATE accounts SET invite=NULL,deadline=NULL; COMMIT;",
+          "BEGIN IMMEDIATE; DELETE FROM sessions; UPDATE accounts SET invite=NULL,deadline=NULL; DELETE FROM recovery_tokens; DELETE FROM recovery_requests; COMMIT;",
         );
       verify(copy);
     } finally {

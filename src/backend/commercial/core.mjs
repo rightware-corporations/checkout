@@ -135,6 +135,20 @@ export function openStore(path, init = false) {
   if (one(db, "SELECT n FROM ox_version")?.n !== 1)
     throw new Error("Unknown commercial schema");
   db.exec("PRAGMA journal_mode=WAL;PRAGMA synchronous=FULL;");
+  // Additive, transactional schema extension. Existing v1 data is preserved.
+  tx(db, () => db.exec(`
+    CREATE TABLE IF NOT EXISTS recovery_channels(
+      account TEXT PRIMARY KEY REFERENCES accounts(id), email TEXT NOT NULL,
+      verified_at INTEGER NOT NULL, verified_by TEXT NOT NULL REFERENCES accounts(id));
+    CREATE TABLE IF NOT EXISTS recovery_requests(
+      account TEXT PRIMARY KEY REFERENCES accounts(id), requested INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS recovery_tokens(
+      account TEXT PRIMARY KEY REFERENCES accounts(id), hash TEXT NOT NULL UNIQUE,
+      expires INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS commercial_audit(
+      id INTEGER PRIMARY KEY, event TEXT NOT NULL, actor TEXT, shop TEXT,
+      target TEXT NOT NULL, created INTEGER NOT NULL);
+  `));
   return db;
 }
 async function password(raw) {
@@ -213,6 +227,7 @@ function issue(db, id) {
 export async function activate(db, f) {
   const email = address(f.email),
     hash = digest(text(f.code, 100));
+  limit(db, "activate-email:" + email, 8);
   limit(db, "activate:" + hash, 8);
   const [salt, key] = await password(f.password);
   tx(db, () => {
@@ -277,6 +292,11 @@ export async function login(db, f, old) {
       fail,
     );
     return tx(db, () => {
+      // A reset/revocation may have committed while scrypt was running.
+      const current = one(db, "SELECT * FROM accounts WHERE id=?", a.id);
+      check(current && !current.disabled && current.email === email &&
+        current.salt === a.salt && current.secret === a.secret &&
+        current.role === a.role && current.shop === a.shop, fail);
       const token = random();
       logout(db, old);
       run(db, "DELETE FROM sessions WHERE expires<=?", Date.now());
@@ -633,13 +653,20 @@ export function buy(db, f) {
     const code = text(f.code),
       id = text(f.id);
     check(/^[a-f0-9]{48}$/.test(code));
+    const contact = {
+      name: text(f.name), phone: phone(f.phone),
+      province: text(f.province), city: text(f.city),
+      street: text(f.street, 250), qty: integer(f.qty, 1, 99),
+    };
     const existing = one(
       db,
-      "SELECT id,product FROM orders WHERE code=?",
+      "SELECT id,product,extra,name,phone,province,city,street,qty FROM orders WHERE code=?",
       code,
     );
     if (existing) {
-      check(existing.product === id);
+      check(existing.product === id && existing.extra === (f.extra || null) &&
+        Object.entries(contact).every(([key, value]) => existing[key] === value),
+        "Esta tentativa já foi utilizada com outros dados.");
       return existing.id;
     }
     const p = offer(db, id);
@@ -647,7 +674,7 @@ export function buy(db, f) {
       p && p.revision === Number(f.revision),
       "Oferta alterada ou indisponível. Actualiza a página.",
     );
-    const qty = integer(f.qty, 1, 99);
+    const qty = contact.qty;
     const extra = f.extra ? p.bump : null;
     if (f.extra)
       check(
@@ -682,11 +709,11 @@ export function buy(db, f) {
       id,
       extra?.id || null,
       code,
-      text(f.name),
-      phone(f.phone),
-      text(f.province),
-      text(f.city),
-      text(f.street, 250),
+      contact.name,
+      contact.phone,
+      contact.province,
+      contact.city,
+      contact.street,
       qty,
       p.price * qty + p.delivery + (extra?.price || 0),
       month(),

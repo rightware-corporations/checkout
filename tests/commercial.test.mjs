@@ -107,6 +107,9 @@ test("checkout uses current prices and reserves stock once", () => {
   const data = { ...order(y, x), amount: 1 };
   const id = buy(db, data);
   assert.equal(buy(db, data), id);
+  assert.throws(() => buy(db, { ...data, qty: "3" }), Rule);
+  assert.throws(() => buy(db, { ...data, phone: "840000001" }), Rule);
+  assert.throws(() => buy(db, { ...data, extra: "" }), Rule);
   assert.equal(
     one(db, "SELECT amount FROM orders WHERE id=?", id).amount,
     35000,
