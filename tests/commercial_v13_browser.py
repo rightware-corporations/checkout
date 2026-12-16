@@ -123,6 +123,28 @@ def exercise():
     global admin
     admin=page(1440)
     a,b,buyer=page(390),page(820),page(390)
+    goto(buyer,"/")
+    buyer.get_by_role("link",name="Planos",exact=True).click()
+    prices=buyer.locator("#planos")
+    assert "Order Bump" not in buyer.locator("body").inner_text()
+    assert "10.000 pedidos" in prices.inner_text()
+    for width in (320,390,768,820,1024,1440):
+        buyer.set_viewport_size({"width":width,"height":900})
+        assert buyer.evaluate("document.documentElement.scrollWidth-innerWidth")<=1
+        prices.screenshot(path=str(out/("planos-"+str(width)+".png")))
+    buyer.set_viewport_size({"width":390,"height":900})
+    for key,name,price in [("basic","Básico","237"),("premium","Premium","697"),("scale","Escala","1.237")]:
+        goto(buyer,"/#planos")
+        card=prices.locator("article").filter(has_text=name)
+        assert price+" MT" in card.inner_text()
+        assert ("Oferta adicional" in card.inner_text())==(key!="basic")
+        card.get_by_role("link",name="Escolher "+name).click()
+        assert buyer.locator("select[name=plan]").input_value()==key
+        if key=="premium":shot(buyer,"registo-premium")
+    for arg in ["invalido","scale&plano=premium","__proto__"]:
+        goto(buyer,"/registo?plano="+arg)
+        assert buyer.locator("select[name=plan]").input_value()=="basic"
+    print("PASS R18 public plans, registration and invalid selections",flush=True)
     responsive_views(buyer,"public",[("landing","/"),("login","/entrar"),("registo","/registo"),("activar","/activar"),("recuperar","/recuperar"),("confirmar","/recuperar/confirmar")])
     goto(buyer,"/recuperar")
     fill(buyer,email="unknown@example.test")
@@ -224,11 +246,16 @@ def exercise():
     product(a,'Sérum','150')
     url=product(a,'Kit','500',True)
     shot(a,'catalogo')
-    product(b,'Boné','50')
+    basic_url=product(b,'Boné','50')
+    buyer.goto(basic_url)
+    assert buyer.locator("input[name=extra]").count()==0
     assert "Sérum" not in b.locator("main").inner_text()
     responsive_views(buyer,"buyer",[("checkout",url.removeprefix(origin))])
     buyer.goto(url)
     buyer.locator('img[src^="/fotografia/"]').wait_for()
+    assert not buyer.locator("input[name=extra]").is_checked()
+    assert "Order Bump" not in buyer.locator("main").inner_text()
+    shot(buyer,"oferta-opcional")
     photo_url=buyer.locator('img[src^="/fotografia/"]').get_attribute("src")
     response=buyer.request.get(origin+photo_url)
     assert response.ok and response.headers["content-type"]=="image/webp"

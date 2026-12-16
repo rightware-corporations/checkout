@@ -77,7 +77,7 @@ function ProductForm({ products, plan, p }) {
       </label>
       {plan.bump && (
         <label>
-          Order Bump
+          Oferta adicional no checkout
           <select name="extra" defaultValue={p?.extra || ""}>
             <option value="">Sem oferta adicional</option>
             {products
@@ -88,6 +88,7 @@ function ProductForm({ products, plan, p }) {
                 </option>
               ))}
           </select>
+          <small>{products.some(x=>x.active&&x.id!==p?.id)?"O comprador pode adicionar uma unidade. Só aparece enquanto houver stock.":"Publica um segundo produto activo e edita o primeiro para associar a oferta."}</small>
         </label>
       )}
       <button>{p ? "Guardar alterações" : "Publicar produto"}</button>
@@ -457,7 +458,7 @@ export default async function Page({ params, searchParams }) {
                 <h2>{p.name}</h2>
                 <strong>{p.price} MT/mês</strong>
                 <p>{p.intro}</p>
-                <p>{p.bump ? "Com" : "Sem"} Order Bump</p>
+                <p>{p.bump ? "Com" : "Sem"} oferta adicional no checkout</p>
                 <p>
                   {p.products === Infinity
                     ? "Produtos e pedidos ilimitados"

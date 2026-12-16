@@ -27,7 +27,7 @@ export default function Checkout({ item, code }) {
       {b && (
         <>
           <input type="hidden" name="extraRevision" value={b.revision} />
-          <label className="check">
+          <label className="check optional18">
             <input
               type="checkbox"
               name="extra"
@@ -35,7 +35,7 @@ export default function Checkout({ item, code }) {
               checked={extra}
               onChange={(e) => setExtra(e.target.checked)}
             />
-            Adicionar 1 × {b.name} por {money(b.price)}
+            <span><strong>Oferta adicional</strong><br/>Adicionar 1 × {b.name} por {money(b.price)}</span>
           </label>
         </>
       )}

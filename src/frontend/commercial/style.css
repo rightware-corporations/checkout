@@ -118,3 +118,5 @@
 .real13 .desk17 label input[type=checkbox]{width:18px;height:18px;flex-shrink:0}
 .real13 .desk17 .line17{padding:12px 0;border-bottom:1px solid #dce4ee}
 @media(max-width:600px){.real13 .desk17 .oxad-panel.line17{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.real13 .desk17 .line17 span{line-height:1.5}}
+.real13 .dc-card label.optional18{background:#eff6ff;border:1px solid #bed6f8;border-radius:12px;padding:16px;line-height:1.5;cursor:pointer}
+.real13 .dc-card label.optional18:has(:checked){border-color:#174fc7;background:#e0edff}
