@@ -147,6 +147,17 @@ export function openStore(path, init = false) {
   db.exec("PRAGMA journal_mode=WAL;PRAGMA synchronous=FULL;");
   // Additive, transactional schema extension. Existing v1 data is preserved.
   tx(db, () => db.exec(`
+    CREATE TABLE IF NOT EXISTS commercial_counts(
+      id INTEGER PRIMARY KEY, shop TEXT NOT NULL, product TEXT NOT NULL,
+      reporter TEXT NOT NULL REFERENCES accounts(id), expected INTEGER NOT NULL,
+      counted INTEGER NOT NULL, movement INTEGER NOT NULL, created INTEGER NOT NULL,
+      decision TEXT, decided INTEGER, reviewer TEXT REFERENCES accounts(id),
+      FOREIGN KEY(shop,product) REFERENCES products(shop,id));
+    CREATE UNIQUE INDEX IF NOT EXISTS one_open_count ON commercial_counts(shop,product) WHERE decision IS NULL;
+    CREATE TABLE IF NOT EXISTS commercial_returns(
+      order_id TEXT PRIMARY KEY REFERENCES orders(id), shop TEXT NOT NULL REFERENCES shops(id),
+      reporter TEXT NOT NULL REFERENCES accounts(id), created INTEGER NOT NULL,
+      decision TEXT, decided INTEGER, reviewer TEXT REFERENCES accounts(id));
     CREATE TABLE IF NOT EXISTS recovery_channels(
       account TEXT PRIMARY KEY REFERENCES accounts(id), email TEXT NOT NULL,
       verified_at INTEGER NOT NULL, verified_by TEXT NOT NULL REFERENCES accounts(id));
@@ -444,7 +455,9 @@ function admin(db, a, f) {
     return;
   }
   check(f.op === "payment" && !s.blocked && Object.hasOwn(plans, f.plan));
-  const ref = text(f.reference, 80).toUpperCase(),
+  const rawRef = text(f.reference, 80).toUpperCase();
+  const presentation = one(db,"PRAGMA database_list").file.endsWith("/presentation.sqlite");
+  const ref = presentation && !rawRef.startsWith("DEMO-") ? "DEMO-"+rawRef : rawRef,
     plan = plans[f.plan];
   check(
     !one(db, "SELECT reference FROM payments WHERE reference=?", ref),
@@ -482,13 +495,13 @@ export function mutate(db, token, f, photo = null) {
     const a = session(db, token);
     check(a, "Sessão indisponível.");
     const operations = ["approve","reopen","reject","suspend","resume","payment",
-      "revoke","pause","invite","reissue","stock","publish","enable","edit","assign","state"];
+      "reportReturn","receiveReturn","denyReturn","reportCount","approveCount","denyCount","revoke","pause","invite","reissue","stock","publish","enable","edit","assign","state"];
     check(operations.includes(f.op));
     // Select only the actual resource field for this operation; ignored input
     // fields must never be copied into audit logs.
     const target = a.role === "admin" ? f.shop :
       ["revoke","reissue"].includes(f.op) ? f.member :
-      ["pause","stock","enable","edit","assign","state"].includes(f.op) ? f.id : a.shop;
+      ["reportReturn","receiveReturn","denyReturn","reportCount","approveCount","denyCount","pause","stock","enable","edit","assign","state"].includes(f.op) ? f.id : a.shop;
     const resource = typeof target === "string" && /^[a-f0-9]{48}$/.test(target) ? target : a.shop || a.id;
     recordAudit(db, "operation_" + f.op, a.id, a.shop || resource, resource);
     if (a.role === "admin") return admin(db, a, f);
@@ -525,6 +538,21 @@ export function mutate(db, token, f, photo = null) {
       );
       return;
     }
+    // Register physical returns separately from sales, refunds and stock.
+    if (["reportReturn","receiveReturn","denyReturn"].includes(f.op)) {
+      check(owner || a.role==="support");
+      const id=text(f.id);
+      check(one(db,"SELECT id FROM orders WHERE shop=? AND id=? AND state='Entregue'",shop,id));
+      if(f.op==="reportReturn"){
+        check(!one(db,"SELECT order_id FROM commercial_returns WHERE order_id=?",id),"Devolução já registada.");
+        run(db,"INSERT INTO commercial_returns(order_id,shop,reporter,created) VALUES(?,?,?,?)",id,shop,a.id,Date.now());
+      } else {
+        check(owner);
+        check(run(db,"UPDATE commercial_returns SET decision=?,decided=?,reviewer=? WHERE shop=? AND order_id=? AND decision IS NULL",
+          f.op==="receiveReturn"?"received":"denied",Date.now(),a.id,shop,id).changes);
+      }
+      return;
+    }
     // Existing orders remain operable on expiry; new sales, stock additions,
     // publishing and invitations remain blocked. Suspension still revokes access.
     check(live(a.store) || ["state", "assign"].includes(f.op), "Subscrição inactiva.");
@@ -558,6 +586,31 @@ export function mutate(db, token, f, photo = null) {
           ),
       );
       return issue(db, f.member);
+    }
+    if (["reportCount","approveCount","denyCount"].includes(f.op)) {
+      const id=text(f.id);
+      const p=one(db,"SELECT stock FROM products WHERE shop=? AND id=?",shop,id);
+      check(p);
+      const movement=one(db,"SELECT coalesce(max(id),0) n FROM commercial_stock_movements WHERE shop=? AND product=?",shop,id).n;
+      const pending=one(db,"SELECT * FROM commercial_counts WHERE shop=? AND product=? AND decision IS NULL",shop,id);
+      if(f.op==="reportCount"){
+        check(a.role==="stock" && !pending);
+        const counted=integer(f.counted,0,999999);
+        check(counted!==p.stock && String(p.stock)===f.expected,"Confirma o saldo actual e indica uma contagem diferente.");
+        run(db,"INSERT INTO commercial_counts(shop,product,reporter,expected,counted,movement,created) VALUES(?,?,?,?,?,?,?)",
+          shop,id,a.id,p.stock,counted,movement,Date.now());
+      } else {
+        check(owner && pending && String(pending.id)===f.countId);
+        const approve=f.op==="approveCount";
+        if(approve){
+          check(pending.movement===movement && pending.expected===p.stock &&
+            one(db,"SELECT id FROM accounts WHERE id=? AND shop=? AND disabled=0 AND role='stock'",pending.reporter,shop),
+            "Contagem desactualizada. Recuse e peça nova contagem.");
+          run(db,"UPDATE products SET stock=?,revision=revision+1 WHERE shop=? AND id=?",pending.counted,shop,id);
+        }
+        run(db,"UPDATE commercial_counts SET decision=?,decided=?,reviewer=? WHERE id=?",approve?"approved":"denied",Date.now(),a.id,pending.id);
+      }
+      return;
     }
     if (f.op === "stock") {
       check(owner || a.role === "stock");

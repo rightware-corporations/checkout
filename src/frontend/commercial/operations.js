@@ -3,7 +3,7 @@ import { money } from "@/shared/money";
 import { collectionReport } from "@/backend/commercial/collections.mjs";
 import { random } from "@/backend/commercial/core.mjs";
 import { Form, Field } from "./common";
-const names={opening:"Saldo inicial",replenishment:"Reposição",sale:"Encomenda",cancellation:"Cancelamento"};
+const names={correction:"Correcção aprovada",opening:"Saldo inicial",replenishment:"Reposição",sale:"Encomenda",cancellation:"Cancelamento"};
 const time=ms=>new Date(ms).toLocaleString("pt-PT",{timeZone:"Africa/Maputo"});
 export function StockHistory({db,a}) {
   const rows=movements(db,a);
@@ -23,6 +23,7 @@ export function Cash({db,a}) {
     {!rows.length&&<p>Sem entregas para conciliar.</p>}
     {rows.map(x=><article className="dc-card" key={x.id}>
       <h3>{x.product_name} · {x.id.slice(0,10)}</h3>
+      {x.mine===1 && x.status==="declared" && <p>Declaraste este valor. Para uma conferência independente, pede a outra pessoa autorizada que o confira.</p>}
       <p>{money(x.amount)} · {cashLabels[x.status]}</p>
       {x.declared!==null&&<p>Declarado: {money(x.declared)}{x.counted!==null&&" · Conferido: "+money(x.counted)}</p>}
       {x.status!=="settled"&&<Form op="collection" view={a.role==="finance"?"relatorios":"operacoes"}

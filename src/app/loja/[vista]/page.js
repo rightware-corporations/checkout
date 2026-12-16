@@ -98,7 +98,8 @@ function Catalog({ a, db, active, plan }) {
   const owner = a.role === "owner";
   const products = all(
     db,
-    "SELECT * FROM products WHERE shop=? ORDER BY rowid DESC",
+    `SELECT p.*, c.id countId,c.expected,c.counted FROM products p LEFT JOIN commercial_counts c
+     ON c.shop=p.shop AND c.product=p.id AND c.decision IS NULL WHERE p.shop=? ORDER BY c.id IS NULL,p.rowid DESC`,
     a.shop,
   );
   return (
@@ -151,6 +152,17 @@ function Catalog({ a, db, active, plan }) {
                 </Form>
               </details>
             )}
+            {p.countId ? <div>
+              <p>Contagem por validar · {p.expected} → {p.counted} unidades</p>
+              {owner && active && <div className="tools">{["approveCount","denyCount"].map(op=>
+                <Form key={op} op={op} view="produtos" values={{id:p.id,countId:p.countId}}>
+                  <button>{op==="approveCount"?"Aprovar correcção":"Recusar contagem"}</button>
+                </Form>)}</div>}
+            </div> : !owner && active && <details><summary>Comunicar diferença</summary>
+              <Form op="reportCount" view="produtos" values={{id:p.id,expected:p.stock}}>
+                <Field name="counted" label="Contagem física" type="number" min="0" max="999999"/>
+                <button>Enviar contagem</button>
+              </Form></details>}
             {owner && (active || !!p.active) && (
               <Form
                 op={p.active ? "pause" : "enable"}
@@ -219,18 +231,29 @@ function Team({ a, db, active }) {
   );
 }
 
+function Alerts({db,a}){
+ const counts=one(db,`SELECT count(CASE WHEN state='Recebido' THEN 1 END) received,
+ count(CASE WHEN state='Em entrega' THEN 1 END) transit,
+ (SELECT count(*) FROM products WHERE shop=? AND active=1 AND stock=0) empty
+ FROM orders WHERE shop=?`,a.shop,a.shop);
+ const pending=one(db,`SELECT (SELECT count(*) FROM commercial_counts WHERE shop=? AND decision IS NULL) counts,
+   (SELECT count(*) FROM commercial_returns WHERE shop=? AND decision IS NULL) returns`,a.shop,a.shop);
+ const items=[[pending.counts,"Contagens por validar","produtos"],[pending.returns,"Devoluções em análise","pedidos?state=Entregue&returns=1"],[counts.received,"Pedidos por confirmar","pedidos?state=Recebido"],[counts.transit,"Em entrega","pedidos?state=Em%20entrega"],[counts.empty,"Produtos esgotados","produtos"]];
+ return <section className="dc-card"><h2>A acompanhar</h2>{items.map(([n,title,url])=><a className="sale" href={"/loja/"+url} key={title}><strong>{n}</strong>{title}</a>)}</section>
+}
 function Orders({ a, db, view, query }) {
   const courier = a.role === "courier",
     finance = a.role === "finance";
   const search = String(query.q || "").slice(0, 80),
     state = states.includes(query.state) ? query.state : "";
   const page = Math.max(1, Math.min(100000, parseInt(query.page) || 1));
+  const returnsOnly = query.returns==="1" && ["support","owner"].includes(a.role);
   const cols =
     "id,product_name,extra_name,amount,qty,state,created,courier" +
     (finance ? "" : ",name,phone,province,city,street");
   const list = all(
     db,
-    `SELECT ${cols} FROM orders WHERE shop=? AND (?='' OR state=?) AND
+    `SELECT ${cols},(SELECT coalesce(r.decision,'pending') FROM commercial_returns r WHERE r.shop=orders.shop AND r.order_id=orders.id) returnState FROM orders WHERE shop=? ${returnsOnly?"AND returnState='pending'":""} AND (?='' OR state=?) AND
  (instr(lower(product_name),lower(?)) OR instr(id,?)) ${courier ? "AND courier=? AND state='Em entrega'" : ""} ORDER BY created DESC LIMIT 31 OFFSET ?`,
     a.shop,
     state,
@@ -248,7 +271,7 @@ function Orders({ a, db, view, query }) {
           a.shop,
         )
       : [];
-  const url = (n) => "?" + new URLSearchParams({ page: n, q: search, state });
+  const url = (n) => "?" + new URLSearchParams({ page: n, q: search, state, returns:returnsOnly?"1":"" });
   return (
     <>
       {finance && (
@@ -264,6 +287,7 @@ function Orders({ a, db, view, query }) {
         </p>
       )}
       <form className="filters" method="get">
+        {returnsOnly && <input type="hidden" name="returns" value="1"/>}
         <input
           aria-label="Pesquisar"
           name="q"
@@ -278,6 +302,7 @@ function Orders({ a, db, view, query }) {
         </select>
         <button>Filtrar</button>
       </form>
+      {returnsOnly&&<p>Devoluções em análise · <a href="/loja/pedidos">Ver todos</a></p>}
       {!list.length && <p>Sem pedidos nesta vista.</p>}
       {list.slice(0, 30).map((o) => (
         <article key={o.id} className="dc-card">
@@ -293,6 +318,13 @@ function Orders({ a, db, view, query }) {
               {o.name} · {o.phone} · {o.province}, {o.city}, {o.street}
             </p>
           )}
+          {!courier && o.state==="Entregue" && (o.returnState ?
+            <div><p>Devolução · {{pending:"Em análise",received:"Produto recebido",denied:"Recusada"}[o.returnState]}. Sem alteração de stock ou reembolso automático.</p>
+            {a.role==="owner" && o.returnState==="pending" && <div className="tools">
+              <Form op="receiveReturn" view={view} values={{id:o.id}}><button>Confirmar recepção</button></Form>
+              <Form op="denyReturn" view={view} values={{id:o.id}}><button>Recusar devolução</button></Form>
+            </div>}</div> : !finance && <details><summary>Devolução</summary><p>Pedido completo. Sem alteração de stock ou reembolso automático.</p>
+              <Form op="reportReturn" view={view} values={{id:o.id}}><button>Registar devolução</button></Form></details>)}
           {!finance && !["Entregue", "Cancelado"].includes(o.state) && (
             <div className="tools">
               {states
@@ -390,7 +422,7 @@ export default async function Page({ params, searchParams }) {
           <a className="pill" href="/loja/produtos">
             Gerir produtos
           </a>
-          <h2>Últimos pedidos</h2>
+          <Alerts db={db} a={a}/><h2>Últimos pedidos</h2>
           {!u.orders && <p>Sem pedidos este mês.</p>}
           {all(
             db,

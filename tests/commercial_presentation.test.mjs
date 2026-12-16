@@ -32,6 +32,8 @@ test("presentation bootstrap creates isolated demo identities once, without over
     assert.equal(one(db,"SELECT count(*) n FROM shops").n,1);
     assert.equal(one(db,"SELECT count(*) n FROM products").n,1);
     assert.equal(one(db,"SELECT reference FROM payments").reference,"DEMO-SEM-PAGAMENTO-REAL");
+    mutate(db,admin.token,{op:"payment",shop:owner.user.shop,plan:"premium",amount:"697",confirm:"yes",reference:"LAB-ONLY"});
+    assert.ok(one(db,"SELECT reference FROM payments WHERE reference='DEMO-LAB-ONLY'"));
     assert.throws(()=>mutate(db,owner.token,{op:"suspend",shop:owner.user.shop}),Rule);
     await assert.rejects(login(db,{email:"admin@orderx.example.test",password:ownerPassword}),Rule);
   }finally{if(db)db.close();rmSync(dir,{recursive:true,force:true});}

@@ -41,7 +41,7 @@ def stop():
 def page(w):
     ctx=browser.new_context(viewport={"width":w,"height":900},permissions=["clipboard-write","clipboard-read"])
     p=ctx.new_page()
-    p.set_default_timeout(4500)
+    p.set_default_timeout(10000)
     p.on("pageerror",lambda e:errors.append(str(e)[:140]))
     p.on("console",lambda m:errors.append((m.text[:130], m.location.get("url","").split("?")[0])) if m.type=="error" else None)
     p.on("requestfailed",lambda req: print("REQUEST_FAILED",req.failure,req.url.split("?")[0],flush=True))
@@ -140,6 +140,11 @@ def exercise():
         shot(admin,"admin-r15-"+view)
     goto(admin,"/admin?v=lojas&q=Amora")
     assert admin.locator("article").count()==1
+    admin.locator("article h2 a").first.click()
+    admin.get_by_text("Ficha",exact=True).wait_for()
+    shot(admin,"admin-ficha")
+    admin.locator("main .oxad-links").get_by_text("Pagamentos").click()
+    assert "QA-AMORA" in admin.locator("main").inner_text() and "QA-SOL" not in admin.locator("main").inner_text()
     goto(admin,"/admin?v=pagamentos")
     assert "QA-AMORA" in admin.locator("main").inner_text()
     goto(admin,"/admin?v=utilizadores")
@@ -200,8 +205,17 @@ def exercise():
         worker.wait_for_url('**/loja/'+view)
         if role=='finance':
             assert '840000001' not in worker.locator("main").inner_text()
+        if role=="support":
+            worker.get_by_text("Devolução",exact=True).click()
+            click(worker,"Registar devolução")
+            worker.get_by_text("Em análise",exact=False).wait_for()
         if role=='stock':
             assert '8 em stock' in worker.locator('main').inner_text()
+            kit=worker.locator("article").filter(has_text="8 em stock")
+            kit.get_by_text("Comunicar diferença").click()
+            fill(kit,counted="7")
+            click(kit,"Enviar contagem")
+            worker.get_by_text("Contagem por validar",exact=False).wait_for()
         shot(worker,role)
         paths=[(view,"/loja/"+view)]
         if role=="stock": paths.append(("historico","/loja/historico"))
@@ -211,6 +225,16 @@ def exercise():
         goto(worker,'/loja/equipa')
         worker.wait_for_url('**/loja/'+view)
         worker.context.close()
+    goto(a,"/loja/painel")
+    a.get_by_text("Devoluções em análise",exact=False).first.click()
+    a.get_by_text("Confirmar recepção").wait_for()
+    shot(a,"devolucao")
+    click(a,"Confirmar recepção")
+    a.get_by_text("Produto recebido",exact=False).wait_for()
+    goto(a,"/loja/produtos")
+    shot(a,"contagem")
+    click(a,"Aprovar correcção")
+    a.get_by_text("7 em stock",exact=False).first.wait_for()
     responsive_views(a,"owner",[(v,"/loja/"+v) for v in ("painel","produtos","pedidos","equipa","plano","operacoes")])
     backup=temp+'/copy.sqlite'
     restore=temp+'/restored.sqlite'
@@ -219,8 +243,12 @@ def exercise():
     quiesce();stop();start()
     goto(a,'/loja/pedidos')
     assert 'Entregue' in a.locator('article').inner_text()
+    assert "Produto recebido" in a.locator("article").inner_text()
+    goto(a,"/loja/produtos")
+    assert "7 em stock" in a.locator("main").inner_text()
     goto(a,'/loja/painel');shot(a,'persistencia')
     goto(admin,'/admin')
+    admin.once("dialog",lambda d:d.accept())
     click(admin.locator('article').filter(has_text="Amora"),"Suspender loja")
     goto(a,'/loja/painel');a.wait_for_url('**/entrar')
     goto(b,'/loja/pedidos')

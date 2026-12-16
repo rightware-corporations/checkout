@@ -14,8 +14,12 @@ export function contacts(db,a) {
 export function movements(db,a,limit=100) {
   authorize(a,["owner","stock"]);
   return all(db,`SELECT p.name,m.kind,m.delta,m.balance,m.created,m.order_id
-    FROM commercial_stock_movements m JOIN products p ON p.shop=m.shop AND p.id=m.product
-    WHERE m.shop=? ORDER BY m.id DESC LIMIT ?`,a.shop,Math.min(5001,Math.max(1,limit)));
+    FROM (
+      SELECT shop,product,kind,delta,balance,created,order_id,id AS position,0 AS correction FROM commercial_stock_movements WHERE shop=?
+      UNION ALL
+      SELECT shop,product,'correction',counted-expected,counted,decided,NULL,movement,id FROM commercial_counts WHERE shop=? AND decision='approved'
+    ) m JOIN products p ON p.shop=m.shop AND p.id=m.product
+    ORDER BY m.position DESC,m.correction DESC LIMIT ?`,a.shop,a.shop,Math.min(5001,Math.max(1,limit)));
 }
 export function orderSummary(db,a) {
   authorize(a,["owner","finance"]);

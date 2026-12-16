@@ -181,3 +181,45 @@ test("suspension revokes sessions and blocks public offers", () => {
   logout(db, b.token);
   assert.equal(session(db, b.token), null);
 });
+
+test("physical counts need independent approval and cannot overwrite later movements", async () => {
+  const t=await tenant("warehouse","premium","697"), id=add(t);
+  const email="counter@example.test";
+  const code=mutate(db,t.token,{op:"invite",role:"stock",email});
+  await activate(db,{email,password,code});
+  const {token}=await login(db,{email,password});
+  const request={op:"reportCount",id,expected:"10",counted:"7"};
+  assert.throws(()=>mutate(db,t.token,request),Rule);
+  assert.throws(()=>mutate(db,token,{...request,id:x}),Rule);
+  mutate(db,token,request);
+  assert.equal(offer(db,id).stock,10);
+  const decision=()=>({op:"approveCount",id,countId:String(one(db,"SELECT id FROM commercial_counts WHERE product=? AND decision IS NULL",id).id)});
+  const old=decision();
+  assert.throws(()=>mutate(db,token,old),Rule);
+  mutate(db,t.token,{op:"stock",id,units:"1"});
+  assert.throws(()=>mutate(db,t.token,old),Rule);
+  mutate(db,t.token,{...old,op:"denyCount"});
+  mutate(db,token,{...request,expected:"11"});
+  assert.throws(()=>mutate(db,t.token,old),Rule);
+  const current=decision();
+  mutate(db,t.token,current);
+  assert.throws(()=>mutate(db,t.token,current),Rule);
+  assert.equal(offer(db,id).stock,7);
+  const {movements}=await import("../src/backend/commercial/reports.mjs");
+  assert.equal(movements(db,session(db,token))[0].delta,-4);
+});
+test("a return records receipt once without changing order, cash or stock",async()=>{
+  const t=await tenant("returns","basic","237"),product=add(t), id=buy(db,order(product));
+  const f={op:"reportReturn",id};
+  assert.throws(()=>mutate(db,t.token,f),Rule);
+  for(const state of ["Confirmado","Em entrega","Entregue"]) mutate(db,t.token,{op:"state",id,state});
+  const other=await tenant("other","basic","237");
+  assert.throws(()=>mutate(db,other.token,f),Rule);
+  mutate(db,t.token,f);
+  assert.throws(()=>mutate(db,t.token,f),Rule);
+  mutate(db,t.token,{op:"receiveReturn",id});
+  assert.throws(()=>mutate(db,t.token,{op:"denyReturn",id}),Rule);
+  assert.equal(offer(db,product).stock,8);
+  assert.equal(one(db,"SELECT state FROM orders WHERE id=?",id).state,"Entregue");
+  assert.equal(one(db,"SELECT count(*) n FROM commercial_collection_events WHERE order_id=?",id).n,0);
+});

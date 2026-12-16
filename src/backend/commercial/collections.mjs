@@ -18,8 +18,8 @@ export function collectionReport(db,principal){
     coalesce(sum(CASE WHEN e.status='settled' THEN o.amount ELSE 0 END),0) settled,
     count(CASE WHEN e.status='divergence' THEN 1 END) divergences ${base}`,a.shop);
   const rows=all(db,`SELECT o.id,o.amount,o.product_name,coalesce(e.id,0) revision,
-    coalesce(e.status,'pending') status,e.declared,e.counted ${base}
-    ORDER BY o.created DESC LIMIT 100`,a.shop);
+    coalesce(e.status,'pending') status,e.declared,e.counted,e.actor=? AS mine ${base}
+    ORDER BY CASE WHEN e.status='settled' THEN 1 ELSE 0 END,o.created DESC LIMIT 100`,a.id,a.shop);
   return {totals,rows};
 }
 export function recordCollection(db,token,f){

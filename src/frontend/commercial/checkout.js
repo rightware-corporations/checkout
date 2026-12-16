@@ -57,8 +57,19 @@ export default function Checkout({ item, code }) {
           />
         </label>
       ))}
-      <p>Entrega · {money(p.delivery)} · Pagamento na entrega</p>
-      <strong className="total">
+      <section aria-label="Resumo do pedido">
+        <h2>Resumo do pedido</h2>
+        <p>
+          {qty} × {p.name} · {money(qty * p.price)}
+        </p>
+        {extra && b && (
+          <p>
+            1 × {b.name} · {money(b.price)}
+          </p>
+        )}
+        <p>Entrega · {money(p.delivery)} · Pagamento na entrega</p>
+      </section>
+      <strong aria-live="polite" className="total">
         Total {money(qty * p.price + p.delivery + (extra ? b.price : 0))}
       </strong>
       <button>Confirmar pedido</button>
