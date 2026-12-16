@@ -8,6 +8,7 @@ password=secrets.token_hex(20)
 out=Path(os.getenv("ORDERX_OUTPUT","/tmp/ox13"))
 out.mkdir(exist_ok=True)
 errors=[]
+viewport_errors=[]
 def start():
     global proc
     proc=subprocess.Popen(["sh","deploy/commercial-start.sh"],env=env)
@@ -47,6 +48,20 @@ def shot(p,name):
     p.screenshot(path=str(out/(name+'.png')),full_page=True)
     assert p.evaluate("document.documentElement.scrollWidth-innerWidth")<=1,name
     print("PASS",name,flush=True)
+def responsive_views(p,profile,paths):
+    original=p.viewport_size
+    for width in (320,390,768,820,1024,1440):
+        p.set_viewport_size({"width":width,"height":900})
+        for label,path in paths:
+            name=f"responsive-{profile}-{label}-{width}"
+            try:
+                response=p.goto(origin+path)
+                assert response and response.ok, f"{name}: HTTP {response.status if response else 'unknown'}"
+                shot(p,name)
+            except Exception as e:
+                viewport_errors.append(f"{name}: {str(e)[:250]}")
+                print("FAIL",viewport_errors[-1],flush=True)
+    p.set_viewport_size(original)
 def login(p,email):
     goto(p,"/entrar")
     fill(p,email=email,password=password)
@@ -98,16 +113,23 @@ def exercise():
     global admin
     admin=page(1440)
     a,b,buyer=page(390),page(820),page(390)
+    responsive_views(buyer,"public",[("landing","/"),("login","/entrar"),("registo","/registo"),("activar","/activar"),("recuperar","/recuperar"),("confirmar","/recuperar/confirmar")])
+    goto(buyer,"/recuperar")
+    fill(buyer,email="unknown@example.test")
+    click(buyer,"Pedir recuperação")
+    buyer.get_by_text("Pedido recebido").wait_for()
     goto(a,'/entrar');shot(a,'entrada')
     login(admin,'admin@example.test')
     enroll(a,"Amora","premium","697")
     enroll(b,"Sol","basic","237")
     shot(admin,'admin')
+    responsive_views(admin,"admin",[("dashboard","/admin"),("recuperacao","/admin/recuperacao")])
     product(a,'Sérum','150')
     url=product(a,'Kit','500',True)
     shot(a,'catalogo')
     product(b,'Boné','50')
     assert "Sérum" not in b.locator("main").inner_text()
+    responsive_views(buyer,"buyer",[("checkout",url.removeprefix(origin))])
     buyer.goto(url)
     buyer.locator('img[src^="/fotografia/"]').wait_for()
     photo_url=buyer.locator('img[src^="/fotografia/"]').get_attribute("src")
@@ -120,6 +142,7 @@ def exercise():
     buyer.get_by_text("Pedido recebido").wait_for()
     assert '1200' in re.sub(r'\s','',buyer.locator("main").inner_text())
     shot(buyer,'recibo')
+    responsive_views(buyer,"buyer",[("recibo",buyer.url.removeprefix(origin))])
     goto(b,'/loja/pedidos')
     assert 'Teste' not in b.locator('main').inner_text()
     goto(a,'/loja/pedidos')
@@ -137,6 +160,7 @@ def exercise():
     goto(a,'/loja/pedidos');click(a,'Atribuir entrega')
     goto(courier,'/loja/entregas')
     shot(courier,'estafeta')
+    responsive_views(courier,"courier",[("entregas","/loja/entregas")])
     click(courier,'Entregue')
     assert 'Teste' not in courier.locator('main').inner_text()
     goto(a,'/loja/equipa');click(a,'Revogar acesso')
@@ -156,11 +180,15 @@ def exercise():
         if role=='stock':
             assert '8 em stock' in worker.locator('main').inner_text()
         shot(worker,role)
+        paths=[(view,"/loja/"+view)]
+        if role=="stock": paths.append(("historico","/loja/historico"))
+        responsive_views(worker,role,paths)
         goto(worker,'/admin')
         worker.wait_for_url('**/entrar')
         goto(worker,'/loja/equipa')
         worker.wait_for_url('**/loja/'+view)
         worker.context.close()
+    responsive_views(a,"owner",[(v,"/loja/"+v) for v in ("painel","produtos","pedidos","equipa","plano","operacoes")])
     backup=temp+'/copy.sqlite'
     restore=temp+'/restored.sqlite'
     subprocess.run(['node','scripts/commercial-db.mjs','backup',env['ORDERX_COMMERCIAL_DB'],backup],check=True)
@@ -172,6 +200,7 @@ def exercise():
     goto(admin,'/admin')
     click(admin.locator('article').filter(has_text="Amora"),"Suspender loja")
     goto(a,'/loja/painel');a.wait_for_url('**/entrar')
+    goto(b,'/loja/pedidos')
     click(b,"Sair");goto(b,'/loja/pedidos');b.wait_for_url('**/entrar')
     quiesce();stop()
     env["ORDERX_COMMERCIAL_DB"]=restore
@@ -186,9 +215,13 @@ def exercise():
     shot(a,"restauro")
     assert not errors,errors
     print("PASS isolation, restart, suspension, logout, no console errors")
+    assert not viewport_errors,viewport_errors
+    print("PASS six-viewport matrix")
 with tempfile.TemporaryDirectory() as temp,sync_playwright() as pw:
     env={**os.environ,'PORT':'3467','ORDERX_VOLUME':temp,'HOST_BIND':'127.0.0.1','ORDERX_COMMERCIAL':'1','ORDERX_ORIGIN':origin,'ORDERX_COMMERCIAL_DB':temp+'/shops.db'}
     for k in ('ORDERX_DEMO','VERCEL','ORDERX_VERCEL_PREVIEW_ONLY','ORDERX_ADMIN_EMAIL','ORDERX_ADMIN_PASSWORD'):env.pop(k,None)
+    # Only test recovery screens and the uniform public response. No issue/delivery call.
+    env.update(ORDERX_RECOVERY_ENABLED="1",ORDERX_RECOVERY_DELIVERY_URL="https://example.invalid/orderx-lab",ORDERX_RECOVERY_DELIVERY_SECRET=secrets.token_hex(24))
     subprocess.run(['node','scripts/commercial-admin.mjs'],check=True,env={**env,'ORDERX_ADMIN_EMAIL':'admin@example.test','ORDERX_ADMIN_PASSWORD':password})
     browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/tmp/chromium'),args=['--no-sandbox','--disable-gpu'])
     start()
