@@ -7,6 +7,7 @@ import sharp from "sharp";
 import { openStore, provision, register, activate, login, mutate, session, one, offer, buy, random, Rule, checkoutAttempt, permittedPages } from "../src/backend/commercial/core.mjs";
 import { normalizePhoto, productPhoto } from "../src/backend/commercial/photos.mjs";
 import { contacts, movements, exportCommercial, orderSummary } from "../src/backend/commercial/reports.mjs";
+import { recordCollection, collectionReport } from "../src/backend/commercial/collections.mjs";
 
 const dir = mkdtempSync(join(tmpdir(), "ox-photo-"));
 const path = join(dir,"test.sqlite");
@@ -84,4 +85,26 @@ test("checkout throttle and expiry continuity do not reopen sales",async()=>{
   assert.equal(one(db,"SELECT count(*) n FROM commercial_audit WHERE event='order_created' AND target=?",order).n,1);
   mutate(db,admin,{op:"suspend",shop:a.id});
   assert.equal(session(db,staff),null);
+});
+
+test("manual cash declaration and reconciliation remain tenant-scoped and idempotent",async()=>{
+  mutate(db,admin,{op:"resume",shop:a.id});
+  mutate(db,admin,{op:"payment",shop:a.id,plan:"premium",reference:"renew",amount:"697",confirm:"yes"});
+  const token=(await login(db,{email:"alpha@example.test",password})).token;
+  const order=buy(db,{id,revision:String(offer(db,id).revision),qty:"1",code:random(),name:"QA",phone:"840000001",province:"Maputo",city:"Matola",street:"Teste"});
+  for(const state of ["Confirmado","Em entrega","Entregue"])mutate(db,token,{op:"state",id:order,state});
+  const data={id:order,operation:random(),revision:"0",kind:"declare",amount:"150",reason:"Numerário de teste",confirm:"yes"};
+  assert.throws(()=>recordCollection(db,b.token,data),Rule);
+  assert.throws(()=>recordCollection(db,admin,data),Rule);
+  assert.equal(recordCollection(db,token,data).status,"declared");
+  assert.equal(recordCollection(db,token,data).replayed,true);
+  assert.throws(()=>recordCollection(db,token,{...data,amount:"151"}),Rule);
+  const revision=String(collectionReport(db,session(db,token)).rows[0].revision);
+  const checked={...data,operation:random(),revision,kind:"check",amount:"150"};
+  assert.equal(recordCollection(db,token,checked).status,"settled");
+  assert.equal(recordCollection(db,token,checked).replayed,true);
+  const report=collectionReport(db,session(db,token));
+  assert.equal(report.totals.settled,15000);
+  assert.equal(collectionReport(db,session(db,b.token)).totals.settled,0);
+  assert.throws(()=>recordCollection(db,token,{...checked,operation:random(),revision:String(report.rows[0].revision)}),Rule);
 });

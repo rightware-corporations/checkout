@@ -166,10 +166,30 @@ export function openStore(path, init = false) {
       actor TEXT, order_id TEXT, created INTEGER NOT NULL,
       FOREIGN KEY(shop,product) REFERENCES products(shop,id));
     CREATE INDEX IF NOT EXISTS commercial_stock_history ON commercial_stock_movements(shop,id DESC);
+    CREATE INDEX IF NOT EXISTS commercial_stock_product ON commercial_stock_movements(shop,product,id);
     INSERT INTO commercial_stock_movements(shop,product,kind,delta,balance,created)
       SELECT p.shop,p.id,'opening',p.stock,p.stock,CAST(unixepoch()*1000 AS INTEGER)
       FROM products p WHERE NOT EXISTS (
         SELECT 1 FROM commercial_stock_movements m WHERE m.shop=p.shop AND m.product=p.id);
+    CREATE UNIQUE INDEX IF NOT EXISTS ox_order_scope ON orders(shop,id);
+    CREATE TABLE IF NOT EXISTS commercial_collection_events(
+      id INTEGER PRIMARY KEY, shop TEXT NOT NULL, order_id TEXT NOT NULL,
+      operation TEXT UNIQUE NOT NULL, prior_id INTEGER NOT NULL,
+      kind TEXT NOT NULL CHECK(kind IN ('declare','check')),
+      expected INTEGER NOT NULL CHECK(expected>0),
+      declared INTEGER NOT NULL CHECK(declared>=0),
+      counted INTEGER CHECK(counted>=0),
+      status TEXT NOT NULL CHECK(status IN ('declared','divergence','settled')),
+      reason TEXT NOT NULL CHECK(length(reason) BETWEEN 1 AND 240),
+      actor TEXT NOT NULL, created INTEGER NOT NULL,
+      FOREIGN KEY(shop,order_id) REFERENCES orders(shop,id),
+      FOREIGN KEY(shop,actor) REFERENCES accounts(shop,id),
+      UNIQUE(shop,order_id,prior_id),
+      CHECK((kind='declare' AND counted IS NULL AND status='declared') OR
+        (kind='check' AND counted IS NOT NULL AND
+          ((status='settled' AND expected=declared AND declared=counted) OR
+           (status='divergence' AND (expected<>declared OR declared<>counted)))));
+    CREATE INDEX IF NOT EXISTS commercial_collection_history ON commercial_collection_events(shop,order_id,id DESC);
     CREATE TABLE IF NOT EXISTS commercial_audit(
       id INTEGER PRIMARY KEY, event TEXT NOT NULL, actor TEXT, shop TEXT,
       target TEXT NOT NULL, created INTEGER NOT NULL);
@@ -464,8 +484,13 @@ export function mutate(db, token, f, photo = null) {
     const operations = ["approve","reopen","reject","suspend","resume","payment",
       "revoke","pause","invite","reissue","stock","publish","enable","edit","assign","state"];
     check(operations.includes(f.op));
-    const id = [f.id, f.member, f.shop].find(v => typeof v === "string" && /^[a-f0-9]{48}$/.test(v));
-    recordAudit(db, "operation_" + f.op, a.id, a.shop || (a.role === "admin" ? id || null : null), id || a.shop || a.id);
+    // Select only the actual resource field for this operation; ignored input
+    // fields must never be copied into audit logs.
+    const target = a.role === "admin" ? f.shop :
+      ["revoke","reissue"].includes(f.op) ? f.member :
+      ["pause","stock","enable","edit","assign","state"].includes(f.op) ? f.id : a.shop;
+    const resource = typeof target === "string" && /^[a-f0-9]{48}$/.test(target) ? target : a.shop || a.id;
+    recordAudit(db, "operation_" + f.op, a.id, a.shop || resource, resource);
     if (a.role === "admin") return admin(db, a, f);
     const shop = a.shop,
       owner = a.role === "owner";

@@ -17,6 +17,7 @@ import {
 import { MAX_PHOTO_BYTES, MAX_PHOTO_REQUEST, normalizePhoto } from "@/backend/commercial/photos.mjs";
 import { attestRecoveryChannel, requestRecovery, issueRecovery, completeRecovery } from "@/backend/commercial/recovery.mjs";
 import { recoveryEnabled, deliverRecovery } from "@/backend/commercial/recovery-delivery";
+import { recordCollection } from "@/backend/commercial/collections.mjs";
 const headers = { "Cache-Control": "private, no-store" };
 function message(title, body, path, status = 400) {
   const escaped = body
@@ -167,6 +168,11 @@ export async function POST(request) {
     if (!a) return go("/entrar");
     const view = pages[a.role]?.includes(f.view) ? f.view : pages[a.role]?.[0];
     back = a.role === "admin" ? "/admin" : "/loja/" + view;
+    if (f.op === "collection") {
+      back = a.role === "finance" ? "/loja/relatorios" : "/loja/operacoes";
+      recordCollection(db, token, f);
+      return go(back);
+    }
     const code = mutate(db, token, f, photo);
     if (code)
       return message(
