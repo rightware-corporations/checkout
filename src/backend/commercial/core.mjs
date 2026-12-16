@@ -1,4 +1,5 @@
 import {schema,deskViews,command} from "./desk.mjs";
+import {metaSchema, parseMetaSettings} from "./meta.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { isAbsolute } from "node:path";
 import { existsSync } from "node:fs";
@@ -23,7 +24,7 @@ export const states = [
   "Cancelado",
 ];
 export const pages = {
-  owner: ["painel", "produtos", "pedidos", "equipa", "plano", "operacoes"],
+  owner: ["painel", "produtos", "pedidos", "equipa", "plano", "operacoes", "configuracoes"],
   support: ["pedidos"],
   stock: ["produtos", "historico"],
   finance: ["relatorios"],
@@ -149,6 +150,7 @@ export function openStore(path, init = false) {
   // Additive, transactional schema extension. Existing v1 data is preserved.
   tx(db, () => db.exec(`
     ${schema}
+    ${metaSchema}
     CREATE TABLE IF NOT EXISTS commercial_counts(
       id INTEGER PRIMARY KEY, shop TEXT NOT NULL, product TEXT NOT NULL,
       reporter TEXT NOT NULL REFERENCES accounts(id), expected INTEGER NOT NULL,
@@ -496,6 +498,15 @@ export function mutate(db, token, f, photo = null) {
   return tx(db, () => {
     const a = session(db, token);
     check(a, "Sessão indisponível.");
+    if (f.op === "metaSettings") {
+      check(a.role === "owner" && live(a.store));
+      const settings = parseMetaSettings(f);
+      check(settings, "Indica um Pixel ID numérico válido e confirma a configuração.");
+      check(!settings.pixel || !one(db, "SELECT shop FROM commercial_meta_settings WHERE pixel_id=? AND shop<>?", settings.pixel, a.shop), "Pixel ID indisponível.");
+      run(db, `INSERT INTO commercial_meta_settings(shop,pixel_id,enabled,updated) VALUES(?,?,?,?) ON CONFLICT(shop) DO UPDATE SET pixel_id=excluded.pixel_id,enabled=excluded.enabled,updated=excluded.updated`, a.shop, settings.pixel, settings.enabled, Date.now());
+      recordAudit(db, "operation_metaSettings", a.id, a.shop, a.shop);
+      return;
+    }
     if(Object.hasOwn(deskViews,f.op)) return command(db,a,f,phone,admin);
     const operations = ["approve","reopen","reject","suspend","resume","payment",
       "reportReturn","receiveReturn","denyReturn","reportCount","approveCount","denyCount","revoke","pause","invite","reissue","stock","publish","enable","edit","assign","state"];

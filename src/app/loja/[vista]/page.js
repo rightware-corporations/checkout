@@ -1,4 +1,5 @@
 import {Inbox} from "@/frontend/commercial/desk";
+import {metaSettings} from "@/backend/commercial/meta.mjs";
 import { redirect, notFound } from "next/navigation";
 import { enabled, principal, store } from "@/backend/commercial/runtime";
 import {
@@ -28,6 +29,7 @@ const labels = {
   entregas: "Entregas",
   operacoes: "Mais",
   historico: "Histórico",
+  configuracoes: "Configurações",
 };
 
 function ProductForm({ products, plan, p }) {
@@ -371,6 +373,24 @@ function Orders({ a, db, view, query }) {
   );
 }
 
+function MetaSettings({db,a}) {
+  const m = metaSettings(db,a.shop);
+  return <section className="dc-card">
+    <h2>Integrações · Meta Business</h2>
+    <p>Configura o Pixel da tua loja para medir visitas ao checkout. Não introduzas tokens, código HTML ou credenciais.</p>
+    <p role="status">{m.pixel ? (m.enabled ? "Configurado — validação externa pendente" : "Configurado — desactivado") : "Não configurado"}</p>
+    <Form op="metaSettings" view="configuracoes">
+      <Field name="pixel" label="Meta Pixel ID" inputMode="numeric" pattern="[1-9][0-9]{4,31}" maxLength={32} required={false} defaultValue={m.pixel || ""}/>
+      <label className="check"><input type="checkbox" name="enabled" value="yes" defaultChecked={!!m.enabled}/> Autorizar rastreamento mediante consentimento do comprador</label>
+      <button>Guardar configuração</button>
+    </Form>
+    <h3>Verificação de domínio</h3>
+    <p>O domínio partilhado da ORDERX é gerido pela plataforma. A verificação DNS é efectuada pelo titular autorizado do domínio na Meta. O estado externo não foi verificado.</p>
+    <h3>Diagnóstico</h3>
+    <p>{process.env.ORDERX_META_PIXEL_LAB==="1" ? "Modo experimental disponível; confirma os eventos no Meta Events Manager." : "Envio externo desactivado nesta instalação."}</p>
+    <p>Não comunica vendas ou pagamentos. O checkout continua funcional sem rastreamento.</p>
+  </section>;
+}
 export default async function Page({ params, searchParams }) {
   if (!enabled()) notFound();
   const a = await principal();
@@ -438,6 +458,7 @@ export default async function Page({ params, searchParams }) {
           ))}
         </>
       )}
+      {vista === "configuracoes" && a.role === "owner" && <MetaSettings db={db} a={a}/>}
       {vista === "produtos" && <Catalog {...{ a, db, active, plan }} />}
       {vista === "operacoes" && <Operations db={db} a={a}/>}
       {vista === "historico" && <StockHistory db={db} a={a}/>}

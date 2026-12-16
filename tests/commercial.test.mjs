@@ -1,4 +1,5 @@
 import { test, after } from "node:test";
+import {metaSettings,publicPixel,parseMetaSettings} from "../src/backend/commercial/meta.mjs";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -222,4 +223,23 @@ test("a return records receipt once without changing order, cash or stock",async
   assert.equal(offer(db,product).stock,8);
   assert.equal(one(db,"SELECT state FROM orders WHERE id=?",id).state,"Entregue");
   assert.equal(one(db,"SELECT count(*) n FROM commercial_collection_events WHERE order_id=?",id).n,0);
+});
+
+test("R19 Meta defaults off, validates numeric IDs, isolates tenants and rejects admin", async () => {
+  const a = await tenant("meta-alpha", "premium", "697"), b = await tenant("meta-beta", "basic", "237");
+  assert.deepEqual(metaSettings(db,a.shop),{pixel:null,enabled:0});
+  assert.equal(publicPixel(db,a.shop,{ORDERX_META_PIXEL_LAB:"1"}),null);
+  assert.equal(parseMetaSettings({pixel:"<script>",enabled:"yes"}),null);
+  assert.equal(parseMetaSettings({pixel:"",enabled:"yes"}),null);
+  assert.throws(()=>mutate(db,admin,{op:"metaSettings",pixel:"123456789012345",enabled:"yes"}),Rule);
+  mutate(db,a.token,{op:"metaSettings",pixel:"123456789012345",enabled:"yes",shop:b.shop});
+  assert.equal(metaSettings(db,a.shop).pixel,"123456789012345");
+  assert.equal(metaSettings(db,b.shop).pixel,null);
+  assert.equal(publicPixel(db,a.shop,{}),null);
+  assert.equal(publicPixel(db,a.shop,{ORDERX_META_PIXEL_LAB:"1"}),"123456789012345");
+  assert.throws(()=>mutate(db,b.token,{op:"metaSettings",pixel:"123456789012345",enabled:"yes"}),Rule);
+  mutate(db,a.token,{op:"metaSettings",pixel:"123456789012345"});
+  assert.equal(publicPixel(db,a.shop,{ORDERX_META_PIXEL_LAB:"1"}),null);
+  mutate(db,a.token,{op:"metaSettings",pixel:""});
+  assert.equal(metaSettings(db,a.shop).pixel,null);
 });

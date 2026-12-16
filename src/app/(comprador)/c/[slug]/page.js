@@ -3,6 +3,8 @@ import {store} from "@/backend/commercial/runtime";
 import {offer,random} from "@/backend/commercial/core.mjs";
 import {Shell} from "@/frontend/commercial/common";
 import Checkout from "@/frontend/commercial/checkout";
+import {publicPixel} from "@/backend/commercial/meta.mjs";
+import MetaConsent from "@/frontend/commercial/meta-consent";
 import { validProductImage } from "@/shared/product-image.mjs";
 import { notFound } from "next/navigation";
 import { randomUUID } from "node:crypto";
@@ -22,7 +24,7 @@ export default async function Page({ params, searchParams }) {
  const {id,name,price,stock,delivery,revision,bump}=product;
  return <Shell publicSale title={product.storeName}><div className="dc-split">
  <article className="dc-card"><ProductPhoto image={product.image} name={name}/><h2>{name}</h2><p>{product.description}</p><strong>{money(price)}</strong></article>
- <Checkout item={{id,price,delivery,revision,stock,bump}} code={random()}/></div></Shell>;
+ <Checkout item={{id,price,delivery,revision,stock,bump}} code={random()}/></div><MetaConsent pixel={publicPixel(store(),product.shop)}/></Shell>;
 }
 
   const { slug } = await params,
