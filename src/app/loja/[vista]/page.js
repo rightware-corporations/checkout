@@ -1,3 +1,4 @@
+import {Inbox} from "@/frontend/commercial/desk";
 import { redirect, notFound } from "next/navigation";
 import { enabled, principal, store } from "@/backend/commercial/runtime";
 import {
@@ -406,6 +407,7 @@ export default async function Page({ params, searchParams }) {
           Subscrição inactiva. Contacta o suporte para confirmar o pagamento.
         </p>
       )}
+      {["painel","plano"].includes(vista)&&<Inbox db={db} a={a} compact={vista==="painel"}/>}
       {vista === "painel" && (
         <>
           <div className="figures">

@@ -1,3 +1,4 @@
+import {deskViews} from "@/backend/commercial/desk.mjs";
 import { NextResponse } from "next/server";
 import { cookie, enabled, origin, store } from "@/backend/commercial/runtime";
 import {
@@ -173,6 +174,7 @@ export async function POST(request) {
       recordCollection(db, token, f);
       return go(back);
     }
+    if(Object.hasOwn(deskViews,f.op)&&a.role==="admin")back="/admin?v="+deskViews[f.op]+(["editShop","notifyShop"].includes(f.op)?"&loja="+encodeURIComponent(f.shop):"");
     const code = mutate(db, token, f, photo);
     if (code)
       return message(

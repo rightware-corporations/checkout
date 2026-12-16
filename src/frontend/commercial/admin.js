@@ -1,3 +1,4 @@
+import {AccountActions,Desk,ShopTools} from "./desk";
 import { redirect } from "next/navigation";
 import { principal, store } from "@/backend/commercial/runtime";
 import { all, usage, roles } from "@/backend/commercial/core.mjs";
@@ -30,7 +31,7 @@ const views = {
   planos: "Planos",
   relatorios: "Relatórios",
   auditoria: "Auditoria",
-  suporte: "Suporte",
+  suporte: "Suporte",seguranca:"Segurança",avisos:"Avisos",definicoes:"Definições",
 };
 const href = (v) => (v === "visao" ? "/admin" : "/admin?v=" + v);
 const role = (r) => (r === "admin" ? "Administrador" : roles[r] || r);
@@ -40,7 +41,7 @@ function Metrics({ data }) {
     ["Lojas activas", m.active, "lojas", "active"],
     ["Adesões pendentes", m.pending, "adesoes", "pending"],
     ["A aguardar activação", m.awaiting, "adesoes", "approved"],
-    ["A expirar em 7 dias", m.expiring, "subscricoes", "expiring"],
+    [`A expirar em ${data.config.days} dias`, m.expiring, "subscricoes", "expiring"],
     ["Subscrições expiradas", m.expired, "subscricoes", "expired"],
     ["Sem pagamento", m.unpaid, "subscricoes", "unpaid"],
     ["Suspensas", m.suspended, "lojas", "suspended"],
@@ -248,7 +249,7 @@ function Filters({ data, shops = false }) {
               approved: "A activar",
               active: "Activas",
               unpaid: "Sem pagamento",
-              expiring: "A expirar em 7 dias",
+              expiring: `A expirar em ${data.config.days} dias`,
               expired: "Expiradas",
               suspended: "Suspensas",
               rejected: "Rejeitadas",
@@ -340,7 +341,7 @@ export async function Admin({ query = {} }) {
     "box",
     "chart",
     "shield",
-    "help",
+    "help","shield","task","box",
   ];
   const nav = (
     <nav className="oxad-nav" aria-label="Administração">
@@ -380,7 +381,7 @@ export async function Admin({ query = {} }) {
         <main className="oxad">
           <p className="oxad-eyebrow">{date(data.now)} · MAPUTO</p>
           <h1>{v === "visao" ? "Administração" : views[v]}</h1>
-          {data.shop && (
+          <Desk db={db} a={a} data={data} query={query}/>{data.shop && (
             <section className="oxad-panel">
               <a href={href(v)}>← Ver todos</a>
               <h2>{d?.name || "Loja indisponível"}</h2>
@@ -405,7 +406,7 @@ export async function Admin({ query = {} }) {
                         Adesão em {date(d.created)} · {data.ledger.n} pagamentos
                         · {money(data.ledger.amount)} excluindo DEMO
                       </p>
-                      <ShopCard db={db} s={d} />
+                      <ShopTools s={d}/><ShopCard db={db} s={d} />
                     </>
                   )}
                 </>
@@ -456,20 +457,20 @@ export async function Admin({ query = {} }) {
               </p>
               <Filters data={data} />
               <Table
-                headers={["E-mail", "Função", "Loja", "Estado"]}
+                headers={["E-mail", "Função", "Loja", "Estado","Sessões","Acções"]}
                 rows={data.users
                   .slice(0, 25)
                   .map((x) => [
                     x.email,
                     role(x.role),
-                    x.shop_name || "Plataforma",
+                    x.shop?<a href={"/admin?v=lojas&loja="+x.shop}>{x.shop_name}</a>:"Plataforma",
                     x.disabled
                       ? "Revogada"
-                      : x.blocked
+                      : x.locked?"Bloqueada": x.blocked
                         ? "Loja suspensa"
                         : x.ready
                           ? "Activa"
-                          : "Por activar",
+                          : "Por activar",x.sessions,<AccountActions x={x}/>,
                   ])}
               />
               <Paging data={data} rows={data.users} />

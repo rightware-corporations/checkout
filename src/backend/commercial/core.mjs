@@ -1,3 +1,4 @@
+import {schema,deskViews,command} from "./desk.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { isAbsolute } from "node:path";
 import { existsSync } from "node:fs";
@@ -147,6 +148,7 @@ export function openStore(path, init = false) {
   db.exec("PRAGMA journal_mode=WAL;PRAGMA synchronous=FULL;");
   // Additive, transactional schema extension. Existing v1 data is preserved.
   tx(db, () => db.exec(`
+    ${schema}
     CREATE TABLE IF NOT EXISTS commercial_counts(
       id INTEGER PRIMARY KEY, shop TEXT NOT NULL, product TEXT NOT NULL,
       reporter TEXT NOT NULL REFERENCES accounts(id), expected INTEGER NOT NULL,
@@ -318,7 +320,7 @@ export function session(db, token) {
   const a = one(
     db,
     `SELECT a.id,a.email,a.shop,a.role FROM accounts a JOIN sessions t ON a.id=t.account
-   WHERE t.hash=? AND t.expires>? AND a.disabled=0`,
+   WHERE t.hash=? AND t.expires>? AND a.disabled=0 AND NOT EXISTS(SELECT 1 FROM platform_locks WHERE account=a.id)`,
     digest(token),
     Date.now(),
   );
@@ -359,7 +361,7 @@ export async function login(db, f, old) {
     return tx(db, () => {
       // A reset/revocation may have committed while scrypt was running.
       const current = one(db, "SELECT * FROM accounts WHERE id=?", a.id);
-      check(current && !current.disabled && current.email === email &&
+      check(current && !current.disabled && !one(db,"SELECT account FROM platform_locks WHERE account=?",a.id) && current.email === email &&
         current.salt === a.salt && current.secret === a.secret &&
         current.role === a.role && current.shop === a.shop, fail);
       const token = random();
@@ -494,6 +496,7 @@ export function mutate(db, token, f, photo = null) {
   return tx(db, () => {
     const a = session(db, token);
     check(a, "Sessão indisponível.");
+    if(Object.hasOwn(deskViews,f.op)) return command(db,a,f,phone,admin);
     const operations = ["approve","reopen","reject","suspend","resume","payment",
       "reportReturn","receiveReturn","denyReturn","reportCount","approveCount","denyCount","revoke","pause","invite","reissue","stock","publish","enable","edit","assign","state"];
     check(operations.includes(f.op));

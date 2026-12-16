@@ -1,3 +1,4 @@
+import {settings} from "./desk.mjs";
 import { all, one, Rule } from "./core.mjs";
 import { month } from "../../shared/subscriptions.mjs";
 export const adminViews = [
@@ -10,10 +11,11 @@ export const adminViews = [
   "planos",
   "relatorios",
   "auditoria",
-  "suporte",
+  "suporte","definicoes","seguranca","avisos",
 ];
 export function platformAdmin(db, a, query = {}, now = Date.now()) {
   if (a?.role !== "admin") throw new Rule("Acesso reservado.");
+  const config=settings(db);
   const view = adminViews.includes(query.v) ? query.v : "visao";
   const q = typeof query.q === "string" ? query.q.trim().slice(0, 80) : "";
   const allowed = [
@@ -47,7 +49,7 @@ export function platformAdmin(db, a, query = {}, now = Date.now()) {
     now,
     now,
     now,
-    now + 7 * 86400000,
+    now + config.days * 86400000,
   );
   const income = one(
     db,
@@ -108,7 +110,7 @@ export function platformAdmin(db, a, query = {}, now = Date.now()) {
       : [];
   const args =
     filter === "expiring"
-      ? [now, now + 7 * 86400000]
+      ? [now, now + config.days * 86400000]
       : ["active", "expired"].includes(filter)
         ? [now]
         : [];
@@ -142,7 +144,7 @@ export function platformAdmin(db, a, query = {}, now = Date.now()) {
     view === "utilizadores"
       ? all(
           db,
-          `SELECT a.shop,a.email,a.role,a.deadline,s.blocked,s.until_ms,a.disabled,a.secret IS NOT NULL ready,s.name shop_name FROM accounts a LEFT JOIN shops s ON s.id=a.shop WHERE (?='' OR a.shop=?) AND (instr(lower(a.email),lower(?)) OR instr(lower(coalesce(s.name,'')),lower(?))) ORDER BY a.email LIMIT 26 OFFSET ?`,
+          `SELECT a.id,EXISTS(SELECT 1 FROM platform_locks WHERE account=a.id) locked,(SELECT count(*) FROM sessions WHERE account=a.id AND expires>unixepoch()*1000) sessions,a.shop,a.email,a.role,a.deadline,s.blocked,s.until_ms,a.disabled,a.secret IS NOT NULL ready,s.name shop_name FROM accounts a LEFT JOIN shops s ON s.id=a.shop WHERE (?='' OR a.shop=?) AND (instr(lower(a.email),lower(?)) OR instr(lower(coalesce(s.name,'')),lower(?))) ORDER BY a.email LIMIT 26 OFFSET ?`,
           shop,
           shop,
           q,
@@ -179,7 +181,7 @@ export function platformAdmin(db, a, query = {}, now = Date.now()) {
         )
       : [];
   return {
-    view,
+    config,view,
     shop,
     detail,
     ledger,
