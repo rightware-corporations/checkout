@@ -1,0 +1,59 @@
+name: ORDERX commercial isolated lab
+on:
+  push:
+    branches: [work/orderx-final-f02-f05]
+permissions:
+  contents: read
+concurrency:
+  group: orderx-final-lab
+  cancel-in-progress: false
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install
+        run: npm ci
+      - name: Record runtime and Next guides
+        run: |
+          mkdir -p evidence
+          git rev-parse HEAD | tee evidence/sha.txt
+          node --version | tee evidence/node.txt
+          find node_modules/next/dist/docs -type f | sort > evidence/next-guides.txt
+      - name: Unit tests
+        run: |
+          set -o pipefail
+          node --test tests/*.test.mjs 2>&1 | tee evidence/unit.txt
+      - name: Production build
+        run: |
+          set -o pipefail
+          npm run build 2>&1 | tee evidence/build.txt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          echo "CHROMIUM=$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')" >> "$GITHUB_ENV"
+      - name: Commercial browser test
+        env:
+          ORDERX_OUTPUT: evidence/browser
+        run: |
+          set -o pipefail
+          python tests/commercial_v13_browser.py 2>&1 | tee evidence/browser.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: orderx-commercial-lab
+          path: evidence/
+          retention-days: 3
