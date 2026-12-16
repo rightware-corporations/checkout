@@ -1,0 +1,180 @@
+"""Production build, disposable localhost only. Set CHROMIUM to a Chromium executable."""
+import os, secrets, tempfile, subprocess, re, time, urllib.request
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+origin="http://127.0.0.1:3467"
+password=secrets.token_hex(20)
+out=Path(os.getenv("ORDERX_OUTPUT","/tmp/ox13"))
+out.mkdir(exist_ok=True)
+errors=[]
+def start():
+    global proc
+    proc=subprocess.Popen(["sh","deploy/commercial-start.sh"],env=env)
+    for i in range(60):
+        assert proc.poll() is None
+        try:
+            urllib.request.urlopen(origin+"/entrar",timeout=2).close()
+            return
+        except OSError:time.sleep(.2)
+    raise RuntimeError("Server failed")
+def stop():
+    proc.terminate()
+    proc.wait(timeout=10)
+def page(w):
+    ctx=browser.new_context(viewport={"width":w,"height":900},permissions=["clipboard-write","clipboard-read"])
+    p=ctx.new_page()
+    p.set_default_timeout(4500)
+    p.on("pageerror",lambda e:errors.append(str(e)[:140]))
+    p.on("console",lambda m:errors.append(m.text[:130]) if m.type=="error" else None)
+    return p
+def goto(p,path):p.goto(origin+path)
+def fill(p,**fields):
+    for k,v in fields.items():
+        el=p.locator('[name="'+k+'"]:visible')
+        if el.evaluate('e=>e.tagName')=='SELECT':el.select_option(v)
+        else:el.fill(v)
+def click(p,label):p.get_by_role("button",name=label,exact=True).click()
+def shot(p,name):
+    p.evaluate('document.fonts.ready')
+    p.screenshot(path=str(out/(name+'.png')),full_page=True)
+    assert p.evaluate("document.documentElement.scrollWidth-innerWidth")<=1,name
+    print("PASS",name,flush=True)
+def login(p,email):
+    goto(p,"/entrar")
+    fill(p,email=email,password=password)
+    click(p,"Entrar")
+    p.wait_for_url(re.compile(".*/(admin|loja/.*)$"))
+def code(p):
+    return re.search('[a-f0-9]{48}',p.locator('main p').inner_text()).group()
+def activate(p,email,c):
+    goto(p,"/activar")
+    fill(p,email=email,code=c,password=password)
+    click(p,"Activar conta")
+    p.wait_for_url('**/entrar?activada=1')
+def enroll(p,label,plan,amount):
+    email=label.lower()+"@example.test"
+    goto(p,"/registo")
+    fill(p,name=label,email=email,phone="840000000",plan=plan)
+    click(p,"Pedir adesão")
+    p.get_by_text('Pedido enviado').wait_for()
+    goto(admin,'/admin')
+    shop=admin.locator('article').filter(has_text=label)
+    click(shop,"Aprovar")
+    activate(p,email,code(admin))
+    login(p,email)
+    p.wait_for_url('**/loja/plano')
+    goto(admin,'/admin')
+    shop.locator('summary').first.click()
+    fill(shop,reference='QA-'+label,amount=amount)
+    shop.locator('input[type=checkbox]').check()
+    click(shop,'Confirmar pagamento')
+    admin.wait_for_url('**/admin')
+    goto(p,'/loja/painel')
+    p.get_by_role('heading',name='Painel').wait_for()
+def product(p,name,price,extra=False):
+    goto(p,'/loja/produtos')
+    p.locator('summary').first.click()
+    form=p.locator("details").first
+    fill(form,name=name,price=price,stock="10",delivery="50")
+    if extra:form.locator("select").select_option(index=1)
+    click(form,"Publicar produto")
+    card=p.locator('article').filter(has_text=name).first
+    card.get_by_role('heading',name=name,exact=True).wait_for()
+    click(card,'Copiar link')
+    card.get_by_text("Copiado").wait_for()
+    return p.evaluate('navigator.clipboard.readText()')
+def exercise():
+    global admin
+    admin=page(1440)
+    a,b,buyer=page(390),page(820),page(390)
+    goto(a,'/entrar');shot(a,'entrada')
+    login(admin,'admin@example.test')
+    enroll(a,"Amora","premium","697")
+    enroll(b,"Sol","basic","237")
+    shot(admin,'admin')
+    product(a,'Sérum','150')
+    url=product(a,'Kit','500',True)
+    shot(a,'catalogo')
+    product(b,'Boné','50')
+    assert "Sérum" not in b.locator("main").inner_text()
+    buyer.goto(url)
+    fill(buyer,qty="2",name="Teste",phone="840000001",city="Matola",province="Maputo",street="Rua de teste")
+    buyer.locator('input[type=checkbox]').check()
+    shot(buyer,"checkout")
+    click(buyer,"Confirmar pedido")
+    buyer.get_by_text("Pedido recebido").wait_for()
+    assert '1200' in re.sub(r'\s','',buyer.locator("main").inner_text())
+    shot(buyer,'recibo')
+    goto(b,'/loja/pedidos')
+    assert 'Teste' not in b.locator('main').inner_text()
+    goto(a,'/loja/pedidos')
+    click(a,'Confirmado')
+    a.get_by_text('Confirmado',exact=False).last.wait_for(state='attached')
+    shot(a,'pedidos')
+    goto(a,'/loja/equipa')
+    a.locator('summary').first.click()
+    fill(a,email='runner@example.test',role='courier')
+    click(a,'Gerar convite')
+    courier=page(390)
+    activate(courier,'runner@example.test',code(a))
+    login(courier,'runner@example.test')
+    assert 'Teste' not in courier.locator('main').inner_text()
+    goto(a,'/loja/pedidos');click(a,'Atribuir entrega')
+    goto(courier,'/loja/entregas')
+    shot(courier,'estafeta')
+    click(courier,'Entregue')
+    assert 'Teste' not in courier.locator('main').inner_text()
+    goto(a,'/loja/equipa');click(a,'Revogar acesso')
+    goto(courier,'/loja/entregas');courier.wait_for_url('**/entrar')
+    for role,view in [('finance','relatorios'),('support','pedidos'),('stock','produtos')]:
+        goto(a,'/loja/equipa')
+        a.locator('summary').first.click()
+        email=role+'@example.test'
+        fill(a,email=email,role=role)
+        click(a,'Gerar convite')
+        worker=page(390)
+        activate(worker,email,code(a))
+        login(worker,email)
+        worker.wait_for_url('**/loja/'+view)
+        if role=='finance':
+            assert '840000001' not in worker.locator("main").inner_text()
+        if role=='stock':
+            assert '8 em stock' in worker.locator('main').inner_text()
+        shot(worker,role)
+        goto(worker,'/admin')
+        worker.wait_for_url('**/entrar')
+        goto(worker,'/loja/equipa')
+        worker.wait_for_url('**/loja/'+view)
+        worker.context.close()
+    backup=temp+'/copy.sqlite'
+    restore=temp+'/restored.sqlite'
+    subprocess.run(['node','scripts/commercial-db.mjs','backup',env['ORDERX_COMMERCIAL_DB'],backup],check=True)
+    subprocess.run(['node','scripts/commercial-db.mjs','restore',backup,restore],check=True)
+    stop();start()
+    goto(a,'/loja/pedidos')
+    assert 'Entregue' in a.locator('article').inner_text()
+    goto(a,'/loja/painel');shot(a,'persistencia')
+    goto(admin,'/admin')
+    click(admin.locator('article').filter(has_text="Amora"),"Suspender loja")
+    goto(a,'/loja/painel');a.wait_for_url('**/entrar')
+    click(b,"Sair");goto(b,'/loja/pedidos');b.wait_for_url('**/entrar')
+    stop()
+    env["ORDERX_COMMERCIAL_DB"]=restore
+    start()
+    goto(admin,"/admin")
+    admin.wait_for_url("**/entrar")
+    login(a,"amora@example.test")
+    goto(a,"/loja/pedidos")
+    assert "Entregue" in a.locator("article").inner_text()
+    shot(a,"restauro")
+    assert not errors,errors
+    print("PASS isolation, restart, suspension, logout, no console errors")
+with tempfile.TemporaryDirectory() as temp,sync_playwright() as pw:
+    env={**os.environ,'PORT':'3467','ORDERX_VOLUME':temp,'HOST_BIND':'127.0.0.1','ORDERX_COMMERCIAL':'1','ORDERX_ORIGIN':origin,'ORDERX_COMMERCIAL_DB':temp+'/shops.db'}
+    for k in ('ORDERX_DEMO','VERCEL','ORDERX_VERCEL_PREVIEW_ONLY','ORDERX_ADMIN_EMAIL','ORDERX_ADMIN_PASSWORD'):env.pop(k,None)
+    subprocess.run(['node','scripts/commercial-admin.mjs'],check=True,env={**env,'ORDERX_ADMIN_EMAIL':'admin@example.test','ORDERX_ADMIN_PASSWORD':password})
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/tmp/chromium'),args=['--no-sandbox','--disable-gpu'])
+    start()
+    try:exercise()
+    finally:stop();browser.close()
