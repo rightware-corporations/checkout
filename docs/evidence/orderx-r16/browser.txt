@@ -1,0 +1,194 @@
+Administrador criado. Remover variáveis de bootstrap.
+Commercial database check OK
+▲ Next.js 16.4.6
+- Local:         http://127.0.0.1:3467
+- Network:       http://127.0.0.1:3467
+✓ Ready in 288ms
+✓ Running next.config.mjs took 46ms
+PASS responsive-public-landing-320
+PASS responsive-public-login-320
+PASS responsive-public-registo-320
+PASS responsive-public-activar-320
+PASS responsive-public-recuperar-320
+PASS responsive-public-confirmar-320
+PASS responsive-public-landing-390
+PASS responsive-public-login-390
+PASS responsive-public-registo-390
+PASS responsive-public-activar-390
+PASS responsive-public-recuperar-390
+PASS responsive-public-confirmar-390
+PASS responsive-public-landing-768
+PASS responsive-public-login-768
+PASS responsive-public-registo-768
+PASS responsive-public-activar-768
+PASS responsive-public-recuperar-768
+PASS responsive-public-confirmar-768
+PASS responsive-public-landing-820
+PASS responsive-public-login-820
+PASS responsive-public-registo-820
+PASS responsive-public-activar-820
+PASS responsive-public-recuperar-820
+PASS responsive-public-confirmar-820
+PASS responsive-public-landing-1024
+PASS responsive-public-login-1024
+PASS responsive-public-registo-1024
+PASS responsive-public-activar-1024
+PASS responsive-public-recuperar-1024
+PASS responsive-public-confirmar-1024
+PASS responsive-public-landing-1440
+PASS responsive-public-login-1440
+PASS responsive-public-registo-1440
+PASS responsive-public-activar-1440
+PASS responsive-public-recuperar-1440
+PASS responsive-public-confirmar-1440
+PASS entrada
+PASS admin
+PASS responsive-admin-dashboard-320
+PASS responsive-admin-recuperacao-320
+PASS responsive-admin-dashboard-390
+PASS responsive-admin-recuperacao-390
+PASS responsive-admin-dashboard-768
+PASS responsive-admin-recuperacao-768
+PASS responsive-admin-dashboard-820
+PASS responsive-admin-recuperacao-820
+PASS responsive-admin-dashboard-1024
+PASS responsive-admin-recuperacao-1024
+PASS responsive-admin-dashboard-1440
+PASS responsive-admin-recuperacao-1440
+PASS admin-r15-lojas
+PASS admin-r15-adesoes
+PASS admin-r15-utilizadores
+PASS admin-r15-subscricoes
+PASS admin-r15-pagamentos
+PASS admin-r15-planos
+PASS admin-r15-relatorios
+PASS admin-r15-auditoria
+PASS admin-r15-suporte
+PASS admin-ficha
+PASS responsive-admin-r15-lojas-320
+PASS responsive-admin-r15-pagamentos-320
+PASS responsive-admin-r15-utilizadores-320
+PASS responsive-admin-r15-lojas-390
+PASS responsive-admin-r15-pagamentos-390
+PASS responsive-admin-r15-utilizadores-390
+PASS responsive-admin-r15-lojas-768
+PASS responsive-admin-r15-pagamentos-768
+PASS responsive-admin-r15-utilizadores-768
+PASS responsive-admin-r15-lojas-820
+PASS responsive-admin-r15-pagamentos-820
+PASS responsive-admin-r15-utilizadores-820
+PASS responsive-admin-r15-lojas-1024
+PASS responsive-admin-r15-pagamentos-1024
+PASS responsive-admin-r15-utilizadores-1024
+PASS responsive-admin-r15-lojas-1440
+PASS responsive-admin-r15-pagamentos-1440
+PASS responsive-admin-r15-utilizadores-1440
+PASS catalogo
+PASS responsive-buyer-checkout-320
+PASS responsive-buyer-checkout-390
+PASS responsive-buyer-checkout-768
+PASS responsive-buyer-checkout-820
+PASS responsive-buyer-checkout-1024
+PASS responsive-buyer-checkout-1440
+PASS checkout
+PASS recibo
+PASS responsive-buyer-recibo-320
+PASS responsive-buyer-recibo-390
+PASS responsive-buyer-recibo-768
+PASS responsive-buyer-recibo-820
+PASS responsive-buyer-recibo-1024
+PASS responsive-buyer-recibo-1440
+PASS pedidos
+PASS estafeta
+PASS responsive-courier-entregas-320
+PASS responsive-courier-entregas-390
+PASS responsive-courier-entregas-768
+PASS responsive-courier-entregas-820
+PASS responsive-courier-entregas-1024
+PASS responsive-courier-entregas-1440
+PASS finance
+PASS responsive-finance-relatorios-320
+PASS responsive-finance-relatorios-390
+PASS responsive-finance-relatorios-768
+PASS responsive-finance-relatorios-820
+PASS responsive-finance-relatorios-1024
+PASS responsive-finance-relatorios-1440
+PASS support
+PASS responsive-support-pedidos-320
+PASS responsive-support-pedidos-390
+PASS responsive-support-pedidos-768
+PASS responsive-support-pedidos-820
+PASS responsive-support-pedidos-1024
+PASS responsive-support-pedidos-1440
+PASS stock
+PASS responsive-stock-produtos-320
+PASS responsive-stock-historico-320
+PASS responsive-stock-produtos-390
+PASS responsive-stock-historico-390
+PASS responsive-stock-produtos-768
+PASS responsive-stock-historico-768
+PASS responsive-stock-produtos-820
+PASS responsive-stock-historico-820
+PASS responsive-stock-produtos-1024
+PASS responsive-stock-historico-1024
+PASS responsive-stock-produtos-1440
+PASS responsive-stock-historico-1440
+PASS devolucao
+PASS contagem
+PASS responsive-owner-painel-320
+PASS responsive-owner-produtos-320
+PASS responsive-owner-pedidos-320
+PASS responsive-owner-equipa-320
+PASS responsive-owner-plano-320
+PASS responsive-owner-operacoes-320
+PASS responsive-owner-painel-390
+PASS responsive-owner-produtos-390
+PASS responsive-owner-pedidos-390
+PASS responsive-owner-equipa-390
+PASS responsive-owner-plano-390
+PASS responsive-owner-operacoes-390
+PASS responsive-owner-painel-768
+PASS responsive-owner-produtos-768
+PASS responsive-owner-pedidos-768
+PASS responsive-owner-equipa-768
+PASS responsive-owner-plano-768
+PASS responsive-owner-operacoes-768
+PASS responsive-owner-painel-820
+PASS responsive-owner-produtos-820
+PASS responsive-owner-pedidos-820
+PASS responsive-owner-equipa-820
+PASS responsive-owner-plano-820
+PASS responsive-owner-operacoes-820
+PASS responsive-owner-painel-1024
+PASS responsive-owner-produtos-1024
+PASS responsive-owner-pedidos-1024
+PASS responsive-owner-equipa-1024
+PASS responsive-owner-plano-1024
+PASS responsive-owner-operacoes-1024
+PASS responsive-owner-painel-1440
+PASS responsive-owner-produtos-1440
+PASS responsive-owner-pedidos-1440
+PASS responsive-owner-equipa-1440
+PASS responsive-owner-plano-1440
+PASS responsive-owner-operacoes-1440
+Commercial database backup OK
+Commercial database restore OK
+STOP graceful
+Commercial database check OK
+▲ Next.js 16.4.6
+- Local:         http://127.0.0.1:3467
+- Network:       http://127.0.0.1:3467
+✓ Ready in 241ms
+✓ Running next.config.mjs took 32ms
+PASS persistencia
+STOP graceful
+Commercial database check OK
+▲ Next.js 16.4.6
+- Local:         http://127.0.0.1:3467
+- Network:       http://127.0.0.1:3467
+✓ Ready in 291ms
+✓ Running next.config.mjs took 50ms
+PASS restauro
+PASS isolation, restart, suspension, logout, no console errors
+PASS six-viewport matrix
+STOP forced after graceful timeout (disposable test server)

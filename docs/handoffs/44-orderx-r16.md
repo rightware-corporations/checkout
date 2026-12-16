@@ -24,4 +24,14 @@ Decisões pendentes para exploração real: custódia em duas fases, devoluçõe
 4. Railway mantém Node 24, npm ci, npm run build, arranque sh deploy/commercial-presentation-start.sh, uma réplica, ORDERX_COMMERCIAL=1, ORDERX_VOLUME=/data/orderx, ORDERX_COMMERCIAL_DB=/data/orderx/presentation.sqlite, ORDERX_ORIGIN=https://checkout-production-b1e0f083.up.railway.app e HOST_BIND=0.0.0.0. Não activar modos Vercel/demo. Verificar SHA, login dos dois perfis fictícios, checkout, isolamento e persistência após reinício.
 5. Em falha, parar escritas, guardar cópia actual e reactivar o deployment anterior. Este não exibe os novos registos. Se necessário, reconciliar diferenças e restaurar com node scripts/commercial-db.mjs restore ORIGEM DESTINO em directório novo do volume com nome presentation.sqlite, serviço parado. Ajustar volume lógico e caminho em conjunto. Restore invalida sessões, convites e pedidos de recuperação.
 
-Checkpoint de implementação. Build local e 18 testes comerciais passaram antes da última asserção de demonstração. Regressão integrada em curso. Não distribuir até validação.
+## Encerramento do laboratório
+
+SHA testado 3ed0736a6bafa372acf676f700aff8902c0d8113. Os 15 ficheiros do checkpoint foram relidos no GitHub e coincidem com os locais. Os textos em docs/evidence/orderx-r16 correspondem à execução local. Os nomes admin-r15 dos testes foram preservados para comparação.
+
+- PASS Node 24.24.0, npm 11.21.3, npm ci --no-audit --no-fund, npm run build, 262/262 testes Node, zero omitidos.
+- PASS python tests/commercial_v13_browser.py, Chromium, duas lojas fictícias, 168 PNG, dos quais 144 correspondem a 24 percursos em 320/390/768/820/1024/1440. Verificação automática da largura da página, erros de consola e de página. Inspecção visual por amostragem. A matriz não percorre todas as dez vistas administrativas em cada largura.
+- PASS acesso, adesão, activação, pagamento, fotografia, compra com complemento, entrega, isolamento, devolução, correcção de stock, persistência, cópia, restauro, suspensão e saída. Um erro de indentação no ensaio foi corrigido antes da execução final.
+- Ressalva: duas paragens normais. Na limpeza final após as asserções, o terceiro processo descartável excedeu 35 s e foi terminado pelo ensaio. Causa não determinada. Confirmar encerramento no ambiente de apresentação.
+- Não verificados: CI remoto desta revisão, serviço Railway actualizado, envio externo, testes com dados reais. A revisão visual foi amostral. Não confundir os recebimentos fictícios QA do laboratório shops.db com actividade comercial.
+- GO para revisão privada com dados fictícios. NO-GO para abertura comercial ou distribuição automática. Sem transferência VEXEL.
+Arquivo privado ORDERX-R16-Evidencias.zip • SHA-256 c95ca6c8f6092d985e13cab4cd6c741dfee1f498fe5b3ac9871a5ea69dd9dd69
