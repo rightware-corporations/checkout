@@ -4,7 +4,7 @@ import {
   all,
   one,
   usage,
-  pages,
+  permittedPages,
   roles,
   states,
   live,
@@ -14,6 +14,7 @@ import { money } from "@/shared/money";
 import { Shell, Form, Field } from "@/frontend/commercial/common";
 import { date } from "@/frontend/commercial/admin";
 import Copy from "@/frontend/components/copy-link";
+import PhotoInput from "@/frontend/commercial/photo-input";
 export const dynamic = "force-dynamic";
 const labels = {
   painel: "Painel",
@@ -30,6 +31,7 @@ function ProductForm({ products, plan, p }) {
     <Form
       view="produtos"
       op={p ? "edit" : "publish"}
+      encType="multipart/form-data"
       values={p ? { id: p.id, revision: p.revision } : {}}
     >
       <Field name="name" label="Nome do produto" defaultValue={p?.name} />
@@ -54,14 +56,13 @@ function ProductForm({ products, plan, p }) {
           max="999999"
         />
       )}
-      <Field
-        name="image"
-        type="url"
-        required={false}
-        label="Fotografia (URL HTTPS)"
-        maxLength={1500}
-        defaultValue={p?.image}
-      />
+      <PhotoInput current={p?.image || ""}/>
+      <details>
+        <summary>Usar endereço de imagem (opcional)</summary>
+        <Field name="image" type="url" required={false}
+          label="Fotografia (URL HTTPS)" maxLength={1500}
+          defaultValue={p?.image?.startsWith("https://") ? p.image : ""}/>
+      </details>
       <label>
         Descrição
         <textarea
@@ -165,10 +166,10 @@ function Catalog({ a, db, active, plan }) {
   );
 }
 
-function Team({ a, db }) {
+function Team({ a, db, active }) {
   return (
     <>
-      <details className="dc-card">
+      {active && <details className="dc-card">
         <summary>Convidar colaborador</summary>
         <Form op="invite" view="equipa">
           <Field name="email" label="E-mail" type="email" />
@@ -186,7 +187,7 @@ function Team({ a, db }) {
           </label>
           <button>Gerar convite</button>
         </Form>
-      </details>
+      </details>}
       {all(
         db,
         "SELECT id,email,role,disabled,secret IS NOT NULL AS ready FROM accounts WHERE shop=? AND role!='owner'",
@@ -199,7 +200,7 @@ function Team({ a, db }) {
           </p>
           {!t.disabled && (
             <div className="tools">
-              {!t.ready && (
+              {active && !t.ready && (
                 <Form op="reissue" view="equipa" values={{ member: t.id }}>
                   <button>Reemitir código</button>
                 </Form>
@@ -343,7 +344,7 @@ export default async function Page({ params, searchParams }) {
     s = a.store,
     plan = plans[s.plan],
     active = live(s);
-  const allowed = active ? pages[a.role] : ["plano", "produtos", "equipa"];
+  const allowed = permittedPages(a);
   if (!allowed.includes(vista)) redirect("/loja/" + allowed[0]);
   const u = usage(db, s.id);
   const nav = (
@@ -400,7 +401,7 @@ export default async function Page({ params, searchParams }) {
         </>
       )}
       {vista === "produtos" && <Catalog {...{ a, db, active, plan }} />}
-      {vista === "equipa" && <Team {...{ a, db }} />}
+      {vista === "equipa" && <Team {...{ a, db, active }} />}
       {["pedidos", "relatorios", "entregas"].includes(vista) && (
         <Orders a={a} db={db} view={vista} query={await searchParams} />
       )}

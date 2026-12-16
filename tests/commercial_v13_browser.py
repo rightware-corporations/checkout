@@ -18,6 +18,12 @@ def start():
             return
         except OSError:time.sleep(.2)
     raise RuntimeError("Server failed")
+def quiesce():
+    # Preserve cookies while stopping background browser requests before an intentional outage.
+    for context in browser.contexts:
+        for p in context.pages:
+            p.goto("about:blank")
+    assert not errors, errors
 def stop():
     proc.terminate()
     proc.wait(timeout=10)
@@ -26,7 +32,8 @@ def page(w):
     p=ctx.new_page()
     p.set_default_timeout(4500)
     p.on("pageerror",lambda e:errors.append(str(e)[:140]))
-    p.on("console",lambda m:errors.append(m.text[:130]) if m.type=="error" else None)
+    p.on("console",lambda m:errors.append((m.text[:130], m.location.get("url","").split("?")[0])) if m.type=="error" else None)
+    p.on("requestfailed",lambda req: print("REQUEST_FAILED",req.failure,req.url.split("?")[0],flush=True))
     return p
 def goto(p,path):p.goto(origin+path)
 def fill(p,**fields):
@@ -151,7 +158,7 @@ def exercise():
     restore=temp+'/restored.sqlite'
     subprocess.run(['node','scripts/commercial-db.mjs','backup',env['ORDERX_COMMERCIAL_DB'],backup],check=True)
     subprocess.run(['node','scripts/commercial-db.mjs','restore',backup,restore],check=True)
-    stop();start()
+    quiesce();stop();start()
     goto(a,'/loja/pedidos')
     assert 'Entregue' in a.locator('article').inner_text()
     goto(a,'/loja/painel');shot(a,'persistencia')
@@ -159,7 +166,7 @@ def exercise():
     click(admin.locator('article').filter(has_text="Amora"),"Suspender loja")
     goto(a,'/loja/painel');a.wait_for_url('**/entrar')
     click(b,"Sair");goto(b,'/loja/pedidos');b.wait_for_url('**/entrar')
-    stop()
+    quiesce();stop()
     env["ORDERX_COMMERCIAL_DB"]=restore
     start()
     goto(admin,"/admin")

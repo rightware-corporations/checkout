@@ -87,6 +87,10 @@ export function tx(db, fn) {
 export const one = (db, sql, ...args) => db.prepare(sql).get(...args);
 export const all = (db, sql, ...args) => db.prepare(sql).all(...args);
 const run = (db, sql, ...args) => db.prepare(sql).run(...args);
+function recordAudit(db, event, actor, shop, target) {
+  run(db, "INSERT INTO commercial_audit(event,actor,shop,target,created) VALUES(?,?,?,?,?)",
+    event, actor, shop, target, Date.now());
+}
 export function openStore(path, init = false) {
   if (!isAbsolute(path || "") || (!init && !existsSync(path)))
     throw new Error(
@@ -145,6 +149,10 @@ export function openStore(path, init = false) {
     CREATE TABLE IF NOT EXISTS recovery_tokens(
       account TEXT PRIMARY KEY REFERENCES accounts(id), hash TEXT NOT NULL UNIQUE,
       expires INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS product_photos(
+      product TEXT PRIMARY KEY, shop TEXT NOT NULL, bytes BLOB NOT NULL,
+      width INTEGER NOT NULL, height INTEGER NOT NULL,
+      FOREIGN KEY(shop,product) REFERENCES products(shop,id) ON DELETE CASCADE);
     CREATE TABLE IF NOT EXISTS commercial_audit(
       id INTEGER PRIMARY KEY, event TEXT NOT NULL, actor TEXT, shop TEXT,
       target TEXT NOT NULL, created INTEGER NOT NULL);
@@ -252,6 +260,7 @@ export async function activate(db, f) {
     );
     if (a.role === "owner")
       run(db, "UPDATE shops SET status='active' WHERE id=?", a.shop);
+    recordAudit(db, "account_activated", a.id, a.shop, a.id);
   });
 }
 export const live = (s) =>
@@ -268,9 +277,17 @@ export function session(db, token) {
   if (!a) return null;
   if (a.role === "admin") return a;
   const s = one(db, "SELECT * FROM shops WHERE id=?", a.shop);
-  return !s.blocked && s.status === "active" && (a.role === "owner" || live(s))
+  return !s.blocked && s.status === "active" &&
+    (live(s) || ["owner", "support", "finance", "courier"].includes(a.role))
     ? { ...a, store: s }
     : null;
+}
+export function permittedPages(a) {
+  if (live(a.store)) return pages[a.role] || [];
+  return ({
+    owner: ["plano", "pedidos", "produtos", "equipa"],
+    support: ["pedidos"], finance: ["relatorios"], courier: ["entregas"],
+  })[a.role] || [];
 }
 export function logout(db, token) {
   if (token) run(db, "DELETE FROM sessions WHERE hash=?", digest(token));
@@ -309,6 +326,7 @@ export async function login(db, f, old) {
       );
       const user = session(db, token);
       check(user, fail);
+      recordAudit(db, "login_succeeded", a.id, a.shop, a.id);
       return { token, user };
     });
   } catch (e) {
@@ -422,10 +440,15 @@ function admin(db, a, f) {
   );
   run(db, "UPDATE shops SET plan=?,until_ms=? WHERE id=?", f.plan, until, s.id);
 }
-export function mutate(db, token, f) {
+export function mutate(db, token, f, photo = null) {
   return tx(db, () => {
     const a = session(db, token);
     check(a, "Sessão indisponível.");
+    const operations = ["approve","reopen","reject","suspend","resume","payment",
+      "revoke","pause","invite","reissue","stock","publish","enable","edit","assign","state"];
+    check(operations.includes(f.op));
+    const id = [f.id, f.member, f.shop].find(v => typeof v === "string" && /^[a-f0-9]{48}$/.test(v));
+    recordAudit(db, "operation_" + f.op, a.id, a.shop || (a.role === "admin" ? id || null : null), id || a.shop || a.id);
     if (a.role === "admin") return admin(db, a, f);
     const shop = a.shop,
       owner = a.role === "owner";
@@ -460,7 +483,9 @@ export function mutate(db, token, f) {
       );
       return;
     }
-    check(live(a.store), "Subscrição inactiva.");
+    // Existing orders remain operable on expiry; new sales, stock additions,
+    // publishing and invitations remain blocked. Suspension still revokes access.
+    check(live(a.store) || ["state", "assign"].includes(f.op), "Subscrição inactiva.");
     const plan = plans[a.store.plan];
     if (f.op === "invite") {
       check(owner && Object.hasOwn(roles, f.role) && f.role !== "owner");
@@ -540,10 +565,22 @@ export function mutate(db, token, f) {
         !f.image || validProductImage(f.image),
         "Indica uma fotografia com endereço HTTPS.",
       );
+      const previous = f.op === "edit" ? one(db,
+        "SELECT image FROM products WHERE shop=? AND id=?", shop, id) : null;
+      check(f.op !== "edit" || previous);
+      const path = "/fotografia/" + id;
+      check(!photo || (Buffer.isBuffer(photo.bytes) && photo.bytes.length > 0 &&
+        photo.bytes.length <= 1048576 && Number.isInteger(photo.width) &&
+        Number.isInteger(photo.height) && photo.width > 0 && photo.height > 0 &&
+        photo.width <= 1600 && photo.height <= 1600 && f.removePhoto !== "yes"));
+      const keep = !photo && !f.image && f.removePhoto !== "yes" &&
+        previous?.image === path && !!one(db,
+          "SELECT product FROM product_photos WHERE shop=? AND product=?", shop, id);
+      const image = photo || keep ? path : f.removePhoto === "yes" ? "" : f.image || "";
       const values = [
         text(f.name),
         f.description ? text(f.description, 500) : "",
-        f.image || "",
+        image,
         cents(f.price, 1),
         cents(f.delivery),
         extra,
@@ -569,6 +606,10 @@ export function mutate(db, token, f) {
           id,
           integer(f.stock, 1, 999999),
         );
+      if (photo) run(db,
+        "INSERT INTO product_photos(product,shop,bytes,width,height) VALUES(?,?,?,?,?) ON CONFLICT(product) DO UPDATE SET bytes=excluded.bytes,width=excluded.width,height=excluded.height",
+        id, shop, photo.bytes, photo.width, photo.height);
+      else if (!keep) run(db, "DELETE FROM product_photos WHERE shop=? AND product=?", shop, id);
       return;
     }
     const order = one(
@@ -648,6 +689,13 @@ export function offer(db, id) {
       : null;
   return { ...p, bump: bump ? { ...bump } : null, storeName: s.name };
 }
+// HTTP boundary protection; not a substitute for a trusted ingress/IP limiter.
+export function checkoutAttempt(db, f) {
+  const id = text(f.id), mobile = phone(f.phone);
+  check(/^[a-f0-9]{48}$/.test(id) && one(db, "SELECT id FROM products WHERE id=?", id));
+  limit(db, "checkout-contact:" + id + ":" + mobile, 12, 600000);
+  limit(db, "checkout-product:" + id, 300, 60000);
+}
 export function buy(db, f) {
   return tx(db, () => {
     const code = text(f.code),
@@ -721,6 +769,7 @@ export function buy(db, f) {
       p.name,
       extra?.name || null,
     );
+    recordAudit(db, "order_created", null, p.shop, ref);
     return ref;
   });
 }

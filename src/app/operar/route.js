@@ -11,7 +11,10 @@ import {
   buy,
   limit,
   pages,
+  live,
+  checkoutAttempt,
 } from "@/backend/commercial/core.mjs";
+import { MAX_PHOTO_BYTES, MAX_PHOTO_REQUEST, normalizePhoto } from "@/backend/commercial/photos.mjs";
 const headers = { "Cache-Control": "private, no-store" };
 function message(title, body, path, status = 400) {
   const escaped = body
@@ -33,25 +36,56 @@ function message(title, body, path, status = 400) {
 }
 export async function POST(request) {
   if (!enabled()) return new Response(null, { status: 404 });
-  if (
-    request.headers.get("origin") !== origin() ||
-    !request.headers
-      .get("content-type")
-      ?.startsWith("application/x-www-form-urlencoded")
-  )
+  const type = request.headers.get("content-type") || "";
+  const multipart = type.startsWith("multipart/form-data;");
+  if (request.headers.get("origin") !== origin() ||
+    (!multipart && !type.startsWith("application/x-www-form-urlencoded")))
     return new Response(null, { status: 403 });
-  if (
-    !request.headers.has("content-length") ||
-    Number(request.headers.get("content-length")) > 16000
-  )
+  const length = Number(request.headers.get("content-length"));
+  const maximum = multipart ? MAX_PHOTO_REQUEST : 16000;
+  if (!Number.isSafeInteger(length) || length <= 0 || length > maximum)
     return new Response(null, { status: 413 });
   const db = store(),
     token = request.cookies.get(cookie)?.value;
+  if (multipart) {
+    const a = session(db, token);
+    if (a?.role !== "owner" || !live(a.store))
+      return new Response(null, { status: 403 });
+  }
   const go = (path) =>
     NextResponse.redirect(origin() + path, { status: 303, headers });
   let back = "/entrar";
   try {
-    const f = Object.fromEntries(await request.formData());
+    // Bound actual streamed bytes, not just the declared Content-Length.
+    const reader = request.body?.getReader();
+    if (!reader) return new Response(null, { status: 400 });
+    const chunks = [];
+    let total = 0;
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maximum || total > length) {
+        await reader.cancel();
+        return new Response(null, {status: 413});
+      }
+      chunks.push(Buffer.from(value));
+    }
+    if (total !== length) return new Response(null, {status: 400});
+    const data = await new Request(origin() + "/operar", {
+      method: "POST", headers: {"content-type": type}, body: Buffer.concat(chunks),
+    }).formData();
+    const f = Object.fromEntries(data);
+    let photo = null;
+    if (multipart) {
+      if (!["publish","edit"].includes(f.op) || data.getAll("photo").length !== 1)
+        return new Response(null, {status: 400});
+      const upload = f.photo;
+      if (!(upload instanceof File) || upload.size > MAX_PHOTO_BYTES)
+        return new Response(null, {status: 400});
+      delete f.photo;
+      if (upload.size) photo = await normalizePhoto(Buffer.from(await upload.arrayBuffer()), upload.type);
+    }
     if (f.op === "logout") {
       logout(db, token);
       const res = go("/entrar");
@@ -92,6 +126,7 @@ export async function POST(request) {
     }
     if (f.op === "buy") {
       if (/^[a-f0-9]{48}$/.test(f.id)) back = "/c/" + f.id;
+      checkoutAttempt(db, f);
       const ref = buy(db, f);
       return go("/pedido/" + ref);
     }
@@ -99,7 +134,7 @@ export async function POST(request) {
     if (!a) return go("/entrar");
     const view = pages[a.role]?.includes(f.view) ? f.view : pages[a.role]?.[0];
     back = a.role === "admin" ? "/admin" : "/loja/" + view;
-    const code = mutate(db, token, f);
+    const code = mutate(db, token, f, photo);
     if (code)
       return message(
         "Código de activação",

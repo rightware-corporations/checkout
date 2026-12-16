@@ -5,9 +5,9 @@ import "@/frontend/demo/demo-commerce.css";
 import "@/frontend/demo/shop.css";
 import "./style.css";
 
-export function Form({ op, view, values = {}, children }) {
+export function Form({ op, view, values = {}, children, encType }) {
   return (
-    <form action="/operar" method="post">
+    <form action="/operar" method="post" encType={encType}>
       <input type="hidden" name="op" value={op} />
       {view && <input type="hidden" name="view" value={view} />}
       {Object.entries(values).map(([name, value]) => (
