@@ -6,6 +6,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { openStore, provision, register, activate, login, mutate, session, one, offer, buy, random, Rule, checkoutAttempt, permittedPages } from "../src/backend/commercial/core.mjs";
 import { normalizePhoto, productPhoto } from "../src/backend/commercial/photos.mjs";
+import { contacts, movements, exportCommercial, orderSummary } from "../src/backend/commercial/reports.mjs";
 
 const dir = mkdtempSync(join(tmpdir(), "ox-photo-"));
 const path = join(dir,"test.sqlite");
@@ -70,6 +71,16 @@ test("checkout throttle and expiry continuity do not reopen sales",async()=>{
   assert.throws(()=>mutate(db,b.token,{op:"state",id:order,state:"Cancelado"}),Rule);
   mutate(db,a.token,{op:"state",id:order,state:"Cancelado"});
   assert.equal(one(db,"SELECT stock FROM products WHERE id=?",id).stock,20);
+  const principal=session(db,a.token);
+  assert.deepEqual(movements(db,principal).map(x=>[x.kind,x.delta,x.balance]),
+    [["cancellation",1,20],["sale",-1,19],["opening",20,20]]);
+  assert.equal(contacts(db,principal).length,1);
+  assert.equal(contacts(db,session(db,b.token)).length,0);
+  assert.throws(()=>contacts(db,session(db,staff)),Rule);
+  assert.throws(()=>exportCommercial(db,session(db,staff),"stock"),Rule);
+  const csv=exportCommercial(db,principal,"pedidos");
+  assert.ok(csv.includes("Kit")&&!csv.includes("840000001"));
+  assert.equal(orderSummary(db,principal)[0].state,"Cancelado");
   assert.equal(one(db,"SELECT count(*) n FROM commercial_audit WHERE event='order_created' AND target=?",order).n,1);
   mutate(db,admin,{op:"suspend",shop:a.id});
   assert.equal(session(db,staff),null);

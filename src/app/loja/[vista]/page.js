@@ -15,6 +15,7 @@ import { Shell, Form, Field } from "@/frontend/commercial/common";
 import { date } from "@/frontend/commercial/admin";
 import Copy from "@/frontend/components/copy-link";
 import PhotoInput from "@/frontend/commercial/photo-input";
+import { Operations, Summary, StockHistory } from "@/frontend/commercial/operations";
 export const dynamic = "force-dynamic";
 const labels = {
   painel: "Painel",
@@ -24,6 +25,8 @@ const labels = {
   plano: "Plano",
   relatorios: "Relatórios",
   entregas: "Entregas",
+  operacoes: "Mais",
+  historico: "Histórico",
 };
 
 function ProductForm({ products, plan, p }) {
@@ -401,6 +404,9 @@ export default async function Page({ params, searchParams }) {
         </>
       )}
       {vista === "produtos" && <Catalog {...{ a, db, active, plan }} />}
+      {vista === "operacoes" && <Operations db={db} a={a}/>}
+      {vista === "historico" && <StockHistory db={db} a={a}/>}
+      {vista === "relatorios" && <Summary db={db} a={a}/>}
       {vista === "equipa" && <Team {...{ a, db, active }} />}
       {["pedidos", "relatorios", "entregas"].includes(vista) && (
         <Orders a={a} db={db} view={vista} query={await searchParams} />

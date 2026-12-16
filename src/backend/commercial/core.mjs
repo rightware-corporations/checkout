@@ -22,9 +22,9 @@ export const states = [
   "Cancelado",
 ];
 export const pages = {
-  owner: ["painel", "produtos", "pedidos", "equipa", "plano"],
+  owner: ["painel", "produtos", "pedidos", "equipa", "plano", "operacoes"],
   support: ["pedidos"],
-  stock: ["produtos"],
+  stock: ["produtos", "historico"],
   finance: ["relatorios"],
   courier: ["entregas"],
 };
@@ -87,6 +87,12 @@ export function tx(db, fn) {
 export const one = (db, sql, ...args) => db.prepare(sql).get(...args);
 export const all = (db, sql, ...args) => db.prepare(sql).all(...args);
 const run = (db, sql, ...args) => db.prepare(sql).run(...args);
+function recordMovement(db, shop, product, kind, delta, actor, order = null) {
+  const p = one(db, "SELECT stock FROM products WHERE shop=? AND id=?", shop, product);
+  check(p);
+  run(db, "INSERT INTO commercial_stock_movements(shop,product,kind,delta,balance,actor,order_id,created) VALUES(?,?,?,?,?,?,?,?)",
+    shop, product, kind, delta, p.stock, actor, order, Date.now());
+}
 function recordAudit(db, event, actor, shop, target) {
   run(db, "INSERT INTO commercial_audit(event,actor,shop,target,created) VALUES(?,?,?,?,?)",
     event, actor, shop, target, Date.now());
@@ -153,6 +159,17 @@ export function openStore(path, init = false) {
       product TEXT PRIMARY KEY, shop TEXT NOT NULL, bytes BLOB NOT NULL,
       width INTEGER NOT NULL, height INTEGER NOT NULL,
       FOREIGN KEY(shop,product) REFERENCES products(shop,id) ON DELETE CASCADE);
+    CREATE TABLE IF NOT EXISTS commercial_stock_movements(
+      id INTEGER PRIMARY KEY, shop TEXT NOT NULL, product TEXT NOT NULL,
+      kind TEXT NOT NULL CHECK(kind IN ('opening','replenishment','sale','cancellation')),
+      delta INTEGER NOT NULL, balance INTEGER NOT NULL CHECK(balance>=0),
+      actor TEXT, order_id TEXT, created INTEGER NOT NULL,
+      FOREIGN KEY(shop,product) REFERENCES products(shop,id));
+    CREATE INDEX IF NOT EXISTS commercial_stock_history ON commercial_stock_movements(shop,id DESC);
+    INSERT INTO commercial_stock_movements(shop,product,kind,delta,balance,created)
+      SELECT p.shop,p.id,'opening',p.stock,p.stock,CAST(unixepoch()*1000 AS INTEGER)
+      FROM products p WHERE NOT EXISTS (
+        SELECT 1 FROM commercial_stock_movements m WHERE m.shop=p.shop AND m.product=p.id);
     CREATE TABLE IF NOT EXISTS commercial_audit(
       id INTEGER PRIMARY KEY, event TEXT NOT NULL, actor TEXT, shop TEXT,
       target TEXT NOT NULL, created INTEGER NOT NULL);
@@ -285,7 +302,7 @@ export function session(db, token) {
 export function permittedPages(a) {
   if (live(a.store)) return pages[a.role] || [];
   return ({
-    owner: ["plano", "pedidos", "produtos", "equipa"],
+    owner: ["plano", "pedidos", "produtos", "equipa", "operacoes"],
     support: ["pedidos"], finance: ["relatorios"], courier: ["entregas"],
   })[a.role] || [];
 }
@@ -529,6 +546,7 @@ export function mutate(db, token, f, photo = null) {
           Number(f.units),
         ).changes,
       );
+      recordMovement(db, shop, f.id, "replenishment", Number(f.units), a.id);
       return;
     }
     if (["publish", "enable", "edit"].includes(f.op)) {
@@ -606,6 +624,7 @@ export function mutate(db, token, f, photo = null) {
           id,
           integer(f.stock, 1, 999999),
         );
+      if (f.op === "publish") recordMovement(db, shop, id, "opening", Number(f.stock), a.id);
       if (photo) run(db,
         "INSERT INTO product_photos(product,shop,bytes,width,height) VALUES(?,?,?,?,?) ON CONFLICT(product) DO UPDATE SET bytes=excluded.bytes,width=excluded.width,height=excluded.height",
         id, shop, photo.bytes, photo.width, photo.height);
@@ -657,7 +676,7 @@ export function mutate(db, token, f, photo = null) {
         [order.product, order.qty],
         [order.extra, 1],
       ])
-        if (id)
+        if (id) {
           run(
             db,
             "UPDATE products SET stock=stock+? WHERE id=? AND shop=?",
@@ -665,6 +684,8 @@ export function mutate(db, token, f, photo = null) {
             id,
             shop,
           );
+          recordMovement(db, shop, id, "cancellation", qty, a.id, order.id);
+        }
     }
     run(db, "UPDATE orders SET state=? WHERE id=?", next, order.id);
   });
@@ -769,6 +790,8 @@ export function buy(db, f) {
       p.name,
       extra?.name || null,
     );
+    recordMovement(db, p.shop, p.id, "sale", -qty, null, ref);
+    if (extra) recordMovement(db, p.shop, extra.id, "sale", -1, null, ref);
     recordAudit(db, "order_created", null, p.shop, ref);
     return ref;
   });
