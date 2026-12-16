@@ -188,7 +188,7 @@ export function openStore(path, init = false) {
       CHECK((kind='declare' AND counted IS NULL AND status='declared') OR
         (kind='check' AND counted IS NOT NULL AND
           ((status='settled' AND expected=declared AND declared=counted) OR
-           (status='divergence' AND (expected<>declared OR declared<>counted)))));
+           (status='divergence' AND (expected<>declared OR declared<>counted))))));
     CREATE INDEX IF NOT EXISTS commercial_collection_history ON commercial_collection_events(shop,order_id,id DESC);
     CREATE TABLE IF NOT EXISTS commercial_audit(
       id INTEGER PRIMARY KEY, event TEXT NOT NULL, actor TEXT, shop TEXT,
