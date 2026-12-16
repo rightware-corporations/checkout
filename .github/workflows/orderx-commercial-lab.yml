@@ -1,7 +1,7 @@
 name: ORDERX commercial isolated lab
 on:
   push:
-    branches: [work/orderx-final-f02-f05]
+    branches: [work/orderx-final-f02-f05, work/orderx-admin-r15]
 permissions:
   contents: read
 concurrency:

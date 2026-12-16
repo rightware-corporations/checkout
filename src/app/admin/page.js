@@ -10,8 +10,8 @@ import "@/frontend/onboarding/onboarding.css";
 export const dynamic = "force-dynamic";
 export const metadata = {title:"Administração | ORDERX"};
 const labels={pending:"Pendente",approved:"Aprovado",rejected:"Rejeitado",activated:"Activado",expired:"Expirado"};
-export default async function Page(){
- if(enabled()){return <Admin/>;}
+export default async function Page({searchParams}){
+ if(enabled()){return <Admin query={await searchParams}/>;}
 
   const demo=demoEnabled();
   const view=demo?{username:"Demonstração",ownerConfigured:false,applications:[{id:"demo-1",shopName:"Amora Cosméticos",contactName:"Comerciante fictício",username:"demo",phone:"Não aplicável",email:"demo@example.test",createdAt:"02/12/2026",status:"pending"}]}:await readAdminDashboard();
