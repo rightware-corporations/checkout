@@ -1,13 +1,16 @@
 "use client";
 import { useState } from "react";
 import { money } from "@/shared/money";
-export default function Checkout({ item, code }) {
+import MetaConsent from "./meta-consent";
+export default function Checkout({ item, code, pixel, mock=false }) {
   const [qty, setQty] = useState(1),
     [extra, setExtra] = useState(false);
+  const [consent,setConsent]=useState(false),[started,setStarted]=useState(false);
   const p = item,
     b = p.bump;
   return (
-    <form className="dc-card" action="/operar" method="post">
+    <div><form className="dc-card" action="/operar" method="post" onFocus={()=>setStarted(true)}>
+      <input type="hidden" name="metaConsent" value={consent?"yes":"no"}/>
       <input type="hidden" name="op" value="buy" />
       <input type="hidden" name="id" value={p.id} />
       <input type="hidden" name="code" value={code} />
@@ -73,6 +76,6 @@ export default function Checkout({ item, code }) {
         Total {money(qty * p.price + p.delivery + (extra ? b.price : 0))}
       </strong>
       <button>Confirmar pedido</button>
-    </form>
+    </form><MetaConsent pixel={pixel} mock={mock} onConsent={setConsent} started={started}/></div>
   );
 }

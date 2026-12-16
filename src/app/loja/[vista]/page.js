@@ -1,5 +1,6 @@
 import {Inbox} from "@/frontend/commercial/desk";
 import {productOptions,preferences,reportDays,commercialMetrics} from "@/backend/commercial/r19.mjs";
+import {metaDiagnostics} from "@/backend/commercial/meta-events.mjs";
 import {metaSettings,productMeta} from "@/backend/commercial/meta.mjs";
 import { redirect, notFound } from "next/navigation";
 import { enabled, principal, store } from "@/backend/commercial/runtime";
@@ -445,7 +446,8 @@ function MetaSettings({db,a}) {
     <p>O domínio partilhado da ORDERX é gerido pela plataforma. A verificação DNS é efectuada pelo titular autorizado do domínio na Meta. O estado externo não foi verificado.</p>
     <h3>Diagnóstico</h3>
     <p>{process.env.ORDERX_META_PIXEL_LAB==="1" ? "Modo experimental disponível; confirma os eventos no Meta Events Manager." : "Envio externo desactivado nesta instalação."}</p>
-    <p>Não comunica vendas ou pagamentos. O checkout continua funcional sem rastreamento.</p>
+    <p>Conversões registadas localmente; não existe envio CAPI activo. O checkout continua funcional sem rastreamento.</p>
+    {metaDiagnostics(db,a.shop).map(x=><p key={x.event_name}>{x.event_name}: {x.n} evento(s) locais</p>)}
   </section>;
 }
 export default async function Page({ params, searchParams }) {

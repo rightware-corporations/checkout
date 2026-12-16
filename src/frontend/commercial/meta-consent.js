@@ -1,5 +1,5 @@
 "use client";
-import {useState} from "react";
+import {useState,useEffect,useRef} from "react";
 import {validPixelId} from "@/backend/commercial/meta.mjs";
 // Experimental isolated frame: third-party script must never see the buyer form.
 // The sandbox has an opaque origin and no access to the parent DOM or storage.
@@ -15,15 +15,19 @@ if(${mock}){try{parent.document.body;window.__isolated=false}catch(e){window.__i
 fbq('init','${pixel}');
 fbq('trackSingle','${pixel}','PageView');
 fbq('trackSingle','${pixel}','ViewContent');
+let started=false;addEventListener('message',e=>{if(e.source===parent&&e.data==='orderx:initiate-checkout'&&!started){started=true;fbq('trackSingle','${pixel}','InitiateCheckout')}});
 </script></body></html>`;
 }
-export default function MetaConsent({pixel,mock=false}) {
+export default function MetaConsent({pixel,mock=false,onConsent,started=false}) {
   const [consent,setConsent]=useState(false);
+  const frame=useRef(null);
+  const sendStart=()=>{if(consent&&started)frame.current?.contentWindow?.postMessage("orderx:initiate-checkout","*")};
+  useEffect(sendStart,[consent,started]);
   if (!validPixelId(pixel)) return null;
   return <section className="dc-card" aria-label="Privacidade publicitária">
     <h2>Privacidade publicitária</h2>
-    <p>Com autorização, este checkout comunica eventos de visita à Meta. Podes encomendar sem aceitar.</p>
-    <button type="button" className="secondary" onClick={()=>setConsent(!consent)}>{consent?"Retirar autorização":"Autorizar medição publicitária"}</button>
-    {consent && <iframe title="Medição publicitária Meta" sandbox="allow-scripts" referrerPolicy="no-referrer" hidden srcDoc={documentFor(pixel,mock)}/>}
+    <p>Com autorização, este checkout pode medir visitas, início do checkout, encomendas e vendas conciliadas. Podes encomendar sem aceitar. A instalação de teste não envia conversões reais.</p>
+    <button type="button" className="secondary" onClick={()=>{setConsent(!consent);onConsent?.(!consent)}}>{consent?"Retirar autorização":"Autorizar medição publicitária"}</button>
+    {consent && <iframe ref={frame} onLoad={sendStart} title="Medição publicitária Meta" sandbox="allow-scripts" referrerPolicy="no-referrer" hidden srcDoc={documentFor(pixel,mock)}/>}
   </section>;
 }

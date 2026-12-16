@@ -4,7 +4,6 @@ import {offer,random} from "@/backend/commercial/core.mjs";
 import {Shell} from "@/frontend/commercial/common";
 import Checkout from "@/frontend/commercial/checkout";
 import {publicPixel,pixelLabMock} from "@/backend/commercial/meta.mjs";
-import MetaConsent from "@/frontend/commercial/meta-consent";
 import { validProductImage } from "@/shared/product-image.mjs";
 import { notFound } from "next/navigation";
 import { randomUUID } from "node:crypto";
@@ -24,7 +23,7 @@ export default async function Page({ params, searchParams }) {
  const {id,name,price,stock,delivery,revision,bump}=product;
  return <Shell publicSale title={product.storeName}><div className="dc-split">
  <article className="dc-card"><ProductPhoto image={product.image} name={name}/><h2>{product.headline||name}</h2>{product.headline&&<p>{name}</p>}<p>{product.checkout_description||product.description}</p>{product.prior_price!=null&&<p><del>{money(product.prior_price)}</del> · Poupa {money(product.prior_price-price)}</p>}<strong>{money(price)}</strong>{product.whatsapp&&<p><a href={"https://wa.me/258"+product.whatsapp} rel="noreferrer noopener">Contactar loja pelo WhatsApp</a></p>}</article>
- <Checkout item={{id,price,delivery,revision,stock,bump}} code={random()}/></div><MetaConsent pixel={publicPixel(store(),product.shop,process.env,product.id)} mock={pixelLabMock()}/></Shell>;
+ <Checkout item={{id,price,delivery,revision,stock,bump}} code={random()} pixel={publicPixel(store(),product.shop,process.env,product.id)} mock={pixelLabMock()}/></div></Shell>;
 }
 
   const { slug } = await params,

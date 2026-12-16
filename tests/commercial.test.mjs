@@ -1,4 +1,5 @@
 import { test, after } from "node:test";
+import {recordMetaOrder,recordMetaPurchase,eventDraft} from "../src/backend/commercial/meta-events.mjs";
 import {metaSettings,publicPixel,parseMetaSettings,productMeta,pixelLabMock} from "../src/backend/commercial/meta.mjs";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -292,4 +293,30 @@ test("R19 promotional price, checkout options and store preferences remain tenan
  mutate(db,a.token,{op:"storePreferences",name:"Loja actualizada",phone:"840000000",stockAlert:"yes"});
  assert.equal(one(db,"SELECT name FROM shops WHERE id=?",a.shop).name,"Loja actualizada");
  assert.equal(one(db,"SELECT order_alert FROM commercial_store_preferences WHERE shop=?",a.shop).order_alert,0);
+});
+
+test("R19 Meta event ledger distinguishes orders and settled purchases, with stable IDs",async()=>{
+ const a=await tenant("r19-events-a","premium","697"),b=await tenant("r19-events-b","basic","237"),x=add(a);
+ const env={ORDERX_META_PIXEL_LAB:"mock",ORDERX_ORIGIN:"http://127.0.0.1:3467"};
+ mutate(db,a.token,{op:"productMetaSettings",id:x,mode:"custom",pixel:"333333333333333"});
+ const ref=buy(db,order(x));
+ assert.equal(recordMetaOrder(db,a.shop,ref,"no",env),0);
+ assert.equal(recordMetaOrder(db,b.shop,ref,"yes",env),0);
+ assert.equal(recordMetaOrder(db,a.shop,ref,"yes",env),1);
+ assert.equal(recordMetaOrder(db,a.shop,ref,"yes",env),0);
+ assert.equal(recordMetaPurchase(db,a.shop,ref,env),0);
+ const row=one(db,"SELECT * FROM commercial_meta_events WHERE shop=? AND order_id=?",a.shop,ref);
+ assert.equal(row.event_name,"OrderPlaced");
+ assert.equal(eventDraft(row,"https://store.example.com").custom_data.value,250);
+ assert.equal(eventDraft(row,"https://store.example.com").event_id,row.event_id);
+ // Use the authorised order state machine and actual collection service.
+ for(const state of ["Confirmado","Em entrega","Entregue"]) mutate(db,a.token,{op:"state",id:ref,state});
+ const {recordCollection}=await import("../src/backend/commercial/collections.mjs");
+ recordCollection(db,a.token,{id:ref,operation:random(),revision:"0",kind:"declare",amount:"250",reason:"QA",confirm:"yes"});
+ assert.equal(recordMetaPurchase(db,a.shop,ref,env),0);
+ const prior=one(db,"SELECT id FROM commercial_collection_events WHERE shop=? AND order_id=?",a.shop,ref).id;
+ recordCollection(db,a.token,{id:ref,operation:random(),revision:String(prior),kind:"check",amount:"250",reason:"QA",confirm:"yes"});
+ assert.equal(recordMetaPurchase(db,a.shop,ref,env),1);
+ assert.equal(recordMetaPurchase(db,a.shop,ref,env),0);
+ assert.equal(one(db,"SELECT count(*) n FROM commercial_meta_events WHERE shop=? AND order_id=?",a.shop,ref).n,2);
 });

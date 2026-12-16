@@ -1,5 +1,6 @@
 // Manual cash declaration and reconciliation. No payment processing.
 import { all, one, Rule, session, tx } from "./core.mjs";
+import {recordMetaPurchase} from "./meta-events.mjs";
 const unavailable=()=>new Rule("Cobrança indisponível. Actualiza a página e verifica os dados.");
 function assert(ok){if(!ok)throw unavailable();}
 function actor(a){assert(a?.shop && ["owner","finance"].includes(a.role));return a;}
@@ -50,6 +51,7 @@ export function recordCollection(db,token,f){
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run(a.shop,order.id,f.operation,revision,f.kind,order.amount,declared,counted,status,reason,a.id,Date.now());
     db.prepare("INSERT INTO commercial_audit(event,actor,shop,target,created) VALUES(?,?,?,?,?)")
       .run("collection_"+f.kind,a.id,a.shop,order.id,Date.now());
+    if(status==="settled")recordMetaPurchase(db,a.shop,order.id);
     return {status};
   });
 }

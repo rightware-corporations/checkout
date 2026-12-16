@@ -1,6 +1,7 @@
 import {schema,deskViews,command} from "./desk.mjs";
 import {metaSchema, parseMetaSettings, parseProductMeta, pixelAvailable} from "./meta.mjs";
 import {r19Schema,productOptions,writeProductOptions} from "./r19.mjs";
+import {metaEventSchema,recordMetaOrder} from "./meta-events.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { isAbsolute } from "node:path";
 import { existsSync } from "node:fs";
@@ -207,6 +208,7 @@ export function openStore(path, init = false) {
           ((status='settled' AND expected=declared AND declared=counted) OR
            (status='divergence' AND (expected<>declared OR declared<>counted))))));
     CREATE INDEX IF NOT EXISTS commercial_collection_history ON commercial_collection_events(shop,order_id,id DESC);
+    ${metaEventSchema}
     CREATE TABLE IF NOT EXISTS commercial_audit(
       id INTEGER PRIMARY KEY, event TEXT NOT NULL, actor TEXT, shop TEXT,
       target TEXT NOT NULL, created INTEGER NOT NULL);
@@ -927,6 +929,7 @@ export function buy(db, f) {
     recordMovement(db, p.shop, p.id, "sale", -qty, null, ref);
     if (extra) recordMovement(db, p.shop, extra.id, "sale", -1, null, ref);
     recordAudit(db, "order_created", null, p.shop, ref);
+    recordMetaOrder(db,p.shop,ref,f.metaConsent);
     return ref;
   });
 }
