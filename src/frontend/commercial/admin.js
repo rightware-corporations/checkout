@@ -1,10 +1,14 @@
 import { redirect } from "next/navigation";
 import { principal, store } from "@/backend/commercial/runtime";
-import { all, one, usage } from "@/backend/commercial/core.mjs";
+import { all, usage } from "@/backend/commercial/core.mjs";
 import { money } from "@/shared/money";
 import { plans } from "@/shared/subscriptions.mjs";
-import { Shell, Form, Field, Plan } from "./common";
+import { Form, Field, Plan } from "./common";
 import { recoveryEnabled } from "@/backend/commercial/recovery-delivery";
+import { adminOverview } from "@/backend/commercial/admin-overview.mjs";
+import { roles } from "@/backend/commercial/core.mjs";
+import { SupportLink } from "@/frontend/components/support-link";
+import "./admin-dashboard.css";
 const status = {
   pending: "Pendente",
   approved: "A activar",
@@ -23,18 +27,39 @@ export async function Admin() {
       db,
       "SELECT s.*,a.email FROM shops s JOIN accounts a ON a.shop=s.id AND a.role='owner' ORDER BY s.created DESC",
     );
-  const income = one(
-    db,
-    "SELECT coalesce(sum(amount),0) n FROM payments WHERE strftime('%Y-%m',paid/1000,'unixepoch','+2 hours')=strftime('%Y-%m','now','+2 hours')",
-  ).n;
+  const data = adminOverview(db,a);
+  const {counts, income} = data;
+  const nav = [["overview","Visão geral"],["shops","Lojas e adesões"],["accounts","Utilizadores"],["subscriptions","Subscrições"],["payments","Pagamentos"],["plans","Planos"],["audit","Auditoria"],["support","Suporte"]];
+  const metrics = [["Lojas activas",counts.active],["Adesões pendentes",counts.pending],["Recebido este mês",money(income)],["A expirar em 7 dias",counts.expiring],["Utilizadores",data.accountCount],["Pedidos este mês",data.orders]];
+  const max = Math.max(1,...data.trend.map(x=>x.amount));
   return (
-    <Shell title="Administração" account={a.email}>
-      <p>
-        {shops.length} lojas · Recebido este mês{" "}
-        <strong>{money(income)}</strong>
-      </p>
-      {recoveryEnabled() && <p><a href="/admin/recuperacao">Recuperação de contas</a></p>}
-      <div className="dc-grid">
+    <div className="ox-control">
+      <aside className="ox-control-nav">
+        <a href="/" aria-label="ORDERX início"><img src="/brand/negativo.svg" alt="ORDERX" width="132"/></a>
+        <small>CENTRO ADMINISTRATIVO</small>
+        <nav aria-label="Módulos administrativos">{nav.map(([id,label])=><a key={id} href={"#"+id}>{label}</a>)}</nav>
+        <div className="ox-control-account"><span>{a.email}</span><Form op="logout"><button>Sair</button></Form></div>
+      </aside>
+      <main className="ox-control-main">
+        <header className="ox-control-header"><span>Plataforma / Administração</span><strong>Administrador</strong></header>
+        <section id="overview" aria-labelledby="ox-overview-title">
+          <p className="ox-control-eyebrow">CENTRO DE CONTROLO</p>
+          <h1 id="ox-overview-title">Administração</h1>
+          <p>Visão global das lojas, subscrições e operações da plataforma.</p>
+          <div className="ox-control-metrics">{metrics.map(([label,value])=><div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
+          <div className="ox-control-grid">
+            <section className="ox-control-panel"><h2>Recebimentos de subscrições</h2><p>Últimos seis meses · valores registados manualmente</p>
+              <div className="ox-control-bars">{data.trend.map(x=><div key={x.key}><span>{x.key}</span><div className="ox-control-track"><div style={{width:(x.amount/max*100)+"%"}}/></div><strong>{money(x.amount)}</strong></div>)}</div>
+            </section>
+            <section className="ox-control-panel"><h2>Distribuição de planos</h2><p>Subscrições actualmente válidas</p>
+              {data.distribution.map(x=><div className="ox-control-distribution" key={x.key}><span>{plans[x.key].name}</span><strong>{x.n}</strong><div className="ox-control-track"><div style={{width:(counts.active?x.n/counts.active*100:0)+"%"}}/></div></div>)}
+              <p>{counts.suspended} suspensas · {counts.expired} expiradas · {counts.approved} a activar</p>
+            </section>
+          </div>
+        </section>
+        <section id="shops"><div className="ox-control-section"><div><h2>Lojas e adesões</h2><p>{counts.total} lojas registadas. Aprovação, activação e gestão de acesso.</p></div></div>
+          {!shops.length&&<p className="ox-control-panel">Ainda não existem lojas registadas.</p>}
+          <div className="ox-control-shops">
         {shops.map((s) => {
           const u = usage(db, s.id);
           const action = (op, title) => (
@@ -119,7 +144,32 @@ export async function Admin() {
             </article>
           );
         })}
-      </div>
-    </Shell>
+          </div>
+        </section>
+        <section id="accounts"><h2>Utilizadores</h2><p>Últimos dados apresentados: até 100 contas. A gestão de colaboradores permanece com o proprietário.</p>
+          <DataTable heads={["E-mail","Loja","Função","Estado"]} rows={data.accounts.map(x=>[x.email,x.shop||"Plataforma",roles[x.role]||"Administrador",x.disabled?"Revogada":x.ready?"Activa":"Por activar"])} />
+        </section>
+        <section id="subscriptions"><h2>Subscrições</h2><p>Até 100 lojas activadas, ordenadas por validade. As alterações são efectuadas na ficha da loja.</p>
+          <DataTable heads={["Loja","Plano","Validade","Estado"]} rows={data.subscriptions.map(x=>[x.name,plans[x.plan].name,date(x.until_ms),x.blocked?"Suspensa":x.until_ms>Date.now()?"Válida":"Expirada"])} />
+          <a href="#shops">Gerir subscrições nas lojas</a>
+        </section>
+        <section id="payments"><h2>Pagamentos</h2><p>Últimos 100 registos de subscrições. Não representa o volume de vendas das lojas.</p>
+          <DataTable heads={["Data","Loja","Plano","Referência","Valor"]} rows={data.payments.map(x=>[date(x.paid),x.shop,plans[x.plan]?.name||x.plan,x.reference,money(x.amount)])}/>
+          <a href="#shops">Registar pagamento na ficha da loja</a>
+        </section>
+        <section id="plans"><h2>Planos comerciais</h2><p>Condições em vigor. Alterações de preços e limites exigem uma revisão aprovada da configuração.</p>
+          <div className="ox-control-shops">{Object.entries(plans).map(([key,p])=><div className="ox-control-panel" key={key}><h3>{p.name}</h3><strong>{p.price} MT/mês</strong><p>{p.products===Infinity?"Produtos ilimitados":p.products+" produtos activos"} · {p.orders===Infinity?"Pedidos ilimitados":p.orders+" pedidos/mês"}</p><p>{p.bump?"Com":"Sem"} Order Bump</p></div>)}</div>
+        </section>
+        <section id="audit"><h2>Auditoria</h2><p>Últimos 50 eventos registados. Não inclui palavras-passe, códigos ou sessões.</p>
+          <DataTable heads={["Data","Evento","Utilizador","Loja"]} rows={data.audit.map(x=>[new Date(x.created).toLocaleString("pt-PT",{timeZone:"Africa/Maputo"}),x.event,x.email||"Sistema",x.shop||"Plataforma"])}/>
+        </section>
+        <section id="support"><h2>Suporte e recuperação</h2><div className="ox-control-panel"><SupportLink />{recoveryEnabled()?<p><a href="/admin/recuperacao">Recuperação de contas</a></p>:<p>Recuperação por canal externo não configurada neste ambiente.</p>}</div></section>
+        <footer>ORDERX · RIGHTWARE</footer>
+      </main>
+    </div>
   );
+}
+function DataTable({heads,rows}){
+  if(!rows.length)return <p className="ox-control-panel">Sem registos disponíveis.</p>;
+  return <div className="ox-control-table"><table><thead><tr>{heads.map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={i}>{row.map((value,j)=><td key={j} data-label={heads[j]}>{value}</td>)}</tr>)}</tbody></table></div>;
 }
