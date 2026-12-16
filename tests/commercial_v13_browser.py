@@ -247,6 +247,46 @@ def exercise():
     url=product(a,'Kit','500',True)
     shot(a,'catalogo')
     basic_url=product(b,'Boné','50')
+    # R19: use a disposable browser with all external requests intercepted.
+    goto(a,"/loja/configuracoes")
+    fill(a,pixel="123456789012345")
+    a.locator('input[name=enabled]').check()
+    click(a,"Guardar configuração")
+    a.get_by_text("Configurado — validação externa pendente").wait_for()
+    responsive_views(a,"owner-meta",[("configuracoes","/loja/configuracoes")])
+    goto(b,"/loja/configuracoes")
+    assert b.locator('input[name=pixel]').input_value()==""
+    meta=page(390)
+    requests=[]
+    def intercept(route):
+        u=route.request.url
+        if u.startswith(origin+"/"):
+            route.continue_()
+        elif u=="https://connect.facebook.net/en_US/fbevents.js":
+            requests.append(u)
+            route.fulfill(status=200,content_type="application/javascript",body="try{parent.document.body;window.__isolated=false}catch(e){window.__isolated=true}")
+        else:
+            requests.append(u)
+            route.abort()
+    meta.route("**/*",intercept)
+    meta.goto(basic_url)
+    assert meta.get_by_role("region",name="Privacidade publicitária").count()==0
+    meta.goto(url)
+    assert meta.locator("iframe").count()==0 and not requests
+    click(meta,"Autorizar medição publicitária")
+    meta.wait_for_function("document.querySelector('iframe')!==null")
+    frame=meta.locator("iframe").element_handle().content_frame()
+    frame.wait_for_function("window.__isolated===true")
+    assert requests==["https://connect.facebook.net/en_US/fbevents.js"],requests
+    assert frame.evaluate("fbq.queue.map(x=>Array.from(x))")==[
+        ["set","autoConfig",False,"123456789012345"],
+        ["init","123456789012345"],
+        ["trackSingle","123456789012345","PageView"],
+        ["trackSingle","123456789012345","ViewContent"]]
+    click(meta,"Retirar autorização")
+    assert meta.locator("iframe").count()==0
+    meta.context.close()
+    print("PASS R19 consent, tenant isolation and isolated mock Pixel; no real Meta calls",flush=True)
     buyer.goto(basic_url)
     assert buyer.locator("input[name=extra]").count()==0
     assert "Sérum" not in b.locator("main").inner_text()
@@ -368,7 +408,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as pw:
     env={**os.environ,'PORT':'3467','ORDERX_VOLUME':temp,'HOST_BIND':'127.0.0.1','ORDERX_COMMERCIAL':'1','ORDERX_ORIGIN':origin,'ORDERX_COMMERCIAL_DB':temp+'/shops.db'}
     for k in ('ORDERX_DEMO','VERCEL','ORDERX_VERCEL_PREVIEW_ONLY','ORDERX_ADMIN_EMAIL','ORDERX_ADMIN_PASSWORD'):env.pop(k,None)
     # Only test recovery screens and the uniform public response. No issue/delivery call.
-    env.update(ORDERX_RECOVERY_ENABLED="1",ORDERX_RECOVERY_DELIVERY_URL="https://example.invalid/orderx-lab",ORDERX_RECOVERY_DELIVERY_SECRET=secrets.token_hex(24))
+    env.update(ORDERX_META_PIXEL_LAB="1",ORDERX_RECOVERY_ENABLED="1",ORDERX_RECOVERY_DELIVERY_URL="https://example.invalid/orderx-lab",ORDERX_RECOVERY_DELIVERY_SECRET=secrets.token_hex(24))
     subprocess.run(['node','scripts/commercial-admin.mjs'],check=True,env={**env,'ORDERX_ADMIN_EMAIL':'admin@example.test','ORDERX_ADMIN_PASSWORD':password})
     browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/tmp/chromium'),args=['--no-sandbox','--disable-gpu'])
     start()
