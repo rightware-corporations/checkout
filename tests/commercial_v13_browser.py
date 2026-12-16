@@ -109,6 +109,7 @@ def product(p,name,price,extra=False):
     p.locator('summary').first.click()
     form=p.locator("details").first
     fill(form,name=name,price=price,stock="10",delivery="50")
+    if name=="Kit":fill(form,priorPrice="700",stockMin="3")
     if extra:
         form.locator("select").select_option(index=1)
         import base64
@@ -246,6 +247,12 @@ def exercise():
     product(a,'Sérum','150')
     url=product(a,'Kit','500',True)
     shot(a,'catalogo')
+    goto(a,"/loja/checkout")
+    kit=a.locator("article").filter(has=a.get_by_role("heading",name="Kit",exact=True))
+    fill(kit,headline="Kit especial",checkoutDescription="Oferta QA")
+    click(kit,"Guardar checkout")
+    a.get_by_role("heading",name="Meu Checkout").wait_for()
+    responsive_views(a,"owner-r19",[("checkout","/loja/checkout"),("stock","/loja/historico"),("relatorios","/loja/relatorios")])
     basic_url=product(b,'Boné','50')
     # R19: use a disposable browser with all external requests intercepted.
     goto(a,"/loja/configuracoes")
@@ -272,6 +279,8 @@ def exercise():
     meta.goto(basic_url)
     assert meta.get_by_role("region",name="Privacidade publicitária").count()==0
     meta.goto(url)
+    assert meta.get_by_role("heading",name="Kit especial").count()==1
+    assert meta.locator("del").count()==1
     assert meta.locator("iframe").count()==0 and not requests
     click(meta,"Autorizar medição publicitária")
     meta.wait_for_function("document.querySelector('iframe')!==null")
@@ -283,7 +292,11 @@ def exercise():
         ["init","123456789012345"],
         ["trackSingle","123456789012345","PageView"],
         ["trackSingle","123456789012345","ViewContent"]]
+    meta.locator('input[name="name"]').focus()
+    frame.wait_for_function("fbq.queue.some(x=>x[2]==='InitiateCheckout')")
+    assert meta.locator('input[name="metaConsent"]').input_value()=="yes"
     click(meta,"Retirar autorização")
+    assert meta.locator('input[name="metaConsent"]').input_value()=="no"
     assert meta.locator("iframe").count()==0
     goto(a,"/loja/produtos")
     kit=a.locator("article").filter(has=a.get_by_role("heading",name="Kit",exact=True))

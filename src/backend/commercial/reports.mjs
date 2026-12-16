@@ -42,8 +42,8 @@ export function exportCommercial(db,a,type) {
     rows=[["Produto","Stock","Estado"],...data.map(x=>[x.name,x.stock,x.active?"Activo":"Pausado"])];
   } else if(type==="movimentos") {
     data=movements(db,a,5001);
-    rows=[["Produto","Tipo","Variação","Saldo","Data Maputo","Pedido"],
-      ...data.map(x=>[x.name,x.kind,x.delta,x.balance,local(x.created),x.order_id])];
+    rows=[["Produto","Tipo","Variação","Saldo","Data Maputo","Pedido","Motivo"],
+      ...data.map(x=>[x.name,x.kind,x.delta,x.balance,local(x.created),x.order_id,x.reason])];
   } else throw new Rule("Tipo de exportação indisponível.");
   if(data.length>5000) throw new Rule("Exportação excede 5.000 registos. Contacta o suporte para um intervalo menor.");
   return serializeCsv(rows);

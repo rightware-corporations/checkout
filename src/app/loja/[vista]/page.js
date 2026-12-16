@@ -186,6 +186,7 @@ function Catalog({ a, db, active, plan }) {
             </div> : !owner && active && <details><summary>Comunicar diferença</summary>
               <Form op="reportCount" view="produtos" values={{id:p.id,expected:p.stock}}>
                 <Field name="counted" label="Contagem física" type="number" min="0" max="999999"/>
+                <Field name="reason" label="Motivo da diferença (opcional)" required={false} maxLength={240}/>
                 <button>Enviar contagem</button>
               </Form></details>}
             {owner && (active || !!p.active) && (
@@ -418,6 +419,12 @@ function StorePreferences({db,a}) {
       <label className="check"><input type="checkbox" name="stockAlert" value="yes" defaultChecked={!!p.stock_alert}/> Alertas de stock baixo</label>
       <button>Guardar dados da loja</button>
     </Form><p>Estas preferências não activam notificações push ou e-mail.</p>
+    <details><summary>Alterar palavra-passe</summary><Form op="changeOwnerPassword" view="configuracoes">
+      <Field name="currentPassword" label="Palavra-passe actual" type="password" autoComplete="current-password" maxLength={128}/>
+      <Field name="newPassword" label="Nova palavra-passe" type="password" autoComplete="new-password" minLength={12} maxLength={128}/>
+      <Field name="confirmPassword" label="Confirmar nova palavra-passe" type="password" autoComplete="new-password" minLength={12} maxLength={128}/>
+      <p>Todos os acessos desta conta serão terminados após a alteração.</p><button>Alterar palavra-passe</button>
+    </Form></details>
   </section>;
 }
 function Metrics({db,a,query,view}) {

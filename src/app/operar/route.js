@@ -14,6 +14,7 @@ import {
   pages,
   live,
   checkoutAttempt,
+  changeOwnerPassword,
 } from "@/backend/commercial/core.mjs";
 import { MAX_PHOTO_BYTES, MAX_PHOTO_REQUEST, normalizePhoto } from "@/backend/commercial/photos.mjs";
 import { attestRecoveryChannel, requestRecovery, issueRecovery, completeRecovery } from "@/backend/commercial/recovery.mjs";
@@ -169,6 +170,11 @@ export async function POST(request) {
     if (!a) return go("/entrar");
     const view = pages[a.role]?.includes(f.view) ? f.view : pages[a.role]?.[0];
     back = a.role === "admin" ? "/admin" : "/loja/" + view;
+    if (f.op === "changeOwnerPassword") {
+      back="/loja/configuracoes";
+      await changeOwnerPassword(db,token,f);
+      const res=go("/entrar");res.cookies.delete(cookie);return res;
+    }
     if (f.op === "collection") {
       back = a.role === "finance" ? "/loja/relatorios" : "/loja/operacoes";
       recordCollection(db, token, f);

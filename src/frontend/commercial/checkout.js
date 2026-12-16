@@ -11,6 +11,7 @@ export default function Checkout({ item, code, pixel, mock=false }) {
   return (
     <div><form className="dc-card" action="/operar" method="post" onFocus={()=>setStarted(true)}>
       <input type="hidden" name="metaConsent" value={consent?"yes":"no"}/>
+      <input type="hidden" name="metaPixel" value={consent?pixel||"":""}/>
       <input type="hidden" name="op" value="buy" />
       <input type="hidden" name="id" value={p.id} />
       <input type="hidden" name="code" value={code} />

@@ -1,5 +1,5 @@
 import {schema,deskViews,command} from "./desk.mjs";
-import {metaSchema, parseMetaSettings, parseProductMeta, pixelAvailable} from "./meta.mjs";
+import {metaSchema, parseMetaSettings, parseProductMeta, pixelAvailable, publicPixel} from "./meta.mjs";
 import {r19Schema,productOptions,writeProductOptions} from "./r19.mjs";
 import {metaEventSchema,recordMetaOrder} from "./meta-events.mjs";
 import { DatabaseSync } from "node:sqlite";
@@ -391,6 +391,24 @@ export async function login(db, f, old) {
     throw e;
   }
 }
+export async function changeOwnerPassword(db,token,f) {
+  const a=session(db,token);
+  check(a?.role==="owner","Operação indisponível.");
+  limit(db,"change-owner-password:"+a.id,6);
+  const account=one(db,"SELECT id,salt,secret FROM accounts WHERE id=?",a.id);
+  const old=await deriveKey(textPassword(f.currentPassword),account.salt);
+  check(timingSafeEqual(Buffer.from(old,"hex"),Buffer.from(account.secret,"hex")),"Palavra-passe actual incorrecta.");
+  check(f.newPassword===f.confirmPassword && f.newPassword!==f.currentPassword,"Confirma uma nova palavra-passe diferente.");
+  const [salt,key]=await password(f.newPassword);
+  return tx(db,()=>{
+    const current=session(db,token);
+    check(current?.role==="owner" && current.id===a.id && current.shop===a.shop);
+    check(run(db,"UPDATE accounts SET salt=?,secret=? WHERE id=? AND salt=? AND secret=?",salt,key,a.id,account.salt,account.secret).changes);
+    run(db,"DELETE FROM sessions WHERE account=?",a.id);
+    run(db,"DELETE FROM recovery_tokens WHERE account=?",a.id);
+    recordAudit(db,"owner_password_changed",a.id,a.shop,a.id);
+  });
+}
 function textPassword(value) {
   check(typeof value === "string" && value.length <= 128);
   return value;
@@ -649,8 +667,9 @@ export function mutate(db, token, f, photo = null) {
         check(a.role==="stock" && !pending);
         const counted=integer(f.counted,0,999999);
         check(counted!==p.stock && String(p.stock)===f.expected,"Confirma o saldo actual e indica uma contagem diferente.");
-        run(db,"INSERT INTO commercial_counts(shop,product,reporter,expected,counted,movement,created) VALUES(?,?,?,?,?,?,?)",
+        const count=run(db,"INSERT INTO commercial_counts(shop,product,reporter,expected,counted,movement,created) VALUES(?,?,?,?,?,?,?)",
           shop,id,a.id,p.stock,counted,movement,Date.now());
+        if(f.reason)run(db,"INSERT INTO commercial_count_reasons(count_id,reason) VALUES(?,?)",count.lastInsertRowid,text(f.reason,240));
       } else {
         check(owner && pending && String(pending.id)===f.countId);
         const approve=f.op==="approveCount";
@@ -929,7 +948,8 @@ export function buy(db, f) {
     recordMovement(db, p.shop, p.id, "sale", -qty, null, ref);
     if (extra) recordMovement(db, p.shop, extra.id, "sale", -1, null, ref);
     recordAudit(db, "order_created", null, p.shop, ref);
-    recordMetaOrder(db,p.shop,ref,f.metaConsent);
+    // Consent for one Pixel cannot be reused if the merchant changed the ID before submission.
+    if(f.metaPixel && f.metaPixel===publicPixel(db,p.shop,process.env,p.id)) recordMetaOrder(db,p.shop,ref,f.metaConsent);
     return ref;
   });
 }

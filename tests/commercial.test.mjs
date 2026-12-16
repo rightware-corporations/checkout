@@ -320,3 +320,16 @@ test("R19 Meta event ledger distinguishes orders and settled purchases, with sta
  assert.equal(recordMetaPurchase(db,a.shop,ref,env),0);
  assert.equal(one(db,"SELECT count(*) n FROM commercial_meta_events WHERE shop=? AND order_id=?",a.shop,ref).n,2);
 });
+
+test("R19 owner password change checks old credential and revokes every old session",async()=>{
+ const a=await tenant("r19-password","basic","237");
+ const {changeOwnerPassword}=await import("../src/backend/commercial/core.mjs");
+ const other=(await login(db,{email:a.email,password})).token;
+ const next=random();
+ await assert.rejects(changeOwnerPassword(db,a.token,{currentPassword:"wrong",newPassword:next,confirmPassword:next}),Rule);
+ await changeOwnerPassword(db,a.token,{currentPassword:password,newPassword:next,confirmPassword:next});
+ assert.equal(session(db,a.token),null);
+ assert.equal(session(db,other),null);
+ await assert.rejects(login(db,{email:a.email,password}),Rule);
+ assert.equal((await login(db,{email:a.email,password:next})).user.shop,a.shop);
+});
