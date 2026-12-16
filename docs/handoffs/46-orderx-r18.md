@@ -10,4 +10,5 @@ Para demonstrar a oferta opcional, criar dois produtos activos na mesma loja Pre
 
 Sem alterações de base, autenticação, preços ou permissões. Não foram usadas as credenciais da captura na Railway. Sem deploy. Aplicam-se as restrições de apresentação privada e de actualização documentadas em 44 e 45. Substituir as credenciais temporárias partilhadas antes de uso externo.
 
-Build de produção e testes de selecção dos planos aprovados. Regressão integrada em curso.
+## Fecho local
+SHA 0c49387e9d8e4c2d968ad57a5fd1184058801b16. Nove ficheiros relidos no GitHub e idênticos à cópia de laboratório. Node 24, build de produção e 265/265 testes PASS. Chromium PASS em 174 combinações e seis capturas adicionais da secção de planos. 209 PNG no total, revisão visual por amostragem. Verificados preços, selecção dos três planos, parâmetros inválidos e repetidos, ausência de complemento no Básico e oferta desmarcada no Premium, compra com complemento, isolamento, reinício e restauro. Escala verificado na tabela e no registo, sem compra dedicada. Logs em docs/evidence/orderx-r18. GO para revisão privada fictícia. NO-GO para abertura comercial. Sem actualização da VEXEL ou Railway.
