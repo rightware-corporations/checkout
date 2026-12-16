@@ -268,7 +268,7 @@ def exercise():
         else:
             requests.append(u)
             route.abort()
-    meta.route("**/*",intercept)
+    meta.context.route("**/*",intercept)
     meta.goto(basic_url)
     assert meta.get_by_role("region",name="Privacidade publicitária").count()==0
     meta.goto(url)
@@ -277,7 +277,7 @@ def exercise():
     meta.wait_for_function("document.querySelector('iframe')!==null")
     frame=meta.locator("iframe").element_handle().content_frame()
     frame.wait_for_function("window.__isolated===true")
-    assert requests==["https://connect.facebook.net/en_US/fbevents.js"],requests
+    assert not requests,requests
     assert frame.evaluate("fbq.queue.map(x=>Array.from(x))")==[
         ["set","autoConfig",False,"123456789012345"],
         ["init","123456789012345"],
@@ -285,8 +285,24 @@ def exercise():
         ["trackSingle","123456789012345","ViewContent"]]
     click(meta,"Retirar autorização")
     assert meta.locator("iframe").count()==0
+    goto(a,"/loja/produtos")
+    kit=a.locator("article").filter(has=a.get_by_role("heading",name="Kit",exact=True))
+    kit.get_by_text("Pixel deste produto",exact=True).click()
+    fill(kit,mode="custom",pixel="222222222222222")
+    click(kit,"Guardar Pixel do produto")
+    meta.goto(url)
+    click(meta,"Autorizar medição publicitária")
+    frame=meta.locator("iframe").element_handle().content_frame()
+    frame.wait_for_function("window.__isolated===true")
+    assert frame.evaluate("fbq.queue.map(x=>Array.from(x))")[1]==["init","222222222222222"]
+    assert not requests,requests
     meta.context.close()
-    print("PASS R19 consent, tenant isolation and isolated mock Pixel; no real Meta calls",flush=True)
+    goto(a,"/loja/produtos")
+    kit=a.locator("article").filter(has=a.get_by_role("heading",name="Kit",exact=True))
+    kit.get_by_text("Pixel deste produto",exact=True).click()
+    fill(kit,mode="inherit",pixel="")
+    click(kit,"Guardar Pixel do produto")
+    print("PASS R19 consent, tenant isolation, per-product override and isolated mock Pixel; no real Meta calls",flush=True)
     buyer.goto(basic_url)
     assert buyer.locator("input[name=extra]").count()==0
     assert "Sérum" not in b.locator("main").inner_text()
@@ -408,7 +424,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as pw:
     env={**os.environ,'PORT':'3467','ORDERX_VOLUME':temp,'HOST_BIND':'127.0.0.1','ORDERX_COMMERCIAL':'1','ORDERX_ORIGIN':origin,'ORDERX_COMMERCIAL_DB':temp+'/shops.db'}
     for k in ('ORDERX_DEMO','VERCEL','ORDERX_VERCEL_PREVIEW_ONLY','ORDERX_ADMIN_EMAIL','ORDERX_ADMIN_PASSWORD'):env.pop(k,None)
     # Only test recovery screens and the uniform public response. No issue/delivery call.
-    env.update(ORDERX_META_PIXEL_LAB="1",ORDERX_RECOVERY_ENABLED="1",ORDERX_RECOVERY_DELIVERY_URL="https://example.invalid/orderx-lab",ORDERX_RECOVERY_DELIVERY_SECRET=secrets.token_hex(24))
+    env.update(ORDERX_META_PIXEL_LAB="mock",ORDERX_RECOVERY_ENABLED="1",ORDERX_RECOVERY_DELIVERY_URL="https://example.invalid/orderx-lab",ORDERX_RECOVERY_DELIVERY_SECRET=secrets.token_hex(24))
     subprocess.run(['node','scripts/commercial-admin.mjs'],check=True,env={**env,'ORDERX_ADMIN_EMAIL':'admin@example.test','ORDERX_ADMIN_PASSWORD':password})
     browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/tmp/chromium'),args=['--no-sandbox','--disable-gpu'])
     start()

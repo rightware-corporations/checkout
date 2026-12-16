@@ -1,5 +1,5 @@
 import {schema,deskViews,command} from "./desk.mjs";
-import {metaSchema, parseMetaSettings} from "./meta.mjs";
+import {metaSchema, parseMetaSettings, parseProductMeta, pixelAvailable} from "./meta.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { isAbsolute } from "node:path";
 import { existsSync } from "node:fs";
@@ -502,9 +502,22 @@ export function mutate(db, token, f, photo = null) {
       check(a.role === "owner" && live(a.store));
       const settings = parseMetaSettings(f);
       check(settings, "Indica um Pixel ID numérico válido e confirma a configuração.");
-      check(!settings.pixel || !one(db, "SELECT shop FROM commercial_meta_settings WHERE pixel_id=? AND shop<>?", settings.pixel, a.shop), "Pixel ID indisponível.");
+      check(pixelAvailable(db,a.shop,settings.pixel), "Pixel ID indisponível.");
       run(db, `INSERT INTO commercial_meta_settings(shop,pixel_id,enabled,updated) VALUES(?,?,?,?) ON CONFLICT(shop) DO UPDATE SET pixel_id=excluded.pixel_id,enabled=excluded.enabled,updated=excluded.updated`, a.shop, settings.pixel, settings.enabled, Date.now());
       recordAudit(db, "operation_metaSettings", a.id, a.shop, a.shop);
+      return;
+    }
+    if (f.op === "productMetaSettings") {
+      check(a.role === "owner" && live(a.store));
+      const id=text(f.id);
+      check(one(db,"SELECT id FROM products WHERE shop=? AND id=?",a.shop,id));
+      const settings=parseProductMeta(f);
+      check(settings,"Escolhe uma configuração de Pixel válida.");
+      check(pixelAvailable(db,a.shop,settings.pixel),"Pixel ID indisponível.");
+      if (settings.mode==="inherit") run(db,"DELETE FROM commercial_product_meta WHERE shop=? AND product=?",a.shop,id);
+      else run(db,`INSERT INTO commercial_product_meta(shop,product,mode,pixel_id,updated) VALUES(?,?,?,?,?)
+        ON CONFLICT(shop,product) DO UPDATE SET mode=excluded.mode,pixel_id=excluded.pixel_id,updated=excluded.updated`,a.shop,id,settings.mode,settings.pixel,Date.now());
+      recordAudit(db,"operation_productMetaSettings",a.id,a.shop,id);
       return;
     }
     if(Object.hasOwn(deskViews,f.op)) return command(db,a,f,phone,admin);

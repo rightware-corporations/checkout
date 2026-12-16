@@ -1,5 +1,5 @@
 import { test, after } from "node:test";
-import {metaSettings,publicPixel,parseMetaSettings} from "../src/backend/commercial/meta.mjs";
+import {metaSettings,publicPixel,parseMetaSettings,productMeta,pixelLabMock} from "../src/backend/commercial/meta.mjs";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -242,4 +242,34 @@ test("R19 Meta defaults off, validates numeric IDs, isolates tenants and rejects
   assert.equal(publicPixel(db,a.shop,{ORDERX_META_PIXEL_LAB:"1"}),null);
   mutate(db,a.token,{op:"metaSettings",pixel:""});
   assert.equal(metaSettings(db,a.shop).pixel,null);
+});
+
+test("R19 per-product Pixel precedence, tenant isolation and opt-out", async () => {
+  const a=await tenant("pixel-shop-a","premium","697"), b=await tenant("pixel-shop-b","basic","237");
+  const x=add(a), y=add(a), z=add(b), env={ORDERX_META_PIXEL_LAB:"1"};
+  const mock={ORDERX_META_PIXEL_LAB:"mock",ORDERX_ORIGIN:"http://127.0.0.1:3467"};
+  assert.equal(pixelLabMock(mock),true);
+  assert.equal(pixelLabMock({...mock,ORDERX_ORIGIN:"https://orderx.example.com"}),false);
+  mutate(db,a.token,{op:"metaSettings",pixel:"111111111111111",enabled:"yes"});
+  assert.equal(publicPixel(db,a.shop,env,x),"111111111111111");
+  const custom={op:"productMetaSettings",id:x,mode:"custom",pixel:"222222222222222"};
+  mutate(db,a.token,custom);
+  assert.equal(publicPixel(db,a.shop,env,x),"222222222222222");
+  assert.equal(publicPixel(db,a.shop,mock,x),"222222222222222");
+  assert.equal(publicPixel(db,a.shop,env,y),"111111111111111");
+  assert.equal(publicPixel(db,b.shop,env,z),null);
+  assert.throws(()=>mutate(db,b.token,custom),Rule);
+  assert.throws(()=>mutate(db,b.token,{...custom,id:z}),Rule);
+  assert.throws(()=>mutate(db,b.token,{op:"metaSettings",pixel:custom.pixel,enabled:"yes"}),Rule);
+  assert.throws(()=>mutate(db,admin,custom),Rule);
+  mutate(db,a.token,{...custom,id:y});
+  assert.equal(publicPixel(db,a.shop,env,y),custom.pixel);
+  mutate(db,a.token,{...custom,mode:"off",pixel:""});
+  assert.equal(publicPixel(db,a.shop,env,x),null);
+  mutate(db,a.token,{...custom,mode:"inherit",pixel:""});
+  assert.equal(productMeta(db,a.shop,x).mode,"inherit");
+  assert.equal(publicPixel(db,a.shop,env,x),"111111111111111");
+  mutate(db,a.token,{op:"metaSettings",pixel:""});
+  assert.equal(publicPixel(db,a.shop,env,x),null);
+  assert.equal(publicPixel(db,a.shop,env,y),custom.pixel);
 });

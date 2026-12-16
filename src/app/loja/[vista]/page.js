@@ -1,5 +1,5 @@
 import {Inbox} from "@/frontend/commercial/desk";
-import {metaSettings} from "@/backend/commercial/meta.mjs";
+import {metaSettings,productMeta} from "@/backend/commercial/meta.mjs";
 import { redirect, notFound } from "next/navigation";
 import { enabled, principal, store } from "@/backend/commercial/runtime";
 import {
@@ -98,6 +98,19 @@ function ProductForm({ products, plan, p }) {
   );
 }
 
+function ProductPixel({db,shop,product}) {
+  const m=productMeta(db,shop,product);
+  return <Form op="productMetaSettings" view="produtos" values={{id:product}}>
+    <label>Rastreamento deste checkout<select name="mode" defaultValue={m.mode}>
+      <option value="inherit">Utilizar Pixel geral da loja</option>
+      <option value="custom">Pixel específico do produto</option>
+      <option value="off">Sem rastreamento</option>
+    </select></label>
+    <Field name="pixel" label="Meta Pixel ID do produto" inputMode="numeric" pattern="[1-9][0-9]{4,31}" maxLength={32} required={false} defaultValue={m.pixel || ""}/>
+    <p>O Pixel específico substitui o da loja neste checkout. Só são enviados eventos após consentimento e validação da instalação.</p>
+    <button>Guardar Pixel do produto</button>
+  </Form>;
+}
 function Catalog({ a, db, active, plan }) {
   const owner = a.role === "owner";
   const products = all(
@@ -142,6 +155,7 @@ function Catalog({ a, db, active, plan }) {
                 <ProductForm p={p} products={products} plan={plan} />
               </details>
             )}
+            {owner && active && <details><summary>Pixel deste produto</summary><ProductPixel db={db} shop={a.shop} product={p.id}/></details>}
             {active && (
               <details>
                 <summary>Repor stock</summary>
@@ -381,7 +395,7 @@ function MetaSettings({db,a}) {
     <p role="status">{m.pixel ? (m.enabled ? "Configurado — validação externa pendente" : "Configurado — desactivado") : "Não configurado"}</p>
     <Form op="metaSettings" view="configuracoes">
       <Field name="pixel" label="Meta Pixel ID" inputMode="numeric" pattern="[1-9][0-9]{4,31}" maxLength={32} required={false} defaultValue={m.pixel || ""}/>
-      <label className="check"><input type="checkbox" name="enabled" value="yes" defaultChecked={!!m.enabled}/> Autorizar rastreamento mediante consentimento do comprador</label>
+      <label className="check"><input type="checkbox" name="enabled" value="yes" defaultChecked={!!m.enabled}/> Activar Pixel geral da loja mediante consentimento do comprador</label>
       <button>Guardar configuração</button>
     </Form>
     <h3>Verificação de domínio</h3>
