@@ -81,7 +81,7 @@ export function Shell({ title, children, account, nav, publicSale = false }) {
     </div>
   );
 }
-export function Access({ mode, recovery = false }) {
+export function Access({ mode, recovery = false, selectedPlan }) {
   const signup = mode === "register",
     activate = mode === "activate";
   return (
@@ -96,7 +96,8 @@ export function Access({ mode, recovery = false }) {
             <>
               <Field name="name" label="Nome da loja" />
               <Field name="phone" label="Telemóvel" type="tel" />
-              <Plan />
+              <Plan value={selectedPlan} />
+              <p>Consulta os limites e preços em <a href="/#planos">Planos e preços</a>. A subscrição é activada após confirmação manual do pagamento.</p>
             </>
           )}
           <Field

@@ -1,3 +1,4 @@
+import { plans } from "@/shared/subscriptions.mjs";
 import {enabled} from "@/backend/commercial/runtime";
 import {Access} from "@/frontend/commercial/common";
 import { registerMerchant } from "@/backend/onboarding/actions";
@@ -7,7 +8,7 @@ import { SubmitSplash } from "@/frontend/components/pending-splash";
 export const dynamic = "force-dynamic";
 export const metadata = {title:"Pedir adesão | ORDERX"};
 export default async function Page({searchParams}) {
- if(enabled()){return <Access mode="register"/>;}
+ if(enabled()){const {plano}=await searchParams;return <Access mode="register" selectedPlan={typeof plano==="string"&&Object.hasOwn(plans,plano)?plano:"basic"}/>;}
 
   const {estado}=await searchParams;
   return <AccessFrame title="Começa a organizar as tuas vendas." description="Solicita acesso à ORDERX. O administrador da instalação analisa o pedido antes de activar a conta da loja." eyebrow="ADESÃO DO COMERCIANTE">

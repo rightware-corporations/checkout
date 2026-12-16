@@ -1,7 +1,7 @@
 """Production build, disposable localhost only. Set CHROMIUM to a Chromium executable."""
 import os, secrets, tempfile, subprocess, re, time, urllib.request
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 origin="http://127.0.0.1:3467"
 password=secrets.token_hex(20)
@@ -124,6 +124,14 @@ def exercise():
     admin=page(1440)
     a,b,buyer=page(390),page(820),page(390)
     responsive_views(buyer,"public",[("landing","/"),("login","/entrar"),("registo","/registo"),("activar","/activar"),("recuperar","/recuperar"),("confirmar","/recuperar/confirmar")])
+    goto(buyer,"/")
+    for plan,price,key in (("Básico","237","basic"),("Premium","697","premium"),("Escala","1.237","scale")):
+        card=buyer.locator("#planos article").filter(has_text=plan)
+        expect(card).to_contain_text(price)
+        expect(card.get_by_role("link")).to_have_attribute("href","/registo?plano="+key)
+        card.get_by_role("link").click()
+        expect(buyer.locator("select[name=plan]")).to_have_value(key)
+        goto(buyer,"/")
     goto(buyer,"/recuperar")
     fill(buyer,email="unknown@example.test")
     click(buyer,"Pedir recuperação")
