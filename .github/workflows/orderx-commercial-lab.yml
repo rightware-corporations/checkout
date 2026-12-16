@@ -29,6 +29,10 @@ jobs:
           git rev-parse HEAD | tee evidence/sha.txt
           node --version | tee evidence/node.txt
           find node_modules/next/dist/docs -type f | sort > evidence/next-guides.txt
+          find node_modules/next/dist/docs -type f \
+            \( -name "route.mdx" -o -name "forms.mdx" -o -name "data-security.mdx" \) \
+            -exec sh -c 'for f do echo "GUIDE: $f"; sha256sum "$f"; cat "$f"; done' sh {} + > evidence/next-relevant-guides.txt
+          node -e 'console.log("sharp", require("sharp").versions.sharp)'
       - name: Unit tests
         run: |
           set -o pipefail

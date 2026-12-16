@@ -81,7 +81,7 @@ export function Shell({ title, children, account, nav, publicSale = false }) {
     </div>
   );
 }
-export function Access({ mode }) {
+export function Access({ mode, recovery = false }) {
   const signup = mode === "register",
     activate = mode === "activate";
   return (
@@ -131,6 +131,7 @@ export function Access({ mode }) {
             {signup ? "Pedir adesão" : activate ? "Activar conta" : "Entrar"}
           </button>
         </Form>
+        {mode === "login" && recovery && <a href="/recuperar">Esqueci-me da palavra-passe</a>}
         {mode !== "login" && <a href="/entrar">Entrar</a>}
         {!signup && <a href="/registo">Criar loja</a>}
         {!activate && <a href="/activar">Já tenho um código</a>}

@@ -11,7 +11,7 @@ function assert(ok) { if (!ok) throw denied(); }
 function eligible(db, a) {
   if (!a || a.disabled || !a.secret || a.role === "admin") return false;
   const s = one(db, "SELECT * FROM shops WHERE id=?", a.shop);
-  return s && !s.blocked && s.status === "active" && (a.role === "owner" || live(s));
+  return s && !s.blocked && s.status === "active" && (live(s) || ["owner","support","finance","courier"].includes(a.role));
 }
 function verified(db, a) {
   return eligible(db, a) && !!one(db,

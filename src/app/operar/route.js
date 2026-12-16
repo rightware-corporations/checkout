@@ -15,6 +15,8 @@ import {
   checkoutAttempt,
 } from "@/backend/commercial/core.mjs";
 import { MAX_PHOTO_BYTES, MAX_PHOTO_REQUEST, normalizePhoto } from "@/backend/commercial/photos.mjs";
+import { attestRecoveryChannel, requestRecovery, issueRecovery, completeRecovery } from "@/backend/commercial/recovery.mjs";
+import { recoveryEnabled, deliverRecovery } from "@/backend/commercial/recovery-delivery";
 const headers = { "Cache-Control": "private, no-store" };
 function message(title, body, path, status = 400) {
   const escaped = body
@@ -107,6 +109,37 @@ export async function POST(request) {
         path: "/",
       });
       return res;
+    }
+    if (["recovery-request","recovery-complete","recovery-attest","recovery-issue"].includes(f.op)) {
+      if (!recoveryEnabled()) return new Response(null, {status:404});
+      if (f.op === "recovery-request") {
+        back = "/recuperar";
+        requestRecovery(db, f.email);
+        return message("Pedido recebido",
+          "Se a conta for elegível, o suporte verificará a identidade pelo canal confirmado. Nenhum código é apresentado aqui.",
+          "/recuperar/confirmar", 200);
+      }
+      if (f.op === "recovery-complete") {
+        back = "/recuperar/confirmar";
+        try {
+          await completeRecovery(db, f);
+        } catch (e) {
+          if (e instanceof Rule) return message("Recuperação indisponível",
+            "Verifica os dados e a validade do código, ou contacta o suporte.", back);
+          throw e;
+        }
+        const res = go("/entrar?recuperada=1");
+        res.cookies.delete(cookie);
+        return res;
+      }
+      back = "/admin/recuperacao";
+      if (session(db, token)?.role !== "admin") return new Response(null, {status:403});
+      if (f.op === "recovery-attest") {
+        attestRecoveryChannel(db, token, f.account, f.email, f.confirm === "yes");
+      } else {
+        await issueRecovery(db, token, f.account, f.confirm === "yes", deliverRecovery);
+      }
+      return go(back);
     }
     if (f.op === "register") {
       back = "/registo";

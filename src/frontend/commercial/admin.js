@@ -4,6 +4,7 @@ import { all, one, usage } from "@/backend/commercial/core.mjs";
 import { money } from "@/shared/money";
 import { plans } from "@/shared/subscriptions.mjs";
 import { Shell, Form, Field, Plan } from "./common";
+import { recoveryEnabled } from "@/backend/commercial/recovery-delivery";
 const status = {
   pending: "Pendente",
   approved: "A activar",
@@ -32,6 +33,7 @@ export async function Admin() {
         {shops.length} lojas · Recebido este mês{" "}
         <strong>{money(income)}</strong>
       </p>
+      {recoveryEnabled() && <p><a href="/admin/recuperacao">Recuperação de contas</a></p>}
       <div className="dc-grid">
         {shops.map((s) => {
           const u = usage(db, s.id);

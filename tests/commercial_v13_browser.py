@@ -84,7 +84,10 @@ def product(p,name,price,extra=False):
     p.locator('summary').first.click()
     form=p.locator("details").first
     fill(form,name=name,price=price,stock="10",delivery="50")
-    if extra:form.locator("select").select_option(index=1)
+    if extra:
+        form.locator("select").select_option(index=1)
+        import base64
+        form.locator('input[type=file]').set_input_files({"name":"qa.png","mimeType":"image/png","buffer":base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lZkAAAAASUVORK5CYII=")})
     click(form,"Publicar produto")
     card=p.locator('article').filter(has_text=name).first
     card.get_by_role('heading',name=name,exact=True).wait_for()
@@ -106,6 +109,10 @@ def exercise():
     product(b,'Boné','50')
     assert "Sérum" not in b.locator("main").inner_text()
     buyer.goto(url)
+    buyer.locator('img[src^="/fotografia/"]').wait_for()
+    photo_url=buyer.locator('img[src^="/fotografia/"]').get_attribute("src")
+    response=buyer.request.get(origin+photo_url)
+    assert response.ok and response.headers["content-type"]=="image/webp"
     fill(buyer,qty="2",name="Teste",phone="840000001",city="Matola",province="Maputo",street="Rua de teste")
     buyer.locator('input[type=checkbox]').check()
     shot(buyer,"checkout")
@@ -174,6 +181,8 @@ def exercise():
     login(a,"amora@example.test")
     goto(a,"/loja/pedidos")
     assert "Entregue" in a.locator("article").inner_text()
+    buyer.goto(url)
+    assert buyer.request.get(origin+photo_url).ok
     shot(a,"restauro")
     assert not errors,errors
     print("PASS isolation, restart, suspension, logout, no console errors")
