@@ -26,8 +26,18 @@ def quiesce():
             p.goto("about:blank")
     assert not errors, errors
 def stop():
+    # Only the disposable localhost child is controlled here. Allow Next's
+    # graceful shutdown to finish; on timeout explicitly exercise crash recovery.
+    if proc.poll() is not None:
+        return
     proc.terminate()
-    proc.wait(timeout=10)
+    try:
+        proc.wait(timeout=35)
+        print("STOP graceful",flush=True)
+    except subprocess.TimeoutExpired:
+        print("STOP forced after graceful timeout (disposable test server)",flush=True)
+        proc.kill()
+        proc.wait(timeout=10)
 def page(w):
     ctx=browser.new_context(viewport={"width":w,"height":900},permissions=["clipboard-write","clipboard-read"])
     p=ctx.new_page()
