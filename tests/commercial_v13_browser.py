@@ -87,7 +87,7 @@ def product(p,name,price,extra=False):
     if extra:
         form.locator("select").select_option(index=1)
         import base64
-        form.locator('input[type=file]').set_input_files({"name":"qa.png","mimeType":"image/png","buffer":base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lZkAAAAASUVORK5CYII=")})
+        form.locator('input[type=file]').set_input_files({"name":"qa.png","mimeType":"image/png","buffer":base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAACAAAAAYCAIAAAAUMWhjAAAAJklEQVR4nGPUjZ3GQEvARFPTRy0YtWDUglELRi0YtWDUglELqAYAHFQBUA6DU5IAAAAASUVORK5CYII=")})
     click(form,"Publicar produto")
     card=p.locator('article').filter(has_text=name).first
     card.get_by_role('heading',name=name,exact=True).wait_for()
