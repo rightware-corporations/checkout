@@ -1,0 +1,40 @@
+APP f4047971213e714fa0da8f119d429619c64f0fbc
+✔ Stock revision opt-in is authorized, consistent and not exposed to attendance (2407.803305ms)
+ℹ tests 253
+ℹ suites 0
+ℹ pass 253
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 54965.783922
+Commercial database check OK
+PASS entrada
+PASS admin
+PASS catalogo
+PASS checkout
+PASS recibo
+PASS pedidos
+PASS estafeta
+PASS finance
+PASS support
+PASS stock
+Commercial database backup OK
+Commercial database restore OK
+Commercial database check OK
+PASS persistencia
+Commercial database check OK
+PASS restauro
+PASS isolation, restart, suspension, logout, no console errors
+PASS missing database
+PASS incompatible file
+PASS missing volume
+PASS outside configured volume
+PASS insecure remote origin
+PASS demo flag
+PASS bootstrap variable retained
+PASS /entrar guest entry no-store
+PASS /admin guest entry no-store
+PASS /loja/painel guest entry no-store
+PASS /colaborador guest entry no-store
+PASS /gestao guest entry no-store
