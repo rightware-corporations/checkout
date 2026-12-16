@@ -273,3 +273,23 @@ test("R19 per-product Pixel precedence, tenant isolation and opt-out", async () 
   assert.equal(publicPixel(db,a.shop,env,x),null);
   assert.equal(publicPixel(db,a.shop,env,y),custom.pixel);
 });
+
+test("R19 promotional price, checkout options and store preferences remain tenant scoped",async()=>{
+ const a=await tenant("r19-a","premium","697"),b=await tenant("r19-b","basic","237");
+ assert.throws(()=>mutate(db,a.token,{...product,priorPrice:"99"}),Rule);
+ mutate(db,a.token,{...product,priorPrice:"150",stockMin:"3"});
+ const id=one(db,"SELECT id FROM products WHERE shop=?",a.shop).id;
+ assert.equal(offer(db,id).prior_price,15000);
+ assert.equal(offer(db,id).price,10000);
+ assert.equal(offer(db,id).stock_min,3);
+ const f={op:"checkoutSettings",id,revision:"1",headline:"Oferta especial",checkoutDescription:"Descrição",whatsapp:"840000000"};
+ assert.throws(()=>mutate(db,b.token,f),Rule);
+ mutate(db,a.token,f);
+ assert.equal(offer(db,id).headline,"Oferta especial");
+ assert.equal(offer(db,id).revision,2);
+ const ref=buy(db,{...order(id),revision:"2"});
+ assert.equal(one(db,"SELECT amount FROM orders WHERE id=?",ref).amount,25000);
+ mutate(db,a.token,{op:"storePreferences",name:"Loja actualizada",phone:"840000000",stockAlert:"yes"});
+ assert.equal(one(db,"SELECT name FROM shops WHERE id=?",a.shop).name,"Loja actualizada");
+ assert.equal(one(db,"SELECT order_alert FROM commercial_store_preferences WHERE shop=?",a.shop).order_alert,0);
+});

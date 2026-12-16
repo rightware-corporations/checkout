@@ -51,9 +51,9 @@ export function Plan({ value }) {
     </label>
   );
 }
-export function Shell({ title, children, account, nav, publicSale = false }) {
+export function Shell({ title, children, account, nav, publicSale = false, merchant = false }) {
   return (
-    <div className="shop12 real13">
+    <div className={"shop12 real13"+(merchant?" merchant19":"")}>
       <header>
         <a href="/">
           <img src="/brand/positivo.svg" width="125" alt="ORDERX" />

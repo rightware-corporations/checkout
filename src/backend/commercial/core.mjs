@@ -1,5 +1,6 @@
 import {schema,deskViews,command} from "./desk.mjs";
 import {metaSchema, parseMetaSettings, parseProductMeta, pixelAvailable} from "./meta.mjs";
+import {r19Schema,productOptions,writeProductOptions} from "./r19.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { isAbsolute } from "node:path";
 import { existsSync } from "node:fs";
@@ -24,7 +25,7 @@ export const states = [
   "Cancelado",
 ];
 export const pages = {
-  owner: ["painel", "produtos", "pedidos", "equipa", "plano", "operacoes", "configuracoes"],
+  owner: ["painel", "produtos", "checkout", "pedidos", "relatorios", "historico", "plano", "configuracoes", "equipa", "operacoes"],
   support: ["pedidos"],
   stock: ["produtos", "historico"],
   finance: ["relatorios"],
@@ -151,6 +152,7 @@ export function openStore(path, init = false) {
   tx(db, () => db.exec(`
     ${schema}
     ${metaSchema}
+    ${r19Schema}
     CREATE TABLE IF NOT EXISTS commercial_counts(
       id INTEGER PRIMARY KEY, shop TEXT NOT NULL, product TEXT NOT NULL,
       reporter TEXT NOT NULL REFERENCES accounts(id), expected INTEGER NOT NULL,
@@ -520,6 +522,27 @@ export function mutate(db, token, f, photo = null) {
       recordAudit(db,"operation_productMetaSettings",a.id,a.shop,id);
       return;
     }
+    if (f.op==="storePreferences") {
+      check(a.role==="owner" && live(a.store));
+      check([undefined,"yes"].includes(f.orderAlert) && [undefined,"yes"].includes(f.stockAlert));
+      const name=text(f.name), mobile=phone(f.phone);
+      run(db,"UPDATE shops SET name=?,phone=? WHERE id=?",name,mobile,a.shop);
+      run(db,`INSERT INTO commercial_store_preferences(shop,order_alert,stock_alert) VALUES(?,?,?)
+        ON CONFLICT(shop) DO UPDATE SET order_alert=excluded.order_alert,stock_alert=excluded.stock_alert`,a.shop,f.orderAlert==="yes"?1:0,f.stockAlert==="yes"?1:0);
+      recordAudit(db,"operation_storePreferences",a.id,a.shop,a.shop);
+      return;
+    }
+    if (f.op==="checkoutSettings") {
+      check(a.role==="owner" && live(a.store));
+      const id=text(f.id), p=one(db,"SELECT revision FROM products WHERE shop=? AND id=?",a.shop,id);
+      check(p && p.revision===integer(f.revision,1,1e9),"Actualiza o produto antes de editar.");
+      const opts=productOptions(db,a.shop,id);
+      const optional=(v,max)=>v===undefined||v===""?"":text(v,max);
+      writeProductOptions(db,a.shop,id,{...opts,headline:optional(f.headline,120),checkout_description:optional(f.checkoutDescription,500),whatsapp:f.whatsapp?phone(f.whatsapp):""});
+      run(db,"UPDATE products SET revision=revision+1 WHERE shop=? AND id=?",a.shop,id);
+      recordAudit(db,"operation_checkoutSettings",a.id,a.shop,id);
+      return;
+    }
     if(Object.hasOwn(deskViews,f.op)) return command(db,a,f,phone,admin);
     const operations = ["approve","reopen","reject","suspend","resume","payment",
       "reportReturn","receiveReturn","denyReturn","reportCount","approveCount","denyCount","revoke","pause","invite","reissue","stock","publish","enable","edit","assign","state"];
@@ -652,6 +675,7 @@ export function mutate(db, token, f, photo = null) {
         ).changes,
       );
       recordMovement(db, shop, f.id, "replenishment", Number(f.units), a.id);
+      if (f.reason) run(db,"INSERT INTO commercial_stock_reasons(movement,reason) VALUES(?,?)",one(db,"SELECT max(id) AS id FROM commercial_stock_movements WHERE shop=? AND product=?",shop,f.id).id,text(f.reason,240));
       return;
     }
     if (["publish", "enable", "edit"].includes(f.op)) {
@@ -729,6 +753,11 @@ export function mutate(db, token, f, photo = null) {
           id,
           integer(f.stock, 1, 999999),
         );
+      const opts=productOptions(db,shop,id);
+      const prior=f.priorPrice===undefined?opts.prior_price:f.priorPrice===""?null:cents(f.priorPrice,1);
+      check(prior===null || prior>values[3],"O preço anterior deve ser superior ao preço actual.");
+      const minimum=f.stockMin===undefined?opts.stock_min:integer(f.stockMin,0,999999);
+      writeProductOptions(db,shop,id,{...opts,prior_price:prior,stock_min:minimum});
       if (f.op === "publish") recordMovement(db, shop, id, "opening", Number(f.stock), a.id);
       if (photo) run(db,
         "INSERT INTO product_photos(product,shop,bytes,width,height) VALUES(?,?,?,?,?) ON CONFLICT(product) DO UPDATE SET bytes=excluded.bytes,width=excluded.width,height=excluded.height",
@@ -813,7 +842,7 @@ export function offer(db, id) {
           p.shop,
         )
       : null;
-  return { ...p, bump: bump ? { ...bump } : null, storeName: s.name };
+  return { ...p, ...productOptions(db,p.shop,p.id), bump: bump ? { ...bump, prior_price:productOptions(db,p.shop,bump.id).prior_price } : null, storeName: s.name };
 }
 // HTTP boundary protection; not a substitute for a trusted ingress/IP limiter.
 export function checkoutAttempt(db, f) {

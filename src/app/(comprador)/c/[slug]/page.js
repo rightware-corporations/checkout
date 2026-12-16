@@ -23,7 +23,7 @@ export default async function Page({ params, searchParams }) {
  if(!product)notFound();
  const {id,name,price,stock,delivery,revision,bump}=product;
  return <Shell publicSale title={product.storeName}><div className="dc-split">
- <article className="dc-card"><ProductPhoto image={product.image} name={name}/><h2>{name}</h2><p>{product.description}</p><strong>{money(price)}</strong></article>
+ <article className="dc-card"><ProductPhoto image={product.image} name={name}/><h2>{product.headline||name}</h2>{product.headline&&<p>{name}</p>}<p>{product.checkout_description||product.description}</p>{product.prior_price!=null&&<p><del>{money(product.prior_price)}</del> · Poupa {money(product.prior_price-price)}</p>}<strong>{money(price)}</strong>{product.whatsapp&&<p><a href={"https://wa.me/258"+product.whatsapp} rel="noreferrer noopener">Contactar loja pelo WhatsApp</a></p>}</article>
  <Checkout item={{id,price,delivery,revision,stock,bump}} code={random()}/></div><MetaConsent pixel={publicPixel(store(),product.shop,process.env,product.id)} mock={pixelLabMock()}/></Shell>;
 }
 

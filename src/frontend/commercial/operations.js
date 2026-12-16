@@ -11,7 +11,7 @@ export function StockHistory({db,a}) {
     <p>Movimentos desde a abertura do histórico. Os saldos anteriores aparecem como saldo inicial.</p>
     <p><a href="/loja/exportar/stock">Exportar stock CSV</a> · <a href="/loja/exportar/movimentos">Exportar movimentos CSV</a></p>
     {!rows.length && <p>Sem movimentos.</p>}
-    {rows.map((m,i)=><p key={i}>{m.name} · {names[m.kind]} · {m.delta>0?"+":""}{m.delta} · saldo {m.balance} · {time(m.created)}</p>)}
+    {rows.map((m,i)=><p key={i}>{m.name} · {names[m.kind]} · {m.delta>0?"+":""}{m.delta} · saldo {m.balance} · {time(m.created)}{m.reason&&" · "+m.reason}</p>)}
   </section>;
 }
 const cashLabels={pending:"Por declarar",declared:"Por conferir",divergence:"Divergência",settled:"Conciliado"};

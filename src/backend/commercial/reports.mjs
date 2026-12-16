@@ -13,7 +13,7 @@ export function contacts(db,a) {
 }
 export function movements(db,a,limit=100) {
   authorize(a,["owner","stock"]);
-  return all(db,`SELECT p.name,m.kind,m.delta,m.balance,m.created,m.order_id
+  return all(db,`SELECT p.name,m.kind,m.delta,m.balance,m.created,m.order_id,CASE WHEN m.correction=0 THEN (SELECT reason FROM commercial_stock_reasons WHERE movement=m.position) ELSE (SELECT reason FROM commercial_count_reasons WHERE count_id=m.correction) END reason
     FROM (
       SELECT shop,product,kind,delta,balance,created,order_id,id AS position,0 AS correction FROM commercial_stock_movements WHERE shop=?
       UNION ALL

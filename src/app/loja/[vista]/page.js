@@ -1,4 +1,5 @@
 import {Inbox} from "@/frontend/commercial/desk";
+import {productOptions,preferences,reportDays,commercialMetrics} from "@/backend/commercial/r19.mjs";
 import {metaSettings,productMeta} from "@/backend/commercial/meta.mjs";
 import { redirect, notFound } from "next/navigation";
 import { enabled, principal, store } from "@/backend/commercial/runtime";
@@ -28,7 +29,8 @@ const labels = {
   relatorios: "Relatórios",
   entregas: "Entregas",
   operacoes: "Mais",
-  historico: "Histórico",
+  historico: "Gestão de stock",
+  checkout: "Meu Checkout",
   configuracoes: "Configurações",
 };
 
@@ -47,6 +49,8 @@ function ProductForm({ products, plan, p }) {
         inputMode="decimal"
         defaultValue={p && p.price / 100}
       />
+      <Field name="priorPrice" label="Preço anterior em MT (opcional)" required={false} inputMode="decimal" defaultValue={p?.prior_price!=null?p.prior_price/100:""}/>
+      <Field name="stockMin" label="Stock mínimo (alerta)" type="number" min="0" max="999999" defaultValue={p?.stock_min??0}/>
       <Field
         name="delivery"
         label="Entrega em MT"
@@ -118,7 +122,7 @@ function Catalog({ a, db, active, plan }) {
     `SELECT p.*, c.id countId,c.expected,c.counted FROM products p LEFT JOIN commercial_counts c
      ON c.shop=p.shop AND c.product=p.id AND c.decision IS NULL WHERE p.shop=? ORDER BY c.id IS NULL,p.rowid DESC`,
     a.shop,
-  );
+  ).map(p=>({...p,...productOptions(db,a.shop,p.id)}));
   return (
     <>
       {owner && active && (
@@ -140,9 +144,10 @@ function Catalog({ a, db, active, plan }) {
             )}
             <h2>{p.name}</h2>
             <p>
-              {money(p.price)} · {p.stock} em stock ·{" "}
+              {p.prior_price!=null&&<del>{money(p.prior_price)} </del>}{money(p.price)} · {p.stock} em stock ·{" "}
               {p.active ? "Activo" : "Pausado"}
             </p>
+            {p.stock_min>0&&p.stock<=p.stock_min&&<p className="dc-note">Stock baixo · mínimo {p.stock_min}</p>}
             {owner && active && !!p.active && p.stock > 0 && (
               <>
                 <Copy path={"/c/" + p.id} />
@@ -166,6 +171,7 @@ function Catalog({ a, db, active, plan }) {
                     type="number"
                     min="1"
                   />
+                  <Field name="reason" label="Motivo da reposição (opcional)" required={false} maxLength={240}/>
                   <button>Adicionar</button>
                 </Form>
               </details>
@@ -387,6 +393,43 @@ function Orders({ a, db, view, query }) {
   );
 }
 
+function CheckoutSettings({db,a,active}) {
+  const products=all(db,"SELECT id,name,active,stock,revision FROM products WHERE shop=? ORDER BY rowid DESC",a.shop);
+  return <><p>Personaliza e partilha o checkout de cada produto.</p>{!products.length&&<p>Cria primeiro um produto.</p>}
+  {products.map(p=>{const o=productOptions(db,a.shop,p.id);return <article className="dc-card" key={p.id}><h2>{p.name}</h2>
+    {p.active&&p.stock>0&&active&&<><Copy path={"/c/"+p.id}/><a href={"/c/"+p.id}>Ver checkout</a></>}
+    {active&&<><Form op="checkoutSettings" view="checkout" values={{id:p.id,revision:p.revision}}>
+      <Field name="headline" label="Título do checkout (opcional)" defaultValue={o.headline} maxLength={120} required={false}/>
+      <label>Descrição do checkout (opcional)<textarea name="checkoutDescription" maxLength={500} defaultValue={o.checkout_description}/></label>
+      <Field name="whatsapp" label="WhatsApp da loja para compradores (opcional)" type="tel" defaultValue={o.whatsapp} required={false}/>
+      <button>Guardar checkout</button>
+    </Form><details><summary>Pixel deste produto</summary><ProductPixel db={db} shop={a.shop} product={p.id}/></details></>}
+  </article>})}</>;
+}
+function StorePreferences({db,a}) {
+  const p=preferences(db,a.shop);
+  return <section className="dc-card"><h2>Perfil e loja</h2><p>Conta: {a.email}</p>
+    <Form op="storePreferences" view="configuracoes">
+      <Field name="name" label="Nome da loja" defaultValue={a.store.name}/>
+      <Field name="phone" label="Telefone da loja" type="tel" defaultValue={a.store.phone}/>
+      <h3>Preferências de alertas internos</h3>
+      <label className="check"><input type="checkbox" name="orderAlert" value="yes" defaultChecked={!!p.order_alert}/> Actividade recente de pedidos</label>
+      <label className="check"><input type="checkbox" name="stockAlert" value="yes" defaultChecked={!!p.stock_alert}/> Alertas de stock baixo</label>
+      <button>Guardar dados da loja</button>
+    </Form><p>Estas preferências não activam notificações push ou e-mail.</p>
+  </section>;
+}
+function Metrics({db,a,query,view}) {
+  const m=commercialMetrics(db,a.shop,reportDays(query.dias));
+  const max=Math.max(1,...m.series.map(x=>x.gross));
+  return <section className="dc-card r19metrics"><h2>Desempenho comercial</h2>
+    <form method="get" className="filters"><label>Período<select name="dias" defaultValue={String(m.days)}>{[7,30,90].map(d=><option key={d} value={d}>{d} dias</option>)}</select></label><button>Aplicar período</button></form>
+    <div className="r19kpis">{[["Total de pedidos",m.totals.orders],["Valor total de pedidos",money(m.totals.gross)],["Valor entregue",money(m.totals.delivered)],["Valor conciliado",money(m.settled)],["Cancelados (valor)",money(m.totals.cancelled)]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
+    <p>Pedidos criados no período, hora de Maputo. Valor entregue não equivale a recebimento confirmado.</p>
+    <div className="r19bars" aria-label="Valor de pedidos por dia">{m.series.map(x=><div key={x.day} title={x.day+": "+money(x.gross)}><span style={{height:Math.max(1,Math.round(100*x.gross/max))+"%"}}/></div>)}</div>
+    <details><summary>Valores diários</summary>{m.series.map(x=><p key={x.day}>{x.day} · {x.orders} pedido(s) · {money(x.gross)} · entregue {money(x.delivered)}</p>)}</details>
+  </section>;
+}
 function MetaSettings({db,a}) {
   const m = metaSettings(db,a.shop);
   return <section className="dc-card">
@@ -432,7 +475,7 @@ export default async function Page({ params, searchParams }) {
     </nav>
   );
   return (
-    <Shell
+    <Shell merchant
       title={labels[vista]}
       account={s.name + " · " + roles[a.role]}
       nav={nav}
@@ -459,9 +502,11 @@ export default async function Page({ params, searchParams }) {
           <a className="pill" href="/loja/produtos">
             Gerir produtos
           </a>
+          <Metrics db={db} a={a} query={await searchParams} view={vista}/>
           <Alerts db={db} a={a}/><h2>Últimos pedidos</h2>
           {!u.orders && <p>Sem pedidos este mês.</p>}
-          {all(
+          {preferences(db,a.shop).stock_alert===1 && all(db,"SELECT p.name,p.stock,o.stock_min FROM products p JOIN commercial_product_options o ON o.shop=p.shop AND o.product=p.id WHERE p.shop=? AND p.active=1 AND o.stock_min>0 AND p.stock<=o.stock_min ORDER BY p.stock LIMIT 20",a.shop).map((x,i)=><p className="dc-note" key={i}>Stock baixo: {x.name} · {x.stock}/{x.stock_min}</p>)}
+          {preferences(db,a.shop).order_alert===1 && all(
             db,
             "SELECT product_name,state,amount,id FROM orders WHERE shop=? ORDER BY created DESC LIMIT 5",
             a.shop,
@@ -472,11 +517,12 @@ export default async function Page({ params, searchParams }) {
           ))}
         </>
       )}
-      {vista === "configuracoes" && a.role === "owner" && <MetaSettings db={db} a={a}/>}
+      {vista === "configuracoes" && a.role === "owner" && <><StorePreferences db={db} a={a}/><MetaSettings db={db} a={a}/></>}
+      {vista === "checkout" && a.role==="owner" && <CheckoutSettings db={db} a={a} active={active}/> }
       {vista === "produtos" && <Catalog {...{ a, db, active, plan }} />}
       {vista === "operacoes" && <Operations db={db} a={a}/>}
       {vista === "historico" && <StockHistory db={db} a={a}/>}
-      {vista === "relatorios" && <><Summary db={db} a={a}/><Cash db={db} a={a}/></>}
+      {vista === "relatorios" && <><Metrics db={db} a={a} query={await searchParams} view={vista}/><Summary db={db} a={a}/><Cash db={db} a={a}/></>}
       {vista === "equipa" && <Team {...{ a, db, active }} />}
       {["pedidos", "relatorios", "entregas"].includes(vista) && (
         <Orders a={a} db={db} view={vista} query={await searchParams} />
