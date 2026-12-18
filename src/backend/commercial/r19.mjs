@@ -51,3 +51,33 @@ export function commercialMetrics(db,shop,days=30,now=Date.now()){
  AND (SELECT e.status FROM commercial_collection_events e WHERE e.shop=o.shop AND e.order_id=o.id ORDER BY e.id DESC LIMIT 1)='settled'`).get(shop,start,end).amount;
  return {days,series,totals,settled};
 }
+
+export function periodBounds(days=30,now=Date.now()){
+ days=[1,7,30,90].includes(days)?days:30;
+ const offset=7200000, day=86400000;
+ const end=Math.floor((now+offset)/day)*day-offset+day;
+ return {start:end-days*day,end};
+}
+export function topProducts(db,shop,days,now=Date.now()){
+ const {start,end}=periodBounds(days,now);
+ return db.prepare(`SELECT p.id product,p.name,sum(t.qty) units FROM (
+ SELECT product,qty FROM orders WHERE shop=? AND state!='Cancelado' AND created>=? AND created<?
+ UNION ALL SELECT extra,1 FROM orders WHERE shop=? AND state!='Cancelado' AND extra IS NOT NULL AND created>=? AND created<?
+ ) t JOIN products p ON p.id=t.product AND p.shop=? GROUP BY p.id,p.name ORDER BY units DESC,p.id LIMIT 10`).all(shop,start,end,shop,start,end,shop);
+}
+export function stockDaily(db,shop,{days=30,product="",state=""}={},now=Date.now()){
+ const {start,end}=periodBounds(days,now);
+ const validStates=["Recebido","Confirmado","Em entrega","Entregue","Cancelado"];
+ state=validStates.includes(state)?state:"";
+ product=typeof product==="string"&&/^[a-f0-9]{48}$/.test(product)?product:"";
+ return db.prepare(`SELECT date(t.created/1000,'unixepoch','+2 hours') day,p.id product,p.name,
+ count(*) orders,sum(t.qty) units,
+ sum(CASE WHEN t.state='Entregue' THEN t.qty ELSE 0 END) delivered,
+ sum(CASE WHEN t.state='Cancelado' THEN t.qty ELSE 0 END) cancelled,
+ sum(CASE WHEN t.state NOT IN ('Entregue','Cancelado') THEN t.qty ELSE 0 END) pending
+ FROM (
+ SELECT product,qty,state,created FROM orders WHERE shop=? AND created>=? AND created<?
+ UNION ALL SELECT extra,1,state,created FROM orders WHERE shop=? AND extra IS NOT NULL AND created>=? AND created<?
+ ) t JOIN products p ON p.id=t.product AND p.shop=? WHERE (?='' OR p.id=?) AND (?='' OR t.state=?)
+ GROUP BY day,p.id,p.name ORDER BY day DESC,p.name,p.id LIMIT 501`).all(shop,start,end,shop,start,end,shop,product,product,state,state);
+}

@@ -1,3 +1,5 @@
+import {stockDaily} from "@/backend/commercial/r19.mjs";
+import {all,states} from "@/backend/commercial/core.mjs";
 import { contacts, movements, orderSummary, activity } from "@/backend/commercial/reports.mjs";
 import { money } from "@/shared/money";
 import { collectionReport } from "@/backend/commercial/collections.mjs";
@@ -5,9 +7,26 @@ import { random } from "@/backend/commercial/core.mjs";
 import { Form, Field } from "./common";
 const names={correction:"Correcção aprovada",opening:"Saldo inicial",replenishment:"Reposição",sale:"Encomenda",cancellation:"Cancelamento"};
 const time=ms=>new Date(ms).toLocaleString("pt-PT",{timeZone:"Africa/Maputo"});
-export function StockHistory({db,a}) {
+export function StockHistory({db,a,query={}}) {
   const rows=movements(db,a);
+  const days=["1","7","30","90"].includes(query.dias)?Number(query.dias):30;
+  const products=all(db,"SELECT id,name FROM products WHERE shop=? ORDER BY name,id",a.shop);
+  const product=products.some(p=>p.id===query.produto)?query.produto:"";
+  const state=states.includes(query.estado)?query.estado:"";
+  const daily=stockDaily(db,a.shop,{days,product,state});
   return <section className="dc-card"><h2>Histórico de stock</h2>
+    <h3>Resumo diário de unidades por produto</h3>
+    <p>Por data de criação da encomenda (Maputo), estado actual. Não altera os movimentos físicos nem o saldo disponível.</p>
+    <form method="get" action="/loja/historico" className="filters">
+      <label>Período<select name="dias" defaultValue={String(days)}>{[1,7,30,90].map(d=><option key={d} value={d}>{d===1?"Hoje":d+" dias"}</option>)}</select></label>
+      <label>Produto<select name="produto" defaultValue={product}><option value="">Todos</option>{products.map(p=><option value={p.id} key={p.id}>{p.name}</option>)}</select></label>
+      <label>Estado<select name="estado" defaultValue={state}><option value="">Todos</option>{states.map(s=><option key={s}>{s}</option>)}</select></label>
+      <button>Filtrar resumo</button>
+    </form>
+    {!daily.length&&<p>Sem unidades neste período.</p>}
+    {daily.length>500&&<p>Mostrados os primeiros 500 grupos. Reduz o período ou filtra o produto.</p>}
+    {daily.slice(0,500).map(x=><p key={x.day+x.product}>{x.day} · {x.name} · {x.units} unidades · entregues {x.delivered} · pendentes {x.pending} · canceladas {x.cancelled}</p>)}
+    <h3>Movimentos de inventário</h3>
     <p>Movimentos desde a abertura do histórico. Os saldos anteriores aparecem como saldo inicial.</p>
     <p><a href="/loja/exportar/stock">Exportar stock CSV</a> · <a href="/loja/exportar/movimentos">Exportar movimentos CSV</a></p>
     {!rows.length && <p>Sem movimentos.</p>}

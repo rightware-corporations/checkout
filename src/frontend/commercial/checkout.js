@@ -39,7 +39,7 @@ export default function Checkout({ item, code, pixel, mock=false }) {
               checked={extra}
               onChange={(e) => setExtra(e.target.checked)}
             />
-            <span><strong>Oferta adicional</strong><br/>Adicionar 1 × {b.name} por {money(b.price)}</span>
+            <span><strong>Oferta adicional</strong><br/>Adicionar 1 × {b.name} por {money(b.price)}{b.prior_price!=null&&b.prior_price>b.price&&<> · <del>{money(b.prior_price)}</del> · Poupa {money(b.prior_price-b.price)}</>}</span>
           </label>
         </>
       )}

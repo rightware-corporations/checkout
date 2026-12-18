@@ -552,6 +552,22 @@ export function mutate(db, token, f, photo = null) {
       recordAudit(db,"operation_storePreferences",a.id,a.shop,a.shop);
       return;
     }
+    if (f.op==="duplicateProduct") {
+      check(a.role==="owner" && live(a.store) && f.confirm==="yes");
+      const source=one(db,"SELECT * FROM products WHERE shop=? AND id=?",a.shop,text(f.id));
+      check(source && source.revision===integer(f.revision,1,1e9),"Actualiza o catálogo.");
+      const id=random(), copyName=source.name.slice(0,92)+" (cópia)";
+      const photo=one(db,"SELECT bytes,width,height FROM product_photos WHERE shop=? AND product=?",a.shop,source.id);
+      const image=photo?"/fotografia/"+id:validProductImage(source.image)?source.image:"";
+      run(db,"INSERT INTO products(id,shop,name,description,image,price,delivery,stock,active,extra) VALUES(?,?,?,?,?,?,?,0,0,NULL)",id,a.shop,copyName,source.description,image,source.price,source.delivery);
+      if(photo)run(db,"INSERT INTO product_photos(product,shop,bytes,width,height) VALUES(?,?,?,?,?)",id,a.shop,photo.bytes,photo.width,photo.height);
+      writeProductOptions(db,a.shop,id,{...productOptions(db,a.shop,source.id),headline:"",whatsapp:""});
+      // Never copy a tracking destination to a new draft.
+      run(db,"INSERT INTO commercial_product_meta(shop,product,mode,pixel_id,updated) VALUES(?,?,'off',NULL,?)",a.shop,id,Date.now());
+      recordMovement(db,a.shop,id,"opening",0,a.id);
+      recordAudit(db,"operation_duplicateProduct",a.id,a.shop,id);
+      return;
+    }
     if (f.op==="checkoutSettings") {
       check(a.role==="owner" && live(a.store));
       const id=text(f.id), p=one(db,"SELECT revision FROM products WHERE shop=? AND id=?",a.shop,id);

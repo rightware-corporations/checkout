@@ -333,3 +333,33 @@ test("R19 owner password change checks old credential and revokes every old sess
  await assert.rejects(login(db,{email:a.email,password}),Rule);
  assert.equal((await login(db,{email:a.email,password:next})).user.shop,a.shop);
 });
+
+test("R20 duplicate is paused, zero stock, no bump or tracking, tenant scoped",async()=>{
+ const a=await tenant("r20-copy-a","basic","237"),b=await tenant("r20-copy-b","basic","237");
+ const id=add(a);
+ mutate(db,a.token,{op:"productMetaSettings",id,mode:"custom",pixel:"444444444444444"});
+ const f={op:"duplicateProduct",id,revision:"1",confirm:"yes"};
+ assert.throws(()=>mutate(db,b.token,f),Rule);
+ assert.throws(()=>mutate(db,a.token,{...f,confirm:"no"}),Rule);
+ mutate(db,a.token,f);
+ const d=one(db,"SELECT * FROM products WHERE shop=? AND id<>?",a.shop,id);
+ assert.equal(d.active,0);assert.equal(d.stock,0);assert.equal(d.extra,null);
+ assert.equal(offer(db,d.id),null);
+ assert.equal(productMeta(db,a.shop,d.id).mode,"off");
+ assert.equal(one(db,"SELECT stock FROM products WHERE id=?",id).stock,10);
+});
+test("R20 product analytics include bump units, cancel exclusions and tenant scope",async()=>{
+ const {topProducts,stockDaily}=await import("../src/backend/commercial/r19.mjs");
+ const a=await tenant("r20-stock-a","premium","697"),b=await tenant("r20-stock-b","basic","237");
+ const x=add(a),y=add(a,x),z=add(b);
+ const ref=buy(db,order(y,x));buy(db,order(z));
+ const ranked=topProducts(db,a.shop,7);
+ assert.deepEqual(ranked.map(i=>i.units),[2,1]);
+ const rows=stockDaily(db,a.shop,{days:7});
+ assert.equal(rows.reduce((n,i)=>n+i.units,0),3);
+ assert.equal(rows.reduce((n,i)=>n+i.pending,0),3);
+ assert.equal(stockDaily(db,a.shop,{days:7,product:z}).length,0);
+ mutate(db,a.token,{op:"state",id:ref,state:"Cancelado"});
+ assert.equal(topProducts(db,a.shop,7).length,0);
+ assert.equal(stockDaily(db,a.shop,{days:7,state:"Cancelado"}).reduce((n,i)=>n+i.cancelled,0),3);
+});

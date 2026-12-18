@@ -1,5 +1,5 @@
 import {Inbox} from "@/frontend/commercial/desk";
-import {productOptions,preferences,reportDays,commercialMetrics} from "@/backend/commercial/r19.mjs";
+import {productOptions,preferences,reportDays,commercialMetrics,topProducts} from "@/backend/commercial/r19.mjs";
 import {metaDiagnostics} from "@/backend/commercial/meta-events.mjs";
 import {metaSettings,productMeta} from "@/backend/commercial/meta.mjs";
 import { redirect, notFound } from "next/navigation";
@@ -161,6 +161,7 @@ function Catalog({ a, db, active, plan }) {
                 <ProductForm p={p} products={products} plan={plan} />
               </details>
             )}
+            {owner && active && <details><summary>Duplicar produto</summary><Form op="duplicateProduct" view="produtos" values={{id:p.id,revision:p.revision}}><p>A cópia fica pausada, sem stock, sem oferta adicional e sem Pixel activo.</p><label className="check"><input type="checkbox" name="confirm" value="yes" required/> Confirmo a criação do rascunho</label><button>Criar cópia pausada</button></Form></details>}
             {owner && active && <details><summary>Pixel deste produto</summary><ProductPixel db={db} shop={a.shop} product={p.id}/></details>}
             {active && (
               <details>
@@ -430,10 +431,15 @@ function StorePreferences({db,a}) {
 function Metrics({db,a,query,view}) {
   const m=commercialMetrics(db,a.shop,reportDays(query.dias));
   const max=Math.max(1,...m.series.map(x=>x.gross));
+  const previous=commercialMetrics(db,a.shop,m.days,Date.now()-m.days*86400000);
+  const change=m.totals.orders-previous.totals.orders;
+  const top=topProducts(db,a.shop,m.days);
   return <section className="dc-card r19metrics"><h2>Desempenho comercial</h2>
     <form method="get" className="filters"><label>Período<select name="dias" defaultValue={String(m.days)}>{[7,30,90].map(d=><option key={d} value={d}>{d} dias</option>)}</select></label><button>Aplicar período</button></form>
-    <div className="r19kpis">{[["Total de pedidos",m.totals.orders],["Valor total de pedidos",money(m.totals.gross)],["Valor entregue",money(m.totals.delivered)],["Valor conciliado",money(m.settled)],["Cancelados (valor)",money(m.totals.cancelled)]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
-    <p>Pedidos criados no período, hora de Maputo. Valor entregue não equivale a recebimento confirmado.</p>
+    <div className="r19kpis">{[["Total de pedidos",m.totals.orders],["Valor total de pedidos",money(m.totals.gross)],["Valor entregue",money(m.totals.delivered)],["Valor conciliado",money(m.settled)],["Cancelados (valor)",money(m.totals.cancelled)],["Ticket médio (pedidos)",money(m.totals.orders?Math.round(m.totals.gross/m.totals.orders):0)],["Pedidos entregues",m.totals.delivered_count]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
+    <p>Período anterior: {previous.totals.orders} pedidos · {money(previous.totals.gross)} · variação de pedidos: {change>0?"+":""}{change}.</p>
+    <p>Pedidos criados no período, hora de Maputo. Ticket médio = total dos pedidos / número de pedidos, incluindo cancelados. Valor entregue não equivale a recebimento confirmado.</p>
+    <details><summary>Produtos com mais unidades em pedidos não cancelados</summary>{top.length?top.map(x=><p key={x.product}>{x.name} · {x.units} unidade(s)</p>):<p>Sem pedidos neste período.</p>}</details>
     <div className="r19bars" aria-label="Valor de pedidos por dia">{m.series.map(x=><div key={x.day} title={x.day+": "+money(x.gross)}><span style={{height:Math.max(1,Math.round(100*x.gross/max))+"%"}}/></div>)}</div>
     <details><summary>Valores diários</summary>{m.series.map(x=><p key={x.day}>{x.day} · {x.orders} pedido(s) · {money(x.gross)} · entregue {money(x.delivered)}</p>)}</details>
   </section>;
@@ -530,7 +536,7 @@ export default async function Page({ params, searchParams }) {
       {vista === "checkout" && a.role==="owner" && <CheckoutSettings db={db} a={a} active={active}/> }
       {vista === "produtos" && <Catalog {...{ a, db, active, plan }} />}
       {vista === "operacoes" && <Operations db={db} a={a}/>}
-      {vista === "historico" && <StockHistory db={db} a={a}/>}
+      {vista === "historico" && <StockHistory db={db} a={a} query={await searchParams}/>}
       {vista === "relatorios" && <><Metrics db={db} a={a} query={await searchParams} view={vista}/><Summary db={db} a={a}/><Cash db={db} a={a}/></>}
       {vista === "equipa" && <Team {...{ a, db, active }} />}
       {["pedidos", "relatorios", "entregas"].includes(vista) && (
